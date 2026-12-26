@@ -2,11 +2,13 @@
 
 ﴿وَهَيِّئْ لَنَا مِنْ أَمْرِنَا رَشَدًا﴾ — سورة الكهف، الآية 10
 
-تطبيق إسلامي متعدد اللغات، صدقة جارية على روح **رشدي علي المستكاوي** رحمه الله، وعلى جميع المسلمين والمؤمنين، وبخاصة من لم يكن لديهم من يتصدق عنهم أو يدعو لهم.
+تطبيق إسلامي متعدد اللغات (15 لغة)، صدقة جارية على روح **رشدي علي المستكاوي** رحمه الله، وعلى جميع المسلمين والمؤمنين، وبخاصة من لم يكن لديهم من يتصدق عنهم أو يدعو لهم.
+
+هذا المستودع يحتوي **كود التطبيق نفسه مفتوح المصدر** — الواجهة والبيانات والأصول والوثائق — لتعم الفائدة ويستطيع أي مسلم مراجعته وتحسينه وترجمته.
 
 **الرابط العام الحالي:** https://muse.ai/s/lrshd-xgw6xoxw3xoc8xfxw/qtTm6j_63wuLBQiyttphBNXNawZdikSgs08Mq2OUQ5g
 
-> **ملاحظة مهمة:** هذا المستودع مجهّز لنشر كود التطبيق مفتوح المصدر. لا يجمع التطبيق أي تبرعات، ولا يعرض روابط تبرع، ولا يحتوي على إعلانات أو حسابات مستخدمين أو تتبع للموقع.
+> **ملاحظة مهمة:** لا يجمع التطبيق أي تبرعات، ولا يعرض روابط تبرع، ولا يحتوي على إعلانات أو حسابات مستخدمين أو تتبعًا للموقع. انظر [public/privacy.html](public/privacy.html).
 
 ## الميزات
 
@@ -16,7 +18,7 @@
 - **أذكار الصباح والمساء** بعدّاد وحفظ التقدم على جهاز المستخدم.
 - **حصن المسلم:** 132 بابًا، مع بحث ومفضلة، وذكر المصدر وعدد التكرار لكل ذكر.
 - **سبحة إلكترونية** بأهداف وحفظ التقدم على الجهاز.
-- **مواقيت الصلوات الخمس والأذان**، مع اختيار المدينة يدويًا وطريقة الحساب (أم القرى وغيرها)، وتنبيه قبل الصلاة.
+- **مواقيت الصلوات الخمس والأذان**، مع اختيار المدينة يدويًا وطريقة الحساب (أم القرى وغيرها)، وتنبيه قبل الصلاة. الحساب يتم على الجهاز.
 - **اتجاه القبلة** بزاوية بالدرجات من الشمال وبوصلة ثابتة، من غير الاعتماد فقط على GPS.
 - **نور هذه الساعة:** شعر وحكمة ومواعظ تتجدد كل ساعة مع المؤلف والمصدر.
 - **المكتبة الإسلامية:** كتب مجانية لكل لغة من باب «ما لا يسع المسلم جهله»، خاصة للمسلمين الجدد ومن يفكر في الإسلام ومن يريد الاقتراب من دينه.
@@ -27,37 +29,50 @@
 
 العربية، English، اردو (الأردية)، বাংলা (البنغالية)، മലയാളം (المالايالامية)، हिन्दी (الهندية)، Filipino (الفلبينية)، Français (الفرنسية)، Español (الإسبانية)، Türkçe (التركية)، فارسی (الفارسية)، Indonesia (الإندونيسية)، Melayu (الماليزية)، Kiswahili (السواحلية)، नेपाली (النيبالية).
 
-الواجهة والأقسام تظهر بلغة المستخدم، مع النص العربي الأصلي للأذكار تحت الترجمة. ترجمة معاني القرآن بالفلبينية والنيبالية غير متاحة في مصدر القرآن المستخدم حاليًا، فيظهر النص العربي العثماني مع التلاوة الصوتية.
+الواجهة والأقسام تظهر بلغة المستخدم (مع دعم RTL للعربية والأردية والفارسية)، والنص العربي الأصلي للأذكار يبقى ظاهرًا تحت الترجمة. ترجمة معاني القرآن بالفلبينية والنيبالية غير متاحة في مصدر القرآن المستخدم حاليًا، فيظهر النص العربي العثماني مع التلاوة الصوتية.
 
-> الترجمة مُعدّة بعناية لكنها لم تُراجع بعد من مختص ناطق بكل لغة، والتطبيق يصرّح بذلك ويدعو للإبلاغ عن أي خطأ. انظر [CONTRIBUTING.md](CONTRIBUTING.md).
+> الترجمة مُعدّة بعناية لكنها لم تُراجع بعد من مختص ناطق بكل لغة، والتطبيق يصرّح بذلك ويدعو للإبلاغ عن أي خطأ. انظر [CONTRIBUTING.md](CONTRIBUTING.md) و[REVIEW-NOTES.md](REVIEW-NOTES.md).
+
+## العمل دون إنترنت وحدود المنصة (بصدق)
+
+التطبيق PWA: بعد أول زيارة يخزّن عامل الخدمة ([public/sw.js](public/sw.js)) أصول التطبيق وبيانات الأذكار وحصن المسلم على الجهاز، فتعمل الأذكار والحصن والسبحة والمواقيت المحسوبة محليًا دون إنترنت.
+
+حدود يجب معرفتها:
+
+- **التلاوات والأذان بث صوتي خارجي** يحتاج إنترنت، ولا يُخزَّن في الكاش.
+- **أذان الخلفية في الويب** يعمل فقط أثناء بقاء التطبيق مفتوحًا؛ هذا قيد منصة المتصفحات، وليس اختيارًا منا. التنبيه الموثوق عند إغلاق التطبيق يحتاج نسخة Android الأصلية عبر Capacitor (الإعداد في [capacitor.config.json](capacitor.config.json)).
+- دعم PWA وعوامل الخدمة على iOS محدود مقارنة بأندرويد والمتصفحات الحديثة؛ قد يُفرَّغ الكاش بعد فترة عدم استخدام فيحتاج التطبيق اتصالًا واحدًا لإعادة التحميل.
 
 ## الصوتيات
 
-التلاوات القرآنية والأذان تُبث من روابط خارجية موثوقة (Streaming URLs / CDN). **لا تُرفع ملفات MP3 ضخمة داخل هذا المستودع.** عند إضافة قارئ أو مصدر صوتي جديد، تأكد من موثوقية الرابط وحقوق الاستخدام، وعالج أخطاء الشبكة برسالة هادئة للمستخدم.
+التلاوات القرآنية والأذان تُبث من روابط خارجية موثوقة (Streaming URLs / CDN). **لا تُرفع ملفات MP3 داخل هذا المستودع** (مستبعدة في `.gitignore`). عند إضافة قارئ أو مصدر صوتي جديد، تأكد من موثوقية الرابط وحقوق الاستخدام، وعالج أخطاء الشبكة برسالة هادئة للمستخدم.
 
-## هيكل الملفات المتوقع
+## هيكل المشروع
 
 ```text
 .
 ├── index.html
 ├── package.json
+├── capacitor.config.json    # إعداد نسخة Android/iOS الأصلية (webDir: dist)
 ├── public/
-│   ├── manifest.webmanifest
-│   └── icons/                 # أيقونات التطبيق (192 و512 وغيرها)
+│   ├── manifest.webmanifest # بيان PWA (RTL، كحلي/ذهبي)
+│   ├── sw.js                # عامل خدمة للعمل دون إنترنت
+│   ├── privacy.html         # سياسة الخصوصية (عربي/إنجليزي)
+│   ├── og-image.png         # صورة المشاركة 1200×630
+│   └── icons/               # icon-192 / icon-512 / maskable-512 / apple-touch-icon
 ├── src/
-│   ├── components/            # مكوّنات الواجهة
-│   ├── i18n/                  # قواميس اللغات الـ15
-│   ├── data/                  # بيانات الأذكار والحكم والقرّاء (JSON)
-│   ├── lib/                   # المواقيت والقبلة والتخزين المحلي
-│   └── pages/                 # الرئيسية، الأذكار، الحصن، السبحة، المزيد
-├── .env.example               # متغيرات بيئة توضيحية فقط، بلا أسرار
+│   ├── components/          # مكوّنات الواجهة
+│   ├── i18n/                # قواميس اللغات الـ15
+│   ├── data/                # بيانات الأذكار والحصن والحكم والقرّاء
+│   ├── lib/                 # المواقيت والقبلة والتخزين المحلي
+│   └── pages/               # الرئيسية، الأذكار، الحصن، السبحة، المزيد
+├── .env.example             # توضيحي فقط، بلا أسرار (لا حاجة لمتغيرات حاليًا)
 ├── .gitignore
 ├── CONTRIBUTING.md
-├── LICENSE
+├── REVIEW-NOTES.md          # نواقص معروفة وخطوات مراجعة قبل الدمج
+├── LICENSE                  # MIT
 └── README.md
 ```
-
-> هذا الهيكل هو المتوقع عند تصدير كود التطبيق ورفعه. إن اختلف هيكل الكود المصدَّر فعليًا، حدّث هذا القسم ليعكس الواقع قبل النشر.
 
 ## التشغيل والبناء
 
@@ -72,12 +87,21 @@ npm run dev
 npm run build
 ```
 
-تأكد من نجاح `npm run build` من غير أخطاء قبل أي إصدار أو رفع.
+تأكد من نجاح `npm run build` من غير أخطاء قبل أي إصدار أو رفع. لا يحتاج التطبيق أي مفاتيح API أو متغيرات بيئة للتشغيل.
+
+لنسخة Android الأصلية (اختياري، بعد البناء):
+
+```bash
+npm run build
+npx cap add android
+npx cap sync
+```
 
 ## المساهمة والترخيص
 
-- للمساهمة: اقرأ [CONTRIBUTING.md](CONTRIBUTING.md) أولًا، خاصة قواعد مراجعة نصوص القرآن والأذكار والترجمات.
-- الترخيص المقترح: [MIT](LICENSE). اختيار الترخيص النهائي يعود لصاحب المشروع علي المستكاوي قبل النشر.
+- للمساهمة: اقرأ [CONTRIBUTING.md](CONTRIBUTING.md) أولًا، خاصة قواعد مصادر نصوص القرآن والأذكار ومراجعة الترجمات من ناطقين باللغة.
+- النواقص المعروفة وخطوات المراجعة قبل أي دمج: [REVIEW-NOTES.md](REVIEW-NOTES.md).
+- الترخيص: [MIT](LICENSE) © 2026 Ali Elmestekawy.
 
 ---
 
@@ -85,11 +109,13 @@ npm run build
 
 ﴿وَهَيِّئْ لَنَا مِنْ أَمْرِنَا رَشَدًا﴾ — "and prepare for us from our affair right guidance" (Qur'an 18:10)
 
-A multilingual Islamic app, made as an ongoing charity (sadaqah jariyah) for the soul of **Rushdi Ali Elmestekawy** (may Allah have mercy on him), and for all Muslims, especially those who have no one to give charity or pray for them.
+A multilingual Islamic app (15 languages), made as an ongoing charity (sadaqah jariyah) for the soul of **Rushdi Ali Elmestekawy** (may Allah have mercy on him), and for all Muslims, especially those who have no one to give charity or pray for them.
+
+This repository contains **the app's own source code, open source** — UI, data, assets, and docs — so the benefit spreads and any Muslim can review, improve, and translate it.
 
 **Current public link:** https://muse.ai/s/lrshd-xgw6xoxw3xoc8xfxw/qtTm6j_63wuLBQiyttphBNXNawZdikSgs08Mq2OUQ5g
 
-> **Important:** This repository is prepared for publishing the app as open source. The app collects **no donations**, shows no donation links, and contains no ads, no user accounts, and no location tracking.
+> **Important:** The app collects **no donations**, shows no donation links, and contains no ads, no user accounts, and no location tracking. See [public/privacy.html](public/privacy.html).
 
 ## Features
 
@@ -99,7 +125,7 @@ A multilingual Islamic app, made as an ongoing charity (sadaqah jariyah) for the
 - **Morning and evening adhkar** with a counter and on-device progress saving.
 - **Hisn al-Muslim:** 132 chapters, with search and favourites, and the source and repeat count for each dhikr.
 - **Electronic tasbih** with goals and on-device progress.
-- **Five prayer times and adhan**, with manual city selection and calculation method (Umm al-Qura and others), and a pre-prayer reminder.
+- **Five prayer times and adhan**, with manual city selection and calculation method (Umm al-Qura and others), and a pre-prayer reminder. Calculation happens on-device.
 - **Qibla direction** as a bearing in degrees from north with a fixed compass, without relying only on GPS.
 - **Light of this hour:** poetry, wisdom, and exhortation renewed hourly, with author and source.
 - **Islamic library:** free books per language from "what a Muslim cannot afford to be ignorant of", especially for new Muslims, people considering Islam, and Muslims wanting to draw closer to their religion.
@@ -110,37 +136,50 @@ A multilingual Islamic app, made as an ongoing charity (sadaqah jariyah) for the
 
 Arabic, English, Urdu, Bengali, Malayalam, Hindi, Filipino, French, Spanish, Turkish, Persian, Indonesian, Malay, Swahili, and Nepali.
 
-The interface and sections appear in the user's language, with the original Arabic adhkar text below the translation. Qur'an meaning translation in Filipino and Nepali is not available in the Qur'an source currently used, so the Uthmani Arabic text is shown with audio recitation.
+The interface and sections appear in the user's language (with RTL support for Arabic, Urdu, and Persian), and the original Arabic adhkar text stays visible below the translation. Qur'an meaning translation in Filipino and Nepali is not available in the Qur'an source currently used, so the Uthmani Arabic text is shown with audio recitation.
 
-> Translations are carefully prepared but not yet reviewed by a specialist native speaker of each language; the app states this and invites error reports. See [CONTRIBUTING.md](CONTRIBUTING.md).
+> Translations are carefully prepared but not yet reviewed by a specialist native speaker of each language; the app states this and invites error reports. See [CONTRIBUTING.md](CONTRIBUTING.md) and [REVIEW-NOTES.md](REVIEW-NOTES.md).
+
+## Offline use and platform limits (honestly)
+
+The app is a PWA: after the first visit, the service worker ([public/sw.js](public/sw.js)) caches the app assets and the adhkar/Hisn al-Muslim data on the device, so adhkar, Hisn, tasbih, and locally calculated prayer times work offline.
+
+Limits to know:
+
+- **Recitations and adhan are external audio streams**: they need internet and are not cached.
+- **Background adhan on the web** only works while the app stays open; this is a browser platform limit, not our choice. Reliable alerts with the app closed need the native Android build via Capacitor (config in [capacitor.config.json](capacitor.config.json)).
+- PWA/service-worker support on iOS is more limited than on Android and modern browsers; the cache may be evicted after a period of non-use, requiring one online reload.
 
 ## Audio
 
-Qur'an recitations and adhan are streamed from trusted external URLs (streaming / CDN). **Do not commit large MP3 files to this repository.** When adding a reciter or audio source, verify the link's reliability and usage rights, and handle network errors with a calm message to the user.
+Qur'an recitations and adhan are streamed from trusted external URLs (streaming / CDN). **Do not commit MP3 files to this repository** (they are git-ignored). When adding a reciter or audio source, verify the link's reliability and usage rights, and handle network errors with a calm message to the user.
 
-## Expected file structure
+## Project structure
 
 ```text
 .
 ├── index.html
 ├── package.json
+├── capacitor.config.json    # native Android/iOS config (webDir: dist)
 ├── public/
-│   ├── manifest.webmanifest
-│   └── icons/                 # app icons (192, 512, etc.)
+│   ├── manifest.webmanifest # PWA manifest (RTL, navy/gold)
+│   ├── sw.js                # service worker for offline use
+│   ├── privacy.html         # privacy policy (Arabic/English)
+│   ├── og-image.png         # 1200x630 share image
+│   └── icons/               # icon-192 / icon-512 / maskable-512 / apple-touch-icon
 ├── src/
-│   ├── components/            # UI components
-│   ├── i18n/                  # dictionaries for the 15 languages
-│   ├── data/                  # adhkar, wisdom, reciters data (JSON)
-│   ├── lib/                   # prayer times, qibla, local storage
-│   └── pages/                 # home, adhkar, Hisn, tasbih, more
-├── .env.example               # illustrative environment variables only, no secrets
+│   ├── components/          # UI components
+│   ├── i18n/                # dictionaries for the 15 languages
+│   ├── data/                # adhkar, Hisn, wisdom, reciters data
+│   ├── lib/                 # prayer times, qibla, local storage
+│   └── pages/               # home, adhkar, Hisn, tasbih, more
+├── .env.example             # illustrative only, no secrets (none needed today)
 ├── .gitignore
 ├── CONTRIBUTING.md
-├── LICENSE
+├── REVIEW-NOTES.md          # known gaps and pre-merge review steps
+├── LICENSE                  # MIT
 └── README.md
 ```
-
-> This is the expected structure when the app code is exported and uploaded. If the exported code differs, update this section to match reality before publishing.
 
 ## Run and build
 
@@ -155,9 +194,18 @@ Production build:
 npm run build
 ```
 
-Make sure `npm run build` succeeds with no errors before any release or upload.
+Make sure `npm run build` succeeds with no errors before any release or upload. The app needs no API keys or environment variables to run.
+
+Optional native Android build (after building):
+
+```bash
+npm run build
+npx cap add android
+npx cap sync
+```
 
 ## Contributing and license
 
-- To contribute, read [CONTRIBUTING.md](CONTRIBUTING.md) first, especially the rules for reviewing Qur'an and adhkar texts and translations.
-- Proposed license: [MIT](LICENSE). The final license choice belongs to the project owner, Ali Elmestekawy, before publishing.
+- To contribute, read [CONTRIBUTING.md](CONTRIBUTING.md) first, especially the rules on sources for Qur'an/adhkar texts and native-speaker review of translations.
+- Known gaps and pre-merge review steps: [REVIEW-NOTES.md](REVIEW-NOTES.md).
+- License: [MIT](LICENSE) © 2026 Ali Elmestekawy.
