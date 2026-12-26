@@ -1,0 +1,574 @@
+// Al-Rushd (الرشد) — free, open-source Islamic companion.
+// No donations, no ads, no accounts, no tracking. All state lives in
+// localStorage on the user's device. Data modules are imported as
+// namespaces and every field is normalized defensively, so partial or
+// evolving data files never crash the UI.
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import * as contentData from './data/content.js';
+import * as hisnData from './data/hisn.js';
+import * as quranData from './data/quran.js';
+import * as prayerLib from './lib/prayer.js';
+import * as quranApi from './lib/quranApi.js';
+import { LANGUAGES, STRINGS, t as translate, dirOf } from './i18n.js';
+
+/* ------------------------------------------------------------------ */
+/* Defensive data normalization                                        */
+/* ------------------------------------------------------------------ */
+const asArray = (v) => (Array.isArray(v) ? v : v && typeof v === 'object' ? Object.values(v) : []);
+const pick = (obj, keys, fallback = '') => {
+  if (obj == null) return fallback;
+  if (typeof obj === 'string') return obj;
+  for (const k of keys) if (obj[k] != null && obj[k] !== '') return obj[k];
+  return fallback;
+};
+const textOf = (item) =>
+  typeof item === 'string' ? item : pick(item, ['text', 'arabic', 'content', 'title', 'name', 'dhikr', 'quote'], '');
+const numOf = (v, fallback) => {
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0 ? n : fallback;
+};
+
+const ADHKAR_SABAH = asArray(hisnData.ADHKAR_SABAH);
+const ADHKAR_MASA = asArray(hisnData.ADHKAR_MASA);
+const HISN_CHAPTERS = asArray(hisnData.HISN_CHAPTERS);
+const WISDOM = asArray(contentData.WISDOM);
+const GREATS = asArray(contentData.GREATS);
+const LIBRARY = asArray(contentData.LIBRARY);
+const TASBIH_LIST = asArray(contentData.TASBIH_LIST).length
+  ? asArray(contentData.TASBIH_LIST)
+  : ['سبحان الله', 'الحمد لله', 'الله أكبر', 'لا إله إلا الله', 'أستغفر الله', 'اللهم صلِّ على محمد ﷺ'];
+
+const SURAHS_RAW = asArray(quranData.SURAHS);
+const SURAHS = Array.from({ length: 114 }, (_, i) => {
+  const s = SURAHS_RAW[i] ?? {};
+  const n = numOf(pick(s, ['number', 'n', 'id', 'index'], i + 1), i + 1);
+  return {
+    n,
+    name: pick(s, ['nameAr', 'arabicName', 'name', 'title'], `سورة ${n}`),
+    englishName: pick(s, ['englishName', 'nameEn', 'transliteration', 'english'], ''),
+    ayahs: pick(s, ['ayahs', 'verses', 'ayahCount', 'numberOfAyahs', 'count'], ''),
+    revelation: pick(s, ['revelation', 'revelationType', 'type'], ''),
+  };
+});
+const RECITERS = asArray(quranData.RECITERS);
+const BAHTIMI = quranData.BAHTIMI ?? {};
+const BAHTIMI_TRACKS = asArray(
+  Array.isArray(BAHTIMI) ? BAHTIMI : BAHTIMI.tracks ?? BAHTIMI.items ?? BAHTIMI.surahs ?? BAHTIMI.recitations,
+);
+
+const METHODS = (() => {
+  const raw = prayerLib.METHODS;
+  if (Array.isArray(raw))
+    return raw.map((m) =>
+      typeof m === 'string'
+        ? { id: m, name: m }
+        : { id: pick(m, ['id', 'key', 'value', 'name'], 'MWL'), name: pick(m, ['name', 'label', 'title', 'id'], 'MWL') },
+    );
+  if (raw && typeof raw === 'object')
+    return Object.entries(raw).map(([id, v]) => ({
+      id,
+      name: typeof v === 'string' ? v : pick(v, ['name', 'label'], id),
+    }));
+  return [{ id: 'MWL', name: 'Muslim World League' }];
+})();
+
+const CITIES = asArray(prayerLib.CITIES).map((c) => ({
+  name: pick(c, ['name', 'city', 'label'], ''),
+  country: pick(c, ['country'], ''),
+  lat: Number(pick(c, ['lat', 'latitude'], NaN)),
+  lng: Number(pick(c, ['lng', 'lon', 'longitude'], NaN)),
+})).filter((c) => c.name && Number.isFinite(c.lat) && Number.isFinite(c.lng));
+
+const PRAYER_KEYS = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
+const FIVE_PRAYERS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+
+/** Normalize whatever calcPrayerTimes returns into {key: Date}. */
+function prayerTimesFor({ lat, lng, date, method }) {
+  let raw = null;
+  try {
+    raw = prayerLib.calcPrayerTimes?.({ lat, lng, date, method });
+  } catch {
+    raw = null;
+  }
+  const out = {};
+  if (!raw) return out;
+  const aliases = {
+    fajr: ['fajr', 'Fajr', 'FAJR'],
+    sunrise: ['sunrise', 'Sunrise', 'shurooq', 'Shurooq'],
+    dhuhr: ['dhuhr', 'Dhuhr', 'zuhr', 'Zuhr', 'noon'],
+    asr: ['asr', 'Asr', 'ASR'],
+    maghrib: ['maghrib', 'Maghrib', 'sunset'],
+    isha: ['isha', 'Isha', 'ISHA'],
+  };
+  for (const key of PRAYER_KEYS) {
+    let v = Array.isArray(raw) ? raw[PRAYER_KEYS.indexOf(key)] : undefined;
+    if (v === undefined) for (const a of aliases[key]) if (raw[a] !== undefined) { v = raw[a]; break; }
+    if (v && typeof v === 'object' && !(v instanceof Date)) v = pick(v, ['time', 'date', 'value'], null);
+    if (v instanceof Date && !Number.isNaN(v)) out[key] = v;
+    else if (typeof v === 'number') out[key] = new Date(v);
+    else if (typeof v === 'string') {
+      const m = v.match(/(\d{1,2}):(\d{2})/);
+      if (m) {
+        const d = new Date(date);
+        d.setHours(Number(m[1]), Number(m[2]), 0, 0);
+        out[key] = d;
+      }
+    }
+  }
+  return out;
+}
+
+/** Qibla bearing in degrees from north; falls back to the great-circle formula. */
+function qiblaDegrees(lat, lng) {
+  try {
+    const v = prayerLib.qiblaBearing?.(lat, lng);
+    if (Number.isFinite(Number(v))) return ((Number(v) % 360) + 360) % 360;
+  } catch { /* fall through */ }
+  const rad = Math.PI / 180;
+  const kaaba = { lat: 21.4225, lng: 39.8262 };
+  const dLng = (kaaba.lng - lng) * rad;
+  const y = Math.sin(dLng);
+  const x = Math.cos(lat * rad) * Math.tan(kaaba.lat * rad) - Math.sin(lat * rad) * Math.cos(dLng);
+  return ((Math.atan2(y, x) / rad) % 360 + 360) % 360;
+}
+
+/* ------------------------------------------------------------------ */
+/* Storage (localStorage only — nothing ever leaves the device)        */
+/* ------------------------------------------------------------------ */
+const STORE_KEY = 'al-rushd-v1';
+const todayKey = (d = new Date()) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+const DEFAULT_STORE = {
+  lang: 'ar',
+  cityName: CITIES[0]?.name ?? 'مكة المكرمة',
+  lat: CITIES[0]?.lat ?? 21.4225,
+  lng: CITIES[0]?.lng ?? 39.8262,
+  method: METHODS[0]?.id ?? 'MWL',
+  adhan: false,
+  goals: { pages: 5, ayahs: 5 },
+  wird: {}, // { 'YYYY-MM-DD': { prayers:[bool×5], sabah, masa, pages, ayahs } }
+  adhkar: {}, // { 'YYYY-MM-DD': { sabah:{i:count}, masa:{i:count} } }
+  hisnCounts: {}, // { 'chapterIdx:itemIdx': count }
+  tasbih: { idx: 0, counts: {}, targets: {}, total: 0, date: '' },
+  bookmarks: [], // [{ surah, ayah, text }]
+  lastRead: null, // { surah, ayah }
+};
+
+function loadStore() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return DEFAULT_STORE;
+    const parsed = JSON.parse(raw);
+    return { ...DEFAULT_STORE, ...parsed, goals: { ...DEFAULT_STORE.goals, ...(parsed.goals ?? {}) } };
+  } catch {
+    return DEFAULT_STORE;
+  }
+}
+
+const emptyWirdDay = () => ({ prayers: [false, false, false, false, false], sabah: false, masa: false, pages: 0, ayahs: 0 });
+function wirdPercent(day, goals) {
+  if (!day) return 0;
+  const parts = [
+    ...day.prayers.map((p) => (p ? 1 : 0)),
+    day.sabah ? 1 : 0,
+    day.masa ? 1 : 0,
+    Math.min(1, (day.pages ?? 0) / Math.max(1, goals.pages)),
+    Math.min(1, (day.ayahs ?? 0) / Math.max(1, goals.ayahs)),
+  ];
+  return Math.round((parts.reduce((a, b) => a + b, 0) / parts.length) * 100);
+}
+function calcStreak(wird, goals) {
+  let streak = 0;
+  const cursor = new Date();
+  // Today may still be in progress; don't break the streak for it.
+  if (wirdPercent(wird[todayKey(cursor)], goals) < 80) cursor.setDate(cursor.getDate() - 1);
+  while (wirdPercent(wird[todayKey(cursor)], goals) >= 80) {
+    streak += 1;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  return streak;
+}
+
+/* ------------------------------------------------------------------ */
+/* Small building blocks                                               */
+/* ------------------------------------------------------------------ */
+const ICONS = {
+  home: 'M3 11.5 12 4l9 7.5M5.5 10v9h13v-9',
+  wird: 'M5 4h14v16H5zM9 9l2 2 4-4M9 15h6',
+  adhkar: 'M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M18 6l-2 2M8 16l-2 2M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+  hisn: 'M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z',
+  more: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+  globe: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z',
+  book: 'M5 4h13v16H5zM5 4c2 0 3 1 3 3v13M8 8h7',
+  beads: 'M12 3a9 9 0 1 0 9 9M12 3v4M9 7h6M12 12h.01',
+  compass: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM15.5 8.5 13 13l-4.5 2.5L11 11z',
+  gear: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 2v3M12 19v3M2 12h3M19 12h3M4.5 4.5l2 2M17.5 17.5l2 2M19.5 4.5l-2 2M6.5 17.5l-2 2',
+  star: 'M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6L3.2 9.4l6.1-.8z',
+  library: 'M4 20V6a2 2 0 0 1 2-2h2v16M10 20V4h4v16M16 20l3-15 3 1-3 14M3 20h18',
+  search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16.5 16.5 21 21',
+  back: 'M14 5l-7 7 7 7',
+  bookmark: 'M6 3h12v18l-6-4-6 4z',
+  play: 'M7 4l13 8-13 8z',
+  external: 'M14 4h6v6M20 4 11 13M19 13v7H4V5h7',
+  check: 'M4 12.5 9.5 18 20 6.5',
+  reset: 'M4 10a8 8 0 1 1-1 6M3 4v6h6',
+  pin: 'M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11zM12 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+  bell: 'M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15zM10 21a2 2 0 0 0 4 0',
+};
+function Icon({ name, size = 22 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={ICONS[name] ?? ICONS.home} />
+    </svg>
+  );
+}
+function ProgressBar({ value }) {
+  return (
+    <div className="progress" role="progressbar" aria-valuenow={Math.round(value)} aria-valuemin="0" aria-valuemax="100">
+      <div className="progress-fill" style={{ width: `${Math.min(100, Math.max(0, value))}%` }} />
+    </div>
+  );
+}
+function SearchBox({ value, onChange, placeholder }) {
+  return (
+    <label className="searchbox">
+      <Icon name="search" size={18} />
+      <input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} type="search" />
+    </label>
+  );
+}
+const Empty = ({ text }) => <p className="empty">{text}</p>;
+const fmtNum = (lang, n) => Number(n ?? 0).toLocaleString(lang === 'ar' ? 'ar-SA-u-nu-latn' : lang);
+const fmtTime = (lang, d) =>
+  d ? d.toLocaleTimeString(lang === 'ar' ? 'ar-SA-u-nu-latn' : lang, { hour: '2-digit', minute: '2-digit' }) : '—';
+function hijriDate(lang, date = new Date()) {
+  for (const loc of [`${lang}-u-ca-islamic`, 'ar-SA-u-ca-islamic', 'en-u-ca-islamic']) {
+    try {
+      return new Intl.DateTimeFormat(loc, { day: 'numeric', month: 'long', year: 'numeric' }).format(date);
+    } catch { /* try next */ }
+  }
+  return '';
+}
+const dayOfYear = (d = new Date()) =>
+  Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 86400000);
+const matches = (q, ...fields) =>
+  !q.trim() || fields.join(' ').toLowerCase().includes(q.trim().toLowerCase());
+
+/* ------------------------------------------------------------------ */
+/* Main app                                                            */
+/* ------------------------------------------------------------------ */
+const ADHAN_URL = 'https://cdn.aladhan.com/audio/adhans/a1.mp3';
+export default function App() {
+  const [store, setStore] = useState(loadStore);
+  const [tab, setTab] = useState('home');
+  const [now, setNow] = useState(new Date());
+  const [langOpen, setLangOpen] = useState(false);
+  const [adhkarKind, setAdhkarKind] = useState('sabah');
+  const [hisnChapter, setHisnChapter] = useState(null);
+  const [hisnQuery, setHisnQuery] = useState('');
+  const [greatsQuery, setGreatsQuery] = useState('');
+  const [surah, setSurah] = useState(null);
+  const [ayahs, setAyahs] = useState([]);
+  const [quranState, setQuranState] = useState('');
+  const [verseQuery, setVerseQuery] = useState('');
+  const [verseResults, setVerseResults] = useState([]);
+  const [reciterIdx, setReciterIdx] = useState(0);
+  const [audioSurah, setAudioSurah] = useState(1);
+  const audioRef = useRef(null);
+  const adhanPlayed = useRef('');
+  const lang = store.lang;
+  const tr = (k) => translate(lang, k);
+
+  useEffect(() => { localStorage.setItem(STORE_KEY, JSON.stringify(store)); }, [store]);
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.documentElement.dir = dirOf(lang);
+    document.title = `${tr('appName')} | Al-Rushd`;
+  }, [lang]);
+  useEffect(() => { const id = setInterval(() => setNow(new Date()), 30000); return () => clearInterval(id); }, []);
+
+  const times = useMemo(() => prayerTimesFor({ lat: store.lat, lng: store.lng, date: now, method: store.method }), [store.lat, store.lng, store.method, now]);
+  const next = useMemo(() => {
+    for (const k of FIVE_PRAYERS) if (times[k] && times[k] > now) return { key: k, at: times[k] };
+    const tomorrow = prayerTimesFor({ lat: store.lat, lng: store.lng, date: new Date(now.getTime() + 86400000), method: store.method });
+    return { key: 'fajr', at: tomorrow.fajr };
+  }, [times, now, store]);
+  useEffect(() => {
+    if (!store.adhan || !next.at) return;
+    const key = `${todayKey()}-${next.key}`;
+    if (Math.abs(next.at - now) < 60000 && adhanPlayed.current !== key) {
+      adhanPlayed.current = key;
+      new Audio(ADHAN_URL).play().catch(() => {});
+    }
+  }, [now, next, store.adhan]);
+
+  const day = store.wird[todayKey()] ?? emptyWirdDay();
+  const setDay = (patch) => setStore((s) => ({ ...s, wird: { ...s.wird, [todayKey()]: { ...(s.wird[todayKey()] ?? emptyWirdDay()), ...patch } } }));
+  const wisdom = WISDOM.length ? WISDOM[(dayOfYear() * 24 + now.getHours()) % WISDOM.length] : null;
+  const person = GREATS.length ? GREATS[dayOfYear() % GREATS.length] : null;
+  const remain = next.at ? Math.max(0, Math.floor((next.at - now) / 60000)) : 0;
+
+  async function openSurah(n, ayah = 1) {
+    setSurah(n); setQuranState('loading'); setAyahs([]);
+    setStore((s) => ({ ...s, lastRead: { surah: n, ayah } }));
+    try { setAyahs(await quranApi.fetchSurah(n, lang)); setQuranState(''); }
+    catch { setQuranState('error'); }
+  }
+  async function doVerseSearch() {
+    if (!verseQuery.trim()) return;
+    setQuranState('loading');
+    try { setVerseResults(await quranApi.searchVerses(verseQuery.trim(), lang)); setQuranState(''); }
+    catch { setQuranState('error'); }
+  }
+  const toggleBookmark = (b) => setStore((s) => ({
+    ...s,
+    bookmarks: s.bookmarks.some((x) => x.surah === b.surah && x.ayah === b.ayah)
+      ? s.bookmarks.filter((x) => !(x.surah === b.surah && x.ayah === b.ayah))
+      : [...s.bookmarks, b],
+  }));
+
+  const adhkarList = adhkarKind === 'sabah' ? ADHKAR_SABAH : ADHKAR_MASA;
+  const adhkarCounts = store.adhkar[todayKey()]?.[adhkarKind] ?? {};
+  const bumpAdhkar = (i, target) => {
+    const cur = adhkarCounts[i] ?? 0;
+    if (cur >= target) return;
+    const nextCounts = { ...adhkarCounts, [i]: cur + 1 };
+    setStore((s) => ({ ...s, adhkar: { ...s.adhkar, [todayKey()]: { ...(s.adhkar[todayKey()] ?? {}), [adhkarKind]: nextCounts } } }));
+    if (adhkarList.every((a, j) => (nextCounts[j] ?? 0) >= numOf(a.count ?? a.repeat, 1))) setDay({ [adhkarKind]: true });
+  };
+
+  const tasbih = store.tasbih;
+  const tasbihName = textOf(TASBIH_LIST[tasbih.idx % TASBIH_LIST.length]);
+  const tasbihCount = tasbih.counts[tasbihName] ?? 0;
+  const tasbihTarget = tasbih.targets[tasbihName] ?? 33;
+
+  const nav = [['home', 'navHome', 'home'], ['wird', 'navWird', 'wird'], ['adhkar', 'navAdhkar', 'adhkar'], ['hisn', 'navHisn', 'hisn'], ['more', 'navMore', 'more']];
+  const moreItems = [['quran', 'quran', 'book'], ['tasbih', 'tasbih', 'beads'], ['qibla', 'qibla', 'compass'], ['library', 'library', 'library'], ['greats', 'greats', 'star'], ['settings', 'settings', 'gear']];
+
+  return (
+    <div className="app">
+      <header className="topbar">
+        <div>
+          <h1>{tr('appName')}</h1>
+          <p className="motto">﴿وَهَيِّئْ لَنَا مِنْ أَمْرِنَا رَشَدًا﴾</p>
+        </div>
+        <button className="langbtn" onClick={() => setLangOpen(!langOpen)} aria-label={tr('language')}>
+          <Icon name="globe" size={18} /> {LANGUAGES.find((l) => l.code === lang)?.native}
+        </button>
+      </header>
+      {langOpen && (
+        <div className="langmenu" role="menu">
+          {LANGUAGES.map((l) => (
+            <button key={l.code} className={l.code === lang ? 'active' : ''} onClick={() => { setStore((s) => ({ ...s, lang: l.code })); setLangOpen(false); }}>
+              {l.native}{l.code === lang ? ' ✓' : ''}
+            </button>
+          ))}
+        </div>
+      )}
+      <main>
+        {tab === 'home' && (<>
+          <section className="card hero">
+            <p className="dedication">{tr('dedication')}</p>
+            <p className="hijri">{hijriDate(lang, now)} · {store.cityName}</p>
+            <h2>{tr('nextPrayer')}: {tr(next.key)} {fmtTime(lang, next.at)}</h2>
+            <p>{tr('remaining')}: {fmtNum(lang, Math.floor(remain / 60))}:{String(remain % 60).padStart(2, '0')}</p>
+            <div className="times">
+              {PRAYER_KEYS.map((k) => <div key={k} className={next.key === k ? 'time active' : 'time'}><span>{tr(k)}</span><strong>{fmtTime(lang, times[k])}</strong></div>)}
+            </div>
+          </section>
+          {wisdom && <section className="card"><h2>{tr('lightOfHour')}</h2><p className="quote">{textOf(wisdom)}</p><p className="source">{pick(wisdom, ['author', 'source'], '')}</p></section>}
+          {person && <section className="card"><h2>{tr('personOfDay')}</h2><h3>{pick(person, ['name', 'title'], '')}</h3><p>{pick(person, ['summary', 'bio', 'text'], '')}</p></section>}
+          <section className="card"><h2>{tr('wirdTitle')}</h2><ProgressBar value={wirdPercent(day, store.goals)} /><p>{fmtNum(lang, wirdPercent(day, store.goals))}% · {tr('streak')}: {fmtNum(lang, calcStreak(store.wird, store.goals))} {tr('days')}</p></section>
+          <p className="notice">{tr('translationNotice')}</p>
+          <p className="notice">{tr('noDonations')}</p>
+        </>)}
+        {tab === 'wird' && (<section className="card">
+          <h2>{tr('wirdTitle')}</h2>
+          <ProgressBar value={wirdPercent(day, store.goals)} />
+          <p>{tr('streak')}: {fmtNum(lang, calcStreak(store.wird, store.goals))} {tr('days')}</p>
+          <h3>{tr('prayers')}</h3>
+          {FIVE_PRAYERS.map((k, i) => (
+            <label key={k} className="row"><input type="checkbox" checked={!!day.prayers[i]} onChange={(e) => { const p = [...day.prayers]; p[i] = e.target.checked; setDay({ prayers: p }); }} /> {tr(k)}</label>
+          ))}
+          <label className="row"><input type="checkbox" checked={!!day.sabah} onChange={(e) => setDay({ sabah: e.target.checked })} /> {tr('sabah')}</label>
+          <label className="row"><input type="checkbox" checked={!!day.masa} onChange={(e) => setDay({ masa: e.target.checked })} /> {tr('masa')}</label>
+          {[['pages', 'readingGoal', 'pages'], ['ayahs', 'hifzGoal', 'ayahs']].map(([field, label, unit]) => (
+            <div key={field} className="row spread">
+              <span>{tr(label)}: {fmtNum(lang, day[field])} / {fmtNum(lang, store.goals[field])} {tr(unit)}</span>
+              <span>
+                <button onClick={() => setDay({ [field]: Math.max(0, day[field] - 1) })}>−</button>
+                <button onClick={() => setDay({ [field]: day[field] + 1 })}>+</button>
+              </span>
+            </div>
+          ))}
+        </section>)}
+        {tab === 'adhkar' && (<section>
+          <div className="segmented">
+            <button className={adhkarKind === 'sabah' ? 'active' : ''} onClick={() => setAdhkarKind('sabah')}>{tr('sabah')}</button>
+            <button className={adhkarKind === 'masa' ? 'active' : ''} onClick={() => setAdhkarKind('masa')}>{tr('masa')}</button>
+          </div>
+          {adhkarList.map((a, i) => {
+            const target = numOf(a.count ?? a.repeat, 1); const cur = adhkarCounts[i] ?? 0;
+            return (
+              <article key={i} className="card dhikr">
+                <p className="arabic" lang="ar">{textOf(a)}</p>
+                {lang !== 'ar' && a.meaningEn && <p lang="en" dir="ltr">{a.meaningEn}</p>}
+                {lang !== 'ar' && a.translitEn && <p className="source" lang="en" dir="ltr">{a.translitEn}</p>}
+                {a.virtue && <p className="source">{a.virtue}</p>}
+                {a.source && <p className="source">{a.source}</p>}
+                <button className="counter" disabled={cur >= target} onClick={() => bumpAdhkar(i, target)}>
+                  {cur >= target ? tr('completed') : `${fmtNum(lang, cur)} / ${fmtNum(lang, target)}`}
+                </button>
+              </article>
+            );
+          })}
+        </section>)}
+        {tab === 'hisn' && (hisnChapter === null ? (<section>
+          <SearchBox value={hisnQuery} onChange={setHisnQuery} placeholder={tr('search')} />
+          {HISN_CHAPTERS.map((c, i) => matches(hisnQuery, c.title) && (
+            <button key={i} className="listitem" onClick={() => setHisnChapter(i)}>{fmtNum(lang, c.id ?? i + 1)}. {lang === 'en' && c.titleEn ? c.titleEn : c.title}</button>
+          ))}
+        </section>) : (<section>
+          <button className="back" onClick={() => setHisnChapter(null)}>← {tr('back')}</button>
+          <h2>{lang === 'en' && HISN_CHAPTERS[hisnChapter].titleEn ? HISN_CHAPTERS[hisnChapter].titleEn : HISN_CHAPTERS[hisnChapter].title}</h2>
+          {(HISN_CHAPTERS[hisnChapter].adhkar ?? []).map((a, i) => {
+            const key = `${hisnChapter}:${i}`; const target = numOf(a.count, 1); const cur = store.hisnCounts[key] ?? 0;
+            return (
+              <article key={i} className="card dhikr">
+                <p className="arabic" lang="ar">{textOf(a)}</p>
+                {lang !== 'ar' && a.meaningEn && <p lang="en" dir="ltr">{a.meaningEn}</p>}
+                {lang !== 'ar' && a.translitEn && <p className="source" lang="en" dir="ltr">{a.translitEn}</p>}
+                {a.source && <p className="source">{a.source}</p>}
+                <button className="counter" disabled={cur >= target} onClick={() => setStore((s) => ({ ...s, hisnCounts: { ...s.hisnCounts, [key]: cur + 1 } }))}>
+                  {cur >= target ? tr('completed') : `${fmtNum(lang, cur)} / ${fmtNum(lang, target)}`}
+                </button>
+              </article>
+            );
+          })}
+        </section>))}
+        {tab === 'more' && (<section className="grid">
+          {moreItems.map(([id, label, icon]) => (
+            <button key={id} className="tile" onClick={() => setTab(id)}><Icon name={icon} size={28} /><span>{tr(label)}</span></button>
+          ))}
+        </section>)}
+        {tab === 'quran' && (<section>
+          <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
+          <h2>{tr('quran')}</h2>
+          {store.lastRead && <button className="listitem" onClick={() => openSurah(store.lastRead.surah, store.lastRead.ayah)}>{tr('lastRead')}: {SURAHS[store.lastRead.surah - 1]?.name} · {tr('verse')} {fmtNum(lang, store.lastRead.ayah)}</button>}
+          <div className="row">
+            <SearchBox value={verseQuery} onChange={setVerseQuery} placeholder={tr('verseSearch')} />
+            <button className="primary" onClick={doVerseSearch}>{tr('search')}</button>
+          </div>
+          {quranState === 'loading' && <p>{tr('loading')}</p>}
+          {quranState === 'error' && <p className="notice">{tr('error')}</p>}
+          {verseResults.map((r, i) => (
+            <button key={i} className="listitem" onClick={() => openSurah(r.surah, r.ayah)}>{r.surahName} · {tr('verse')} {fmtNum(lang, r.ayah)} — {r.text}</button>
+          ))}
+          {store.bookmarks.length > 0 && (<><h3>{tr('bookmarks')}</h3>
+            {store.bookmarks.map((b, i) => <button key={i} className="listitem" onClick={() => openSurah(b.surah, b.ayah)}>{SURAHS[b.surah - 1]?.name} · {tr('verse')} {fmtNum(lang, b.ayah)}</button>)}
+          </>)}
+          <h3>{tr('reciters')} ({fmtNum(lang, RECITERS.length)})</h3>
+          <select value={reciterIdx} onChange={(e) => setReciterIdx(Number(e.target.value))} aria-label={tr('reciters')}>
+            {RECITERS.map((r, i) => <option key={i} value={i}>{r.name}</option>)}
+          </select>
+          <div className="row">
+            <select value={audioSurah} onChange={(e) => setAudioSurah(Number(e.target.value))} aria-label={tr('surahs')}>
+              {SURAHS.map((s) => <option key={s.n} value={s.n}>{s.n}. {s.name}</option>)}
+            </select>
+            <button className="primary" onClick={() => { if (audioRef.current) { audioRef.current.src = quranApi.reciterSurahUrl(RECITERS[reciterIdx], audioSurah); audioRef.current.play().catch(() => {}); } }}>
+              <Icon name="play" size={16} /> {tr('listen')}
+            </button>
+          </div>
+          <audio ref={audioRef} controls preload="none" onEnded={() => setAudioSurah((s) => Math.min(114, s + 1))} />
+          <div className="card">
+            <h3>{tr('bahtimi')}</h3>
+            <p>{pick(BAHTIMI, ['note'], '')}</p>
+            {asArray(BAHTIMI.links).map((l, i) => <p key={i}><a href={l.url} target="_blank" rel="noreferrer">{l.title}</a></p>)}
+          </div>
+          {surah === null ? SURAHS.map((s) => (
+            <button key={s.n} className="listitem" onClick={() => openSurah(s.n)}>{fmtNum(lang, s.n)}. {s.name} {s.englishName} · {fmtNum(lang, s.ayahs)} {tr('ayahs')}</button>
+          )) : (<>
+            <button className="back" onClick={() => setSurah(null)}>← {tr('surahs')}</button>
+            <h3>{SURAHS[surah - 1]?.name}</h3>
+            {ayahs.map((a) => (
+              <article key={a.n} className="card ayah" id={`ayah-${a.n}`}>
+                <p className="arabic" lang="ar">{a.text} <span className="ayahnum">﴿{a.n}﴾</span></p>
+                {a.translation && <p>{a.translation}</p>}
+                <button onClick={() => toggleBookmark({ surah, ayah: a.n })}>
+                  <Icon name="bookmark" size={16} /> {store.bookmarks.some((x) => x.surah === surah && x.ayah === a.n) ? '✓' : ''}
+                </button>
+              </article>
+            ))}
+          </>)}
+        </section>)}
+        {tab === 'tasbih' && (<section className="card center">
+          <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
+          <h2>{tr('tasbih')}</h2>
+          <select value={tasbih.idx} onChange={(e) => setStore((s) => ({ ...s, tasbih: { ...s.tasbih, idx: Number(e.target.value) } }))}>
+            {TASBIH_LIST.map((x, i) => <option key={i} value={i}>{textOf(x)}</option>)}
+          </select>
+          <button className="tasbihbtn" onClick={() => setStore((s) => ({ ...s, tasbih: { ...s.tasbih, counts: { ...s.tasbih.counts, [tasbihName]: tasbihCount + 1 }, total: s.tasbih.total + 1 } }))}>
+            {fmtNum(lang, tasbihCount)} / {fmtNum(lang, tasbihTarget)}
+          </button>
+          <p>{tr('tapToCount')} · {tr('total')}: {fmtNum(lang, tasbih.total)}</p>
+          <div className="row center">
+            {[33, 99, 100].map((n) => <button key={n} className={tasbihTarget === n ? 'primary' : ''} onClick={() => setStore((s) => ({ ...s, tasbih: { ...s.tasbih, targets: { ...s.tasbih.targets, [tasbihName]: n } } }))}>{fmtNum(lang, n)}</button>)}
+            <button onClick={() => { if (confirm(tr('reset') + '?')) setStore((s) => ({ ...s, tasbih: { ...s.tasbih, counts: { ...s.tasbih.counts, [tasbihName]: 0 } } })); }}>{tr('reset')}</button>
+          </div>
+        </section>)}
+        {tab === 'qibla' && (<section className="card center">
+          <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
+          <h2>{tr('qibla')}</h2>
+          <div className="compass" style={{ transform: `rotate(${qiblaDegrees(store.lat, store.lng)}deg)` }}>↑</div>
+          <p>{fmtNum(lang, Math.round(qiblaDegrees(store.lat, store.lng)))}° · {store.cityName}</p>
+        </section>)}
+        {tab === 'library' && (<section>
+          <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
+          <h2>{tr('library')}</h2>
+          {LIBRARY.map((shelf, i) => (
+            <div key={i} className="card">
+              <h3>{pick(shelf, ['name', 'lang'], '')}</h3>
+              {asArray(shelf.books).map((b, j) => <p key={j}><a href={b.url} target="_blank" rel="noreferrer">{pick(b, ['title', 'name'], '')}</a></p>)}
+              {shelf.url && <p><a href={shelf.url} target="_blank" rel="noreferrer">{tr('openExternal')}</a></p>}
+            </div>
+          ))}
+        </section>)}
+        {tab === 'greats' && (<section>
+          <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
+          <h2>{tr('greats')}</h2>
+          <SearchBox value={greatsQuery} onChange={setGreatsQuery} placeholder={tr('search')} />
+          {GREATS.map((g, i) => matches(greatsQuery, g.name, g.summary) && (
+            <article key={i} className="card"><h3>{fmtNum(lang, g.rank ?? i + 1)}. {g.name}</h3><p>{g.summary}</p></article>
+          ))}
+        </section>)}
+        {tab === 'settings' && (<section className="card">
+          <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
+          <h2>{tr('settings')}</h2>
+          <label className="row spread">{tr('city')}
+            <select value={store.cityName} onChange={(e) => { const c = CITIES.find((x) => x.name === e.target.value); if (c) setStore((s) => ({ ...s, cityName: c.name, lat: c.lat, lng: c.lng })); }}>
+              {CITIES.map((c) => <option key={c.name} value={c.name}>{c.name} — {c.country}</option>)}
+            </select>
+          </label>
+          <label className="row spread">{tr('method')}
+            <select value={store.method} onChange={(e) => setStore((s) => ({ ...s, method: e.target.value }))}>
+              {METHODS.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+            </select>
+          </label>
+          <label className="row"><input type="checkbox" checked={store.adhan} onChange={(e) => setStore((s) => ({ ...s, adhan: e.target.checked }))} /> {tr('adhan')}</label>
+          <button onClick={() => navigator.geolocation?.getCurrentPosition((p) => setStore((s) => ({ ...s, lat: p.coords.latitude, lng: p.coords.longitude, cityName: tr('manualLocation') })))}>{tr('useMyLocation')}</button>
+          <p className="notice">{tr('noDonations')}</p>
+          <p><a href="privacy.html">{tr('settings')} · Privacy</a> · <a href="https://github.com/alielemestekawy-cell/Al-Rushhd" target="_blank" rel="noreferrer">GitHub</a></p>
+        </section>)}
+      </main>
+      <nav className="bottomnav">
+        {nav.map(([id, label, icon]) => (
+          <button key={id} className={tab === id || (id === 'more' && moreItems.some(([m]) => m === tab)) ? 'active' : ''} onClick={() => setTab(id)}>
+            <Icon name={icon} /><span>{tr(label)}</span>
+          </button>
+        ))}
+      </nav>
+    </div>
+  );
+}
