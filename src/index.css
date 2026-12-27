@@ -254,3 +254,80 @@ input[type=time],input[type=date],input[type=text]{
 .syncbar button{min-height:44px}
 .mushafnav{justify-content:space-between;align-items:center;margin:10px 0}
 .mushafnav span{font-weight:700;color:var(--gold)}
+
+/* Madinah-mushaf look (Ali's screenshots, 2026-12-27) — original CSS/SVG
+   ornament only, no copied mushaf page images. Cream page, decorated
+   frame, surah banner with order/ayah medallions, ornamental ayah
+   markers, and a page-turn animation between 15-ayah groups. The
+   embedded Amiri Quran font, synced highlighting and 15 languages stay. */
+.mushaf-shell{perspective:1400px;margin:16px 0}
+.mushaf-page{
+  position:relative;color:#2b2114;border-radius:6px;
+  padding:34px 30px 26px;
+  background:
+    radial-gradient(120% 90% at 50% 0%,rgba(217,180,91,.16),transparent 55%),
+    linear-gradient(180deg,#fdf8ea,#f7eed3 60%,#f3e7c8);
+  border:2px solid #8a6d2f;
+  box-shadow:0 14px 34px rgba(0,0,0,.45),inset 0 0 0 6px #fdf8ea,inset 0 0 0 8px rgba(138,109,47,.65),inset 0 0 60px rgba(180,145,70,.18);
+  transform-style:preserve-3d;backface-visibility:hidden;
+}
+.mushaf-page::before{
+  content:"";position:absolute;inset:14px;pointer-events:none;border-radius:3px;
+  border:1px solid rgba(138,109,47,.75);
+  background:
+    linear-gradient(45deg,transparent 48.8%,rgba(138,109,47,.10) 49.5%,rgba(138,109,47,.10) 50.5%,transparent 51.2%),
+    linear-gradient(-45deg,transparent 48.8%,rgba(138,109,47,.10) 49.5%,rgba(138,109,47,.10) 50.5%,transparent 51.2%);
+  background-size:34px 34px;background-position:top left;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;mask-composite:exclude;padding:7px;
+}
+.mushaf-page.turn-next{transform-origin:left center;animation:mushafTurnNext .55s ease both}
+.mushaf-page.turn-prev{transform-origin:right center;animation:mushafTurnPrev .55s ease both}
+@keyframes mushafTurnNext{from{transform:rotateY(-72deg);opacity:.25;filter:brightness(.82)}55%{opacity:1}to{transform:rotateY(0);opacity:1;filter:none}}
+@keyframes mushafTurnPrev{from{transform:rotateY(72deg);opacity:.25;filter:brightness(.82)}55%{opacity:1}to{transform:rotateY(0);opacity:1;filter:none}}
+@media (prefers-reduced-motion:reduce){.mushaf-page.turn-next,.mushaf-page.turn-prev{animation:none}}
+.surah-banner{
+  position:relative;display:grid;grid-template-columns:auto auto 1fr auto auto;
+  align-items:center;gap:8px;margin:2px 0 14px;padding:10px 12px;
+  border:2px solid #8a6d2f;border-radius:4px;
+  background:
+    radial-gradient(circle at 12% 50%,rgba(138,109,47,.20),transparent 34%),
+    radial-gradient(circle at 88% 50%,rgba(138,109,47,.20),transparent 34%),
+    linear-gradient(180deg,#fbf3da,#f1e2ba);
+  box-shadow:inset 0 0 0 3px #fdf8ea,inset 0 0 0 4px rgba(138,109,47,.55);
+  font-family:var(--serif);
+}
+.banner-name{text-align:center;font-size:clamp(24px,6vw,34px);font-weight:700;line-height:1.5;color:#3a2a10}
+.banner-ornament{color:#8a6d2f;display:flex}
+.banner-medallion{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;
+  width:58px;height:58px;border-radius:50%;text-align:center;
+  border:2px solid #8a6d2f;background:radial-gradient(circle,#fffdf4,#f3e5bd);
+  box-shadow:inset 0 0 0 3px #fdf8ea,inset 0 0 0 4px rgba(138,109,47,.5);
+  font-size:13px;line-height:1.35;color:#5a4517;
+}
+.banner-medallion strong{font-size:18px;color:#2b2114}
+.mushaf-basmala{text-align:center;margin:4px 0 10px;font-size:1.12em;line-height:2;color:#2b2114}
+.mushaf-text{position:relative;line-height:2.35;text-align:justify}
+.mushaf-page .mushaf-ayah{border-radius:8px}
+.mushaf-page .mushaf-ayah:hover{background:rgba(180,145,70,.18)}
+.mushaf-page .mushaf-ayah.current{background:rgba(217,180,91,.30);outline:1px solid rgba(138,109,47,.65)}
+.mushaf-page .mushaf-ayah.playing{background:rgba(217,180,91,.55);outline:2px solid #8a6d2f;color:#2b2114}
+.mushaf-page .ayahnum{
+  display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;
+  width:1.55em;height:1.55em;margin:0 .12em;font-size:.62em;line-height:1;color:#3a2a10;
+  background:radial-gradient(circle,#fffdf4 52%,#ecd9a4 78%,#c9a44e);
+  clip-path:polygon(50% 0,72% 12%,88% 12%,88% 28%,100% 50%,88% 72%,88% 88%,72% 88%,50% 100%,28% 88%,12% 88%,12% 72%,0 50%,12% 28%,12% 12%,28% 12%);
+}
+.mushaf-footer{
+  position:relative;display:flex;justify-content:space-between;align-items:center;gap:10px;
+  margin-top:16px;padding-top:10px;border-top:1px solid rgba(138,109,47,.55);
+  font-family:var(--serif);font-size:15px;color:#5a4517;
+}
+@media (max-width:520px){
+  .mushaf-page{padding:26px 20px 20px}
+  .banner-medallion{width:48px;height:48px;font-size:11px}
+  .banner-medallion strong{font-size:15px}
+  .banner-ornament svg{width:20px;height:20px}
+  .surah-banner{gap:5px;padding:8px}
+}

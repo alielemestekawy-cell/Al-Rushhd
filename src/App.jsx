@@ -319,6 +319,7 @@ export default function App() {
   const [surahQuery, setSurahQuery] = useState('');
   const [targetAyah, setTargetAyah] = useState(1);
   const [mushafGroup, setMushafGroup] = useState(0); // 15-ayah group shown in the Mushaf (Ali's strip/pages request)
+  const [pageTurn, setPageTurn] = useState(''); // 'next' | 'prev' — Madinah-mushaf page-turn animation direction
   const [todoForm, setTodoForm] = useState({ text: '', date: todayKey(), time: '09:00', priority: 'normal', repeat: 'once', remind: true });
   const [todoFilter, setTodoFilter] = useState('active');
   const [placeQuery, setPlaceQuery] = useState('');
@@ -518,13 +519,14 @@ export default function App() {
     const total = Math.max(1, Math.ceil(ayahs.length / MUSHAF_GROUP_SIZE));
     const next = Math.max(0, Math.min(total - 1, g));
     const first = next * MUSHAF_GROUP_SIZE + 1;
+    setPageTurn(next > mushafGroup ? 'next' : next < mushafGroup ? 'prev' : '');
     setMushafGroup(next); setTargetAyah(first);
     setStore((st) => ({ ...st, lastRead: { surah, ayah: first } }));
     setTimeout(() => document.getElementById('mushaf-article')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
   };
   async function openSurah(n, ayah = 1) {
     stopSync();
-    setSurah(n); setTargetAyah(ayah); setMushafGroup(groupOfAyah(ayah)); setQuranState('loading'); setAyahs([]);
+    setSurah(n); setTargetAyah(ayah); setMushafGroup(groupOfAyah(ayah)); setPageTurn(''); setQuranState('loading'); setAyahs([]);
     setStore((s) => ({ ...s, lastRead: { surah: n, ayah } }));
     try { setAyahs(await quranApi.fetchSurah(n, lang)); setQuranState(''); }
     catch { setQuranState('error'); }
@@ -563,7 +565,7 @@ export default function App() {
     syncRef.current = { surah: surahNum, ayah: n, edition, errors: syncRef.current.errors ?? 0 };
     el.src = quranApi.ayahAudioUrl(edition, a.global);
     el.play().catch(() => {});
-    setPlayingAyah(n); setSyncPaused(false); setTargetAyah(n); setMushafGroup(groupOfAyah(n));
+    setPlayingAyah(n); setSyncPaused(false); setTargetAyah(n); if (groupOfAyah(n) !== mushafGroup) setPageTurn(groupOfAyah(n) > mushafGroup ? 'next' : 'prev'); setMushafGroup(groupOfAyah(n));
     setStore((st) => ({ ...st, lastRead: { surah: surahNum, ayah: n } }));
     setTimeout(() => document.getElementById(`ayah-${n}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
     const nextA = list.find((x) => x.n === n + 1); // preload the next ayah for a gapless step
@@ -792,7 +794,7 @@ export default function App() {
                 <input type="number" min="1" max={SURAHS[surah - 1]?.ayahs} value={targetAyah} dir="ltr"
                   onChange={(e) => setTargetAyah(Math.max(1, Math.min(Number(SURAHS[surah - 1]?.ayahs) || 1, Number(e.target.value) || 1)))} />
               </label>
-              <button className="primary" onClick={() => { setMushafGroup(groupOfAyah(targetAyah)); setStore((s) => ({ ...s, lastRead: { surah, ayah: targetAyah } })); setTimeout(() => document.getElementById(`ayah-${targetAyah}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60); }}>{tr('goToAyah')}</button>
+              <button className="primary" onClick={() => { setPageTurn(groupOfAyah(targetAyah) > mushafGroup ? 'next' : groupOfAyah(targetAyah) < mushafGroup ? 'prev' : ''); setMushafGroup(groupOfAyah(targetAyah)); setStore((s) => ({ ...s, lastRead: { surah, ayah: targetAyah } })); setTimeout(() => document.getElementById(`ayah-${targetAyah}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60); }}>{tr('goToAyah')}</button>
               <button aria-label={`${tr('bookmarks')} — ${tr('verse')} ${targetAyah}`} aria-pressed={store.bookmarks.some((x) => x.surah === surah && x.ayah === targetAyah)} onClick={() => toggleBookmark({ surah, ayah: targetAyah })}>
                 <Icon name="bookmark" size={16} /> {store.bookmarks.some((x) => x.surah === surah && x.ayah === targetAyah) ? '✓' : ''}
               </button>
@@ -840,16 +842,37 @@ export default function App() {
                 </div>
               );
             })()}
-            <article id="mushaf-article" className="card mushaf" lang="ar" dir="rtl" style={{ fontSize: `${store.quranFont ?? 26}px` }}>
+            <div className="mushaf-shell">
+            <article key={`${surah}-${mushafGroup}`} id="mushaf-article" className={`mushaf mushaf-page${pageTurn ? ` turn-${pageTurn}` : ''}`} lang="ar" dir="rtl" style={{ fontSize: `${store.quranFont ?? 26}px` }}>
+              <header className="surah-banner" aria-label={`${SURAHS[surah - 1]?.name} · ${tr('surahOrder')} ${fmtNum(lang, surah)} · ${fmtNum(lang, SURAHS[surah - 1]?.ayahs)} ${tr('ayahsCount')}`}>
+                <span className="banner-medallion"><small>{tr('surahOrder')}</small><strong>{fmtNum(lang, surah)}</strong></span>
+                <span className="banner-ornament" aria-hidden="true"><svg viewBox="0 0 40 40" width="30" height="30"><path d="M20 2 L24 14 L36 8 L28 18 L38 20 L28 22 L36 32 L24 26 L20 38 L16 26 L4 32 L12 22 L2 20 L12 18 L4 8 L16 14 Z" fill="none" stroke="currentColor" strokeWidth="1.6"/><circle cx="20" cy="20" r="4.5" fill="none" stroke="currentColor" strokeWidth="1.6"/></svg></span>
+                <span className="banner-name">{SURAHS[surah - 1]?.name}</span>
+                <span className="banner-ornament" aria-hidden="true"><svg viewBox="0 0 40 40" width="30" height="30"><path d="M20 2 L24 14 L36 8 L28 18 L38 20 L28 22 L36 32 L24 26 L20 38 L16 26 L4 32 L12 22 L2 20 L12 18 L4 8 L16 14 Z" fill="none" stroke="currentColor" strokeWidth="1.6"/><circle cx="20" cy="20" r="4.5" fill="none" stroke="currentColor" strokeWidth="1.6"/></svg></span>
+                <span className="banner-medallion"><small>{tr('ayahsCount')}</small><strong>{fmtNum(lang, SURAHS[surah - 1]?.ayahs)}</strong></span>
+              </header>
+              {mushafGroup === 0 && surah !== 1 && surah !== 9 && ayahs[0] && !ayahs[0].text.replace(/[\u064B-\u0652\u0670\u06D6-\u06ED]/g, '').startsWith('بسم') && (
+                <p className="mushaf-basmala">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</p>
+              )}
+              <div className="mushaf-text">
               {ayahs.slice(mushafGroup * MUSHAF_GROUP_SIZE, mushafGroup * MUSHAF_GROUP_SIZE + MUSHAF_GROUP_SIZE).map((a) => (
                 <span key={a.n} id={`ayah-${a.n}`} className={`mushaf-ayah${a.n === playingAyah ? ' playing' : a.n === targetAyah ? ' current' : ''}`}
                   role="button" tabIndex="0" aria-label={`${tr('verse')} ${a.n}`}
                   onClick={() => { setTargetAyah(a.n); setStore((s) => ({ ...s, lastRead: { surah, ayah: a.n } })); }}
                   onKeyDown={(e) => { if (e.key === 'Enter') { setTargetAyah(a.n); setStore((s) => ({ ...s, lastRead: { surah, ayah: a.n } })); } }}>
-                  {a.text} <span className="ayahnum">﴿{a.n}﴾</span>{' '}
+                  {a.text} <span className="ayahnum" aria-hidden="true"><span>{String(a.n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d])}</span></span>{' '}
                 </span>
               ))}
+              </div>
+              {ayahs.length > 0 && (
+                <footer className="mushaf-footer">
+                  <span>{tr('juz')} {fmtNum(lang, ayahs[mushafGroup * MUSHAF_GROUP_SIZE]?.juz ?? '—')}</span>
+                  <span aria-hidden="true">۞</span>
+                  <span>{tr('page')} {fmtNum(lang, ayahs[mushafGroup * MUSHAF_GROUP_SIZE]?.page ?? '—')}</span>
+                </footer>
+              )}
             </article>
+            </div>
             {ayahs.slice(mushafGroup * MUSHAF_GROUP_SIZE, mushafGroup * MUSHAF_GROUP_SIZE + MUSHAF_GROUP_SIZE).some((a) => a.translation) &&
               ayahs.slice(mushafGroup * MUSHAF_GROUP_SIZE, mushafGroup * MUSHAF_GROUP_SIZE + MUSHAF_GROUP_SIZE).map((a) => a.translation && (
               <p key={a.n} className="translation"><strong>{fmtNum(lang, a.n)}.</strong> {a.translation}</p>
