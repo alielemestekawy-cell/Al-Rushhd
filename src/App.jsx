@@ -318,6 +318,7 @@ export default function App() {
   const [notifPerm, setNotifPerm] = useState(() => notifLib.notifPermission());
   const [surahQuery, setSurahQuery] = useState('');
   const [targetAyah, setTargetAyah] = useState(1);
+  const [mushafGroup, setMushafGroup] = useState(0); // 15-ayah group shown in the Mushaf (Ali's strip/pages request)
   const [todoForm, setTodoForm] = useState({ text: '', date: todayKey(), time: '09:00', priority: 'normal', repeat: 'once', remind: true });
   const [todoFilter, setTodoFilter] = useState('active');
   const [placeQuery, setPlaceQuery] = useState('');
@@ -511,9 +512,19 @@ export default function App() {
     </div>
   );
 
+  const MUSHAF_GROUP_SIZE = 15;
+  const groupOfAyah = (n) => Math.floor((Math.max(1, n) - 1) / MUSHAF_GROUP_SIZE);
+  const goToGroup = (g) => {
+    const total = Math.max(1, Math.ceil(ayahs.length / MUSHAF_GROUP_SIZE));
+    const next = Math.max(0, Math.min(total - 1, g));
+    const first = next * MUSHAF_GROUP_SIZE + 1;
+    setMushafGroup(next); setTargetAyah(first);
+    setStore((st) => ({ ...st, lastRead: { surah, ayah: first } }));
+    setTimeout(() => document.getElementById('mushaf-article')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+  };
   async function openSurah(n, ayah = 1) {
     stopSync();
-    setSurah(n); setTargetAyah(ayah); setQuranState('loading'); setAyahs([]);
+    setSurah(n); setTargetAyah(ayah); setMushafGroup(groupOfAyah(ayah)); setQuranState('loading'); setAyahs([]);
     setStore((s) => ({ ...s, lastRead: { surah: n, ayah } }));
     try { setAyahs(await quranApi.fetchSurah(n, lang)); setQuranState(''); }
     catch { setQuranState('error'); }
@@ -525,9 +536,11 @@ export default function App() {
     catch { setQuranState('error'); }
   }
   useEffect(() => {
-    if (surah !== null && ayahs.length && targetAyah > 1)
-      document.getElementById(`ayah-${targetAyah}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }, [surah, ayahs, targetAyah]);
+    if (surah !== null && ayahs.length && targetAyah > 1 && groupOfAyah(targetAyah) === mushafGroup) {
+      const id = setTimeout(() => document.getElementById(`ayah-${targetAyah}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
+      return () => clearTimeout(id);
+    }
+  }, [surah, ayahs, targetAyah, mushafGroup]);
   const toggleBookmark = (b) => setStore((s) => ({
     ...s,
     bookmarks: s.bookmarks.some((x) => x.surah === b.surah && x.ayah === b.ayah)
@@ -550,9 +563,9 @@ export default function App() {
     syncRef.current = { surah: surahNum, ayah: n, edition, errors: syncRef.current.errors ?? 0 };
     el.src = quranApi.ayahAudioUrl(edition, a.global);
     el.play().catch(() => {});
-    setPlayingAyah(n); setSyncPaused(false); setTargetAyah(n);
+    setPlayingAyah(n); setSyncPaused(false); setTargetAyah(n); setMushafGroup(groupOfAyah(n));
     setStore((st) => ({ ...st, lastRead: { surah: surahNum, ayah: n } }));
-    document.getElementById(`ayah-${n}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setTimeout(() => document.getElementById(`ayah-${n}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
     const nextA = list.find((x) => x.n === n + 1); // preload the next ayah for a gapless step
     if (nextA?.global) { const pre = new Audio(); pre.preload = 'auto'; pre.src = quranApi.ayahAudioUrl(edition, nextA.global); }
   };
@@ -779,7 +792,7 @@ export default function App() {
                 <input type="number" min="1" max={SURAHS[surah - 1]?.ayahs} value={targetAyah} dir="ltr"
                   onChange={(e) => setTargetAyah(Math.max(1, Math.min(Number(SURAHS[surah - 1]?.ayahs) || 1, Number(e.target.value) || 1)))} />
               </label>
-              <button className="primary" onClick={() => { setStore((s) => ({ ...s, lastRead: { surah, ayah: targetAyah } })); document.getElementById(`ayah-${targetAyah}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }}>{tr('goToAyah')}</button>
+              <button className="primary" onClick={() => { setMushafGroup(groupOfAyah(targetAyah)); setStore((s) => ({ ...s, lastRead: { surah, ayah: targetAyah } })); setTimeout(() => document.getElementById(`ayah-${targetAyah}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60); }}>{tr('goToAyah')}</button>
               <button aria-label={`${tr('bookmarks')} — ${tr('verse')} ${targetAyah}`} aria-pressed={store.bookmarks.some((x) => x.surah === surah && x.ayah === targetAyah)} onClick={() => toggleBookmark({ surah, ayah: targetAyah })}>
                 <Icon name="bookmark" size={16} /> {store.bookmarks.some((x) => x.surah === surah && x.ayah === targetAyah) ? '✓' : ''}
               </button>
@@ -814,8 +827,21 @@ export default function App() {
               <p className="notice">{tr('syncedNote')}</p>
               <audio ref={syncAudioRef} preload="none" onEnded={onSyncEnded} onError={onSyncError} />
             </div>
-            <article className="card mushaf" lang="ar" dir="rtl" style={{ fontSize: `${store.quranFont ?? 26}px` }}>
-              {ayahs.map((a) => (
+            {ayahs.length > 0 && (() => {
+              const totalGroups = Math.ceil(ayahs.length / MUSHAF_GROUP_SIZE);
+              const g = Math.min(mushafGroup, totalGroups - 1);
+              const start = g * MUSHAF_GROUP_SIZE + 1;
+              const end = Math.min(ayahs.length, start + MUSHAF_GROUP_SIZE - 1);
+              return (
+                <div className="row mushafbar mushafnav">
+                  <button disabled={g <= 0} onClick={() => goToGroup(g - 1)}>← {tr('previousAyahs')}</button>
+                  <span aria-live="polite">{tr('ayahGroup')} {fmtNum(lang, g + 1)} / {fmtNum(lang, totalGroups)} · {tr('verse')} {fmtNum(lang, start)}–{fmtNum(lang, end)}</span>
+                  <button disabled={g >= totalGroups - 1} onClick={() => goToGroup(g + 1)}>{tr('nextAyahs')} →</button>
+                </div>
+              );
+            })()}
+            <article id="mushaf-article" className="card mushaf" lang="ar" dir="rtl" style={{ fontSize: `${store.quranFont ?? 26}px` }}>
+              {ayahs.slice(mushafGroup * MUSHAF_GROUP_SIZE, mushafGroup * MUSHAF_GROUP_SIZE + MUSHAF_GROUP_SIZE).map((a) => (
                 <span key={a.n} id={`ayah-${a.n}`} className={`mushaf-ayah${a.n === playingAyah ? ' playing' : a.n === targetAyah ? ' current' : ''}`}
                   role="button" tabIndex="0" aria-label={`${tr('verse')} ${a.n}`}
                   onClick={() => { setTargetAyah(a.n); setStore((s) => ({ ...s, lastRead: { surah, ayah: a.n } })); }}
@@ -824,9 +850,23 @@ export default function App() {
                 </span>
               ))}
             </article>
-            {ayahs.some((a) => a.translation) && ayahs.map((a) => a.translation && (
+            {ayahs.slice(mushafGroup * MUSHAF_GROUP_SIZE, mushafGroup * MUSHAF_GROUP_SIZE + MUSHAF_GROUP_SIZE).some((a) => a.translation) &&
+              ayahs.slice(mushafGroup * MUSHAF_GROUP_SIZE, mushafGroup * MUSHAF_GROUP_SIZE + MUSHAF_GROUP_SIZE).map((a) => a.translation && (
               <p key={a.n} className="translation"><strong>{fmtNum(lang, a.n)}.</strong> {a.translation}</p>
             ))}
+            {ayahs.length > MUSHAF_GROUP_SIZE && (() => {
+              const totalGroups = Math.ceil(ayahs.length / MUSHAF_GROUP_SIZE);
+              const g = Math.min(mushafGroup, totalGroups - 1);
+              const start = g * MUSHAF_GROUP_SIZE + 1;
+              const end = Math.min(ayahs.length, start + MUSHAF_GROUP_SIZE - 1);
+              return (
+                <div className="row mushafbar mushafnav">
+                  <button disabled={g <= 0} onClick={() => goToGroup(g - 1)}>← {tr('previousAyahs')}</button>
+                  <span aria-live="polite">{tr('ayahGroup')} {fmtNum(lang, g + 1)} / {fmtNum(lang, totalGroups)} · {tr('verse')} {fmtNum(lang, start)}–{fmtNum(lang, end)}</span>
+                  <button disabled={g >= totalGroups - 1} onClick={() => goToGroup(g + 1)}>{tr('nextAyahs')} →</button>
+                </div>
+              );
+            })()}
           </>)}
         </section>)}
         {tab === 'audio' && (<section>
