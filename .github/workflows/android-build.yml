@@ -58,7 +58,7 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: "21"
 
       # Point Gradle at the runner's Android SDK if Capacitor did not
       # already write local.properties.
