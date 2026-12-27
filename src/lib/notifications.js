@@ -88,6 +88,53 @@ export async function syncScheduleToSW(events) {
 const pad = (n) => String(n).padStart(2, '0');
 export const dateKeyOf = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
+/** Parse a 'YYYY-MM-DD' key as a local date (no UTC shift). */
+export function parseDateKey(key) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(key ?? ''));
+  if (!m) return null;
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return dateKeyOf(d) === key ? d : null;
+}
+
+/**
+ * Next occurrence date key for a recurring to-do task, or null for
+ * one-off/invalid input. Monthly tasks keep their anchor day: a task
+ * anchored on the 31st falls on Feb 28/29, then back on Mar 31.
+ */
+export function nextRecurringDate(dateKey, repeat, anchorDay) {
+  const d = parseDateKey(dateKey);
+  if (!d) return null;
+  if (repeat === 'daily' || repeat === 'weekly') {
+    d.setDate(d.getDate() + (repeat === 'daily' ? 1 : 7));
+    return dateKeyOf(d);
+  }
+  if (repeat === 'monthly') {
+    const anchor = Math.min(31, Math.max(1, Number(anchorDay) || d.getDate()));
+    const next = new Date(d.getFullYear(), d.getMonth() + 1, 1);
+    const lastDay = new Date(next.getFullYear(), next.getMonth() + 1, 0).getDate();
+    next.setDate(Math.min(anchor, lastDay));
+    return dateKeyOf(next);
+  }
+  return null;
+}
+
+/**
+ * The date key of the instance generated when a recurring task is
+ * completed: the next occurrence after its due date, skipping any
+ * occurrences already in the past so a late completion does not spawn
+ * an already-overdue copy. Null for one-off tasks.
+ */
+export function nextTaskDate(task, todayKey) {
+  if (!task || !['daily', 'weekly', 'monthly'].includes(task.repeat)) return null;
+  let date = nextRecurringDate(task.date, task.repeat, task.anchorDay);
+  let guard = 0;
+  while (date && todayKey && date <= todayKey && guard < 400) {
+    date = nextRecurringDate(date, task.repeat, task.anchorDay);
+    guard += 1;
+  }
+  return date;
+}
+
 /** Local Date at HH:MM on the day of `base` (+ dayOffset). */
 export function atTime(base, hhmm, dayOffset = 0) {
   const [h, m] = String(hhmm || '00:00').split(':').map(Number);
@@ -151,14 +198,39 @@ export function buildEvents({ settings, days = 7, now = new Date(), prayerDays =
   }
   // To-do tasks: one local reminder at the due date+time for every
   // unfinished task that opted in (same honest web limits as above).
+  // Recurring tasks (daily/weekly/monthly) expand to every upcoming
+  // occurrence inside the schedule window, even before the current
+  // instance is completed.
   const horizon = now.getTime() + days * 86400000;
   for (const task of todos ?? []) {
-    if (!task?.remind || task.done || !task.text?.trim() || !task.date) continue;
-    const when = atTime(new Date(`${task.date}T00:00:00`), task.time || '09:00', 0);
-    if (when.getTime() <= horizon) {
-      push(`todo-${task.id}-${task.date}-${task.time || '09:00'}`, when,
+    if (!task?.remind || task.done || !task.text?.trim() || !parseDateKey(task.date)) continue;
+    let dateKey = task.date;
+    // Fast-forward a long-overdue recurring task to the current period
+    // so expansion stays bounded no matter how old the task is.
+    const start = parseDateKey(dateKey);
+    if (start < now && (task.repeat === 'daily' || task.repeat === 'weekly')) {
+      const periodMs = (task.repeat === 'daily' ? 1 : 7) * 86400000;
+      const skip = Math.floor((now.getTime() - start.getTime()) / periodMs);
+      if (skip > 0) {
+        start.setDate(start.getDate() + skip * (task.repeat === 'daily' ? 1 : 7));
+        dateKey = dateKeyOf(start);
+      }
+    } else if (start < now && task.repeat === 'monthly') {
+      let next = nextRecurringDate(dateKey, task.repeat, task.anchorDay);
+      while (next && parseDateKey(next) < now) {
+        dateKey = next;
+        next = nextRecurringDate(dateKey, task.repeat, task.anchorDay);
+      }
+    }
+    let guard = 0;
+    while (dateKey && guard < 400) {
+      const when = atTime(parseDateKey(dateKey), task.time || '09:00', 0);
+      if (when.getTime() > horizon) break;
+      push(`todo-${task.id}-${dateKey}-${task.time || '09:00'}`, when,
         labels.todoTitle ?? labels.customTitle,
         labels.todoBody ? labels.todoBody(task.text.trim()) : task.text.trim());
+      dateKey = nextRecurringDate(dateKey, task.repeat, task.anchorDay);
+      guard += 1;
     }
   }
   return events.sort((a, b) => a.at - b.at).slice(0, 250);
