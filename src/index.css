@@ -374,3 +374,11 @@ input[type=time],input[type=date],input[type=text]{
 .mushaf-grid button small{color:var(--muted)}
 .pages-grid{grid-template-columns:repeat(auto-fill,minmax(56px,1fr))}
 .pages-grid button{min-height:44px}
+
+/* Surah-name clipping fix (Ali's screenshot, 2026-12-27): names are
+   mark-stripped in App.jsx and set in the embedded Qur'an font with
+   generous line-height and visible overflow, in the index, top bar,
+   banner, bookmarks, last-read and search results alike. */
+.surah-name{font-family:var(--quran);line-height:1.9;overflow:visible;white-space:normal}
+.mushaf-topbar .surah-name{min-width:0;text-align:end}
+.banner-name{font-family:var(--quran)}
