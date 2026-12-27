@@ -41,13 +41,22 @@ const TASBIH_LIST = asArray(contentData.TASBIH_LIST).length
   ? asArray(contentData.TASBIH_LIST)
   : ['سبحان الله', 'الحمد لله', 'الله أكبر', 'لا إله إلا الله', 'أستغفر الله', 'اللهم صلِّ على محمد ﷺ'];
 
+// Surah names from the source carry Uthmani marks (e.g. U+06E1 in
+// عِمۡرَانَ / الأَعۡلَىٰ / الفَجۡرِ / الشَّمۡسِ). Outside the mushaf page the
+// device UI font mishandles U+06E1 and the letter bearing it disappears
+// (Ali's screenshot, 2026-12-27). Strip vowel/Uthmani marks for display
+// names so every letter shows in any font; mushaf ayah text is untouched.
+const cleanSurahName = (name) => String(name ?? '')
+  .replace(/[\u064B-\u0652\u0670\u06D6-\u06ED]/g, '')
+  .replace(/\u0671/g, 'ا').replace(/\u06CC/g, 'ي').replace(/\u0640/g, '')
+  .trim();
 const SURAHS_RAW = asArray(quranData.SURAHS);
 const SURAHS = Array.from({ length: 114 }, (_, i) => {
   const s = SURAHS_RAW[i] ?? {};
   const n = numOf(pick(s, ['number', 'n', 'id', 'index'], i + 1), i + 1);
   return {
     n,
-    name: pick(s, ['nameAr', 'arabicName', 'name', 'title'], `سورة ${n}`),
+    name: cleanSurahName(pick(s, ['nameAr', 'arabicName', 'name', 'title'], `سورة ${n}`)),
     englishName: pick(s, ['englishName', 'nameEn', 'transliteration', 'english'], ''),
     ayahs: pick(s, ['ayahs', 'verses', 'ayahCount', 'numberOfAyahs', 'count'], ''),
     revelation: pick(s, ['revelation', 'revelationType', 'type'], ''),
@@ -718,7 +727,7 @@ export default function App() {
         <div className="mushaf-topbar" aria-label={`${tr('juz')} ${curAyahMeta?.juz ?? '—'} · ${tr('page')} ${curAyahMeta?.page ?? '—'} · ${SURAHS[surah - 1]?.name}`}>
           <span>{tr('juz')} {fmtNum(lang, curAyahMeta?.juz ?? '—')}</span>
           <strong dir="ltr">{fmtNum(lang, curAyahMeta?.page ?? '—')}</strong>
-          <span>{SURAHS[surah - 1]?.name}</span>
+          <span className="surah-name">{SURAHS[surah - 1]?.name}</span>
         </div>
       )}
       <div className="mushaf-toolbar" role="toolbar" aria-label={tr('mushafTools')}>
@@ -738,7 +747,7 @@ export default function App() {
           <SearchBox value={surahQuery} onChange={setSurahQuery} placeholder={tr('surahSearch')} />
           <div className="mushaf-scroll">
             {SURAHS.filter((x) => matches(surahQuery, x.name, x.englishName, String(x.n))).map((x) => (
-              <button key={x.n} className="listitem" onClick={() => openStart([x.n, 1])}>{fmtNum(lang, x.n)}. {x.name} {x.englishName} · {fmtNum(lang, x.ayahs)} {ayahWord(lang, Number(x.ayahs), tr('ayahs'))}</button>
+              <button key={x.n} className="listitem" onClick={() => openStart([x.n, 1])}>{fmtNum(lang, x.n)}. <span className="surah-name">{x.name}</span> {x.englishName} · {fmtNum(lang, x.ayahs)} {ayahWord(lang, Number(x.ayahs), tr('ayahs'))}</button>
             ))}
           </div>
         </div>
@@ -746,7 +755,7 @@ export default function App() {
       {mushafPanel === 'juz' && (
         <div className="mushaf-panel mushaf-grid">
           {quranApi.JUZ_STARTS.map(([sn, an], i) => (
-            <button key={i} onClick={() => openStart([sn, an])}>{tr('juz')} {fmtNum(lang, i + 1)}<small>{SURAHS[sn - 1]?.name} · {fmtNum(lang, an)}</small></button>
+            <button key={i} onClick={() => openStart([sn, an])}>{tr('juz')} {fmtNum(lang, i + 1)}<small><span className="surah-name">{SURAHS[sn - 1]?.name}</span> · {fmtNum(lang, an)}</small></button>
           ))}
         </div>
       )}
@@ -774,7 +783,7 @@ export default function App() {
           {searched && verseResults.length === 0 && <p className="notice">{tr('noResults')}</p>}
           <div className="mushaf-scroll">
             {verseResults.map((r, i) => (
-              <button key={i} className="listitem" onClick={() => openStart([r.surah, r.ayah])}>{r.surahName} · {tr('verse')} {fmtNum(lang, r.ayah)} — {r.text}</button>
+              <button key={i} className="listitem" onClick={() => openStart([r.surah, r.ayah])}><span className="surah-name">{cleanSurahName(r.surahName)}</span> · {tr('verse')} {fmtNum(lang, r.ayah)} — {r.text}</button>
             ))}
           </div>
         </div>
@@ -797,7 +806,7 @@ export default function App() {
             </select>
           </label>
           {store.bookmarks.length > 0 && (<><h3>{tr('bookmarks')}</h3>
-            {store.bookmarks.map((b, i) => <button key={i} className="listitem" onClick={() => openStart([b.surah, b.ayah])}>{SURAHS[b.surah - 1]?.name} · {tr('verse')} {fmtNum(lang, b.ayah)}</button>)}
+            {store.bookmarks.map((b, i) => <button key={i} className="listitem" onClick={() => openStart([b.surah, b.ayah])}><span className="surah-name">{SURAHS[b.surah - 1]?.name}</span> · {tr('verse')} {fmtNum(lang, b.ayah)}</button>)}
           </>)}
         </div>
       )}
@@ -955,13 +964,13 @@ export default function App() {
         {tab === 'quran' && (<section>
           <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
           <h2>{tr('quranWird')}</h2>
-          {store.lastRead && <button className="listitem" onClick={() => openSurah(store.lastRead.surah, store.lastRead.ayah)}>{tr('lastRead')}: {SURAHS[store.lastRead.surah - 1]?.name} · {tr('verse')} {fmtNum(lang, store.lastRead.ayah)}</button>}
+          {store.lastRead && <button className="listitem" onClick={() => openSurah(store.lastRead.surah, store.lastRead.ayah)}>{tr('lastRead')}: <span className="surah-name">{SURAHS[store.lastRead.surah - 1]?.name}</span> · {tr('verse')} {fmtNum(lang, store.lastRead.ayah)}</button>}
           {mushafTools}
           {quranState === 'loading' && <p>{tr('loading')}</p>}
           {quranState === 'error' && <p className="notice">{tr('error')}</p>}
           {surah === null ? null : (<>
             <button className="back" onClick={() => { setSurah(null); setMushafPanel('index'); }}>← {tr('mushafIndex')}</button>
-            <h3>{SURAHS[surah - 1]?.name} · {SURAHS[surah - 1]?.englishName}</h3>
+            <h3><span className="surah-name">{SURAHS[surah - 1]?.name}</span> · {SURAHS[surah - 1]?.englishName}</h3>
             <div className="row mushafbar">
               <button disabled={surah <= 1} onClick={() => openSurah(surah - 1)}>{tr('previousSurah')}</button>
               <button disabled={surah >= 114} onClick={() => openSurah(surah + 1)}>{tr('nextSurah')}</button>
@@ -1031,7 +1040,7 @@ export default function App() {
               <header className="surah-banner" aria-label={`${SURAHS[surah - 1]?.name} · ${tr('surahOrder')} ${fmtNum(lang, surah)} · ${fmtNum(lang, SURAHS[surah - 1]?.ayahs)} ${tr('ayahsCount')}`}>
                 <span className="banner-medallion"><small>{tr('surahOrder')}</small><strong>{fmtNum(lang, surah)}</strong></span>
                 <span className="banner-ornament" aria-hidden="true"><svg viewBox="0 0 40 40" width="30" height="30"><path d="M20 2 L24 14 L36 8 L28 18 L38 20 L28 22 L36 32 L24 26 L20 38 L16 26 L4 32 L12 22 L2 20 L12 18 L4 8 L16 14 Z" fill="none" stroke="currentColor" strokeWidth="1.6"/><circle cx="20" cy="20" r="4.5" fill="none" stroke="currentColor" strokeWidth="1.6"/></svg></span>
-                <span className="banner-name">{SURAHS[surah - 1]?.name}</span>
+                <span className="banner-name surah-name">{SURAHS[surah - 1]?.name}</span>
                 <span className="banner-ornament" aria-hidden="true"><svg viewBox="0 0 40 40" width="30" height="30"><path d="M20 2 L24 14 L36 8 L28 18 L38 20 L28 22 L36 32 L24 26 L20 38 L16 26 L4 32 L12 22 L2 20 L12 18 L4 8 L16 14 Z" fill="none" stroke="currentColor" strokeWidth="1.6"/><circle cx="20" cy="20" r="4.5" fill="none" stroke="currentColor" strokeWidth="1.6"/></svg></span>
                 <span className="banner-medallion"><small>{tr('ayahsCount')}</small><strong>{fmtNum(lang, SURAHS[surah - 1]?.ayahs)}</strong></span>
               </header>
