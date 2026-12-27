@@ -233,3 +233,9 @@ input[type=time],input[type=date],input[type=text]{
 .locationpicker input[type=number]{flex:1;min-width:0;padding:11px;border:1px solid var(--line-soft);border-radius:14px;background:var(--bg2);color:var(--ink);min-height:44px}
 .locationpicker .primary{margin:6px 0}
 .locationpicker .primary:disabled{opacity:.5;cursor:not-allowed}
+
+/* Split Qur'an & Wird / audio library + verse-synced recitation (2026-12-27) */
+.mushaf-ayah.playing{background:rgba(217,180,91,.45);outline:2px solid var(--gold);color:var(--ink)}
+.syncbar{flex-wrap:wrap;align-items:center}
+.syncbar select{min-height:44px}
+.syncbar button{min-height:44px}

@@ -229,6 +229,7 @@ const ICONS = {
   pin: 'M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11zM12 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
   bell: 'M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15zM10 21a2 2 0 0 0 4 0',
   todo: 'M5 4h14v16H5zM8.5 12.5l2.5 2.5 4.5-5',
+  headphones: 'M4 15v-2.5a8 8 0 0 1 16 0V15M4 14h3v6H5a1 1 0 0 1-1-1zM20 14h-3v6h2a1 1 0 0 0 1-1zM17 20a3 3 0 0 1-3 2h-2',
   heartHand: 'M12 8.2c-.9-1.7-3-2.4-4.6-1.5C5.7 7.6 5.2 9.8 6.3 11.6c1 1.7 3.2 3.2 5.7 4.7 2.5-1.5 4.7-3 5.7-4.7 1.1-1.8.6-4-1.1-4.9-1.6-.9-3.7-.2-4.6 1.5zM3.5 17.5c2.8 2 5.6 3 8.5 3s5.7-1 8.5-3',
 };
 function Icon({ name, size = 22 }) {
@@ -309,6 +310,11 @@ export default function App() {
   const [confirmReset, setConfirmReset] = useState(false);
   const [searched, setSearched] = useState(false);
   const [audioSurah, setAudioSurah] = useState(1);
+  const [syncEdition, setSyncEdition] = useState(quranApi.SYNC_RECITERS[0].id);
+  const [playingAyah, setPlayingAyah] = useState(null); // ayah number sounding now, null = stopped
+  const [syncPaused, setSyncPaused] = useState(false);
+  const syncAudioRef = useRef(null);
+  const syncRef = useRef({ surah: null, ayah: null, edition: quranApi.SYNC_RECITERS[0].id, errors: 0 });
   const [notifPerm, setNotifPerm] = useState(() => notifLib.notifPermission());
   const [surahQuery, setSurahQuery] = useState('');
   const [targetAyah, setTargetAyah] = useState(1);
@@ -506,6 +512,7 @@ export default function App() {
   );
 
   async function openSurah(n, ayah = 1) {
+    stopSync();
     setSurah(n); setTargetAyah(ayah); setQuranState('loading'); setAyahs([]);
     setStore((s) => ({ ...s, lastRead: { surah: n, ayah } }));
     try { setAyahs(await quranApi.fetchSurah(n, lang)); setQuranState(''); }
@@ -528,6 +535,46 @@ export default function App() {
       : [...s.bookmarks, b],
   }));
 
+  // Verse-synced recitation: per-ayah audio files (see quranApi.js), so the
+  // highlighted ayah is exactly the one sounding. Auto-advances ayah by ayah
+  // and scrolls the Mushaf with it; stops at the end of the surah.
+  const stopSync = () => {
+    syncRef.current = { ...syncRef.current, surah: null, ayah: null, errors: 0 };
+    if (syncAudioRef.current) { syncAudioRef.current.pause(); syncAudioRef.current.removeAttribute('src'); }
+    setPlayingAyah(null); setSyncPaused(false);
+  };
+  const playAyah = (n, edition = syncEdition, surahNum = surah, list = ayahs) => {
+    const a = list.find((x) => x.n === n);
+    const el = syncAudioRef.current;
+    if (!a?.global || !el) return;
+    syncRef.current = { surah: surahNum, ayah: n, edition, errors: syncRef.current.errors ?? 0 };
+    el.src = quranApi.ayahAudioUrl(edition, a.global);
+    el.play().catch(() => {});
+    setPlayingAyah(n); setSyncPaused(false); setTargetAyah(n);
+    setStore((st) => ({ ...st, lastRead: { surah: surahNum, ayah: n } }));
+    document.getElementById(`ayah-${n}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const nextA = list.find((x) => x.n === n + 1); // preload the next ayah for a gapless step
+    if (nextA?.global) { const pre = new Audio(); pre.preload = 'auto'; pre.src = quranApi.ayahAudioUrl(edition, nextA.global); }
+  };
+  const onSyncEnded = () => {
+    const { surah: sNum, ayah: n, edition } = syncRef.current;
+    if (sNum === null || n === null) return;
+    syncRef.current.errors = 0;
+    if (ayahs.some((x) => x.n === n + 1)) playAyah(n + 1, edition, sNum, ayahs);
+    else stopSync();
+  };
+  const onSyncError = () => {
+    // A missing per-ayah file (rare in some editions): skip to the next ayah,
+    // but never loop forever on a broken connection.
+    const { surah: sNum, ayah: n, edition } = syncRef.current;
+    if (sNum === null || n === null) return;
+    syncRef.current.errors = (syncRef.current.errors ?? 0) + 1;
+    if (syncRef.current.errors > 3 || !ayahs.some((x) => x.n === n + 1)) { stopSync(); return; }
+    playAyah(n + 1, edition, sNum, ayahs);
+  };
+
+  useEffect(() => { if (tab !== 'quran') stopSync(); }, [tab]); // leaving the Mushaf stops synced playback
+
   const adhkarList = adhkarKind === 'sabah' ? ADHKAR_SABAH : ADHKAR_MASA;
   const adhkarCounts = store.adhkar[todayKey()]?.[adhkarKind] ?? {};
   const bumpAdhkar = (i, target) => {
@@ -544,7 +591,7 @@ export default function App() {
   const tasbihTarget = tasbih.targets[tasbihName] ?? 33;
 
   const nav = [['home', 'navHome', 'home'], ['wird', 'navWird', 'wird'], ['adhkar', 'navAdhkar', 'adhkar'], ['hisn', 'navHisn', 'hisn'], ['more', 'navMore', 'more']];
-  const moreItems = [['quran', 'quran', 'book'], ['todos', 'todos', 'todo'], ['tasbih', 'tasbih', 'beads'], ['qibla', 'qibla', 'compass'], ['library', 'library', 'library'], ['greats', 'greats', 'star'], ['notifications', 'notifications', 'bell'], ['settings', 'settings', 'gear']];
+  const moreItems = [['quran', 'quranWird', 'book'], ['audio', 'audioLibrary', 'headphones'], ['todos', 'todos', 'todo'], ['tasbih', 'tasbih', 'beads'], ['qibla', 'qibla', 'compass'], ['library', 'library', 'library'], ['greats', 'greats', 'star'], ['notifications', 'notifications', 'bell'], ['settings', 'settings', 'gear']];
 
   return (
     <div className="app">
@@ -595,7 +642,8 @@ export default function App() {
             </label>
           </section>
           <section className="quickaccess" aria-label={tr('quickAccess')}>
-            <button onClick={() => setTab('quran')}><Icon name="book" size={20} /> {tr('quran')}</button>
+            <button onClick={() => setTab('quran')}><Icon name="book" size={20} /> {tr('quranWird')}</button>
+            <button onClick={() => setTab('audio')}><Icon name="headphones" size={20} /> {tr('audioLibrary')}</button>
             <button onClick={() => setTab('adhkar')}><Icon name="adhkar" size={20} /> {tr('adhkar')}</button>
             <button onClick={() => setTab('tasbih')}><Icon name="beads" size={20} /> {tr('tasbih')}</button>
             <button onClick={() => setTab('todos')}><Icon name="todo" size={20} /> {tr('todos')}</button>
@@ -695,7 +743,7 @@ export default function App() {
         </section>)}
         {tab === 'quran' && (<section>
           <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
-          <h2>{tr('quran')}</h2>
+          <h2>{tr('quranWird')}</h2>
           {store.lastRead && <button className="listitem" onClick={() => openSurah(store.lastRead.surah, store.lastRead.ayah)}>{tr('lastRead')}: {SURAHS[store.lastRead.surah - 1]?.name} · {tr('verse')} {fmtNum(lang, store.lastRead.ayah)}</button>}
           <div className="row">
             <SearchBox value={verseQuery} onChange={setVerseQuery} placeholder={tr('verseSearch')} />
@@ -710,24 +758,6 @@ export default function App() {
           {store.bookmarks.length > 0 && (<><h3>{tr('bookmarks')}</h3>
             {store.bookmarks.map((b, i) => <button key={i} className="listitem" onClick={() => openSurah(b.surah, b.ayah)}>{SURAHS[b.surah - 1]?.name} · {tr('verse')} {fmtNum(lang, b.ayah)}</button>)}
           </>)}
-          <h3>{tr('reciters')} ({fmtNum(lang, RECITERS.length)})</h3>
-          <select value={reciterIdx} onChange={(e) => setReciterIdx(Number(e.target.value))} aria-label={tr('reciters')}>
-            {RECITERS.map((r, i) => <option key={i} value={i}>{r.name}</option>)}
-          </select>
-          <div className="row">
-            <select value={audioSurah} onChange={(e) => setAudioSurah(Number(e.target.value))} aria-label={tr('surahs')}>
-              {SURAHS.map((s) => <option key={s.n} value={s.n}>{s.n}. {s.name}</option>)}
-            </select>
-            <button className="primary" onClick={() => { if (audioRef.current) { audioRef.current.src = quranApi.reciterSurahUrl(RECITERS[reciterIdx], audioSurah); audioRef.current.play().catch(() => {}); } }}>
-              <Icon name="play" size={16} /> {tr('listen')}
-            </button>
-          </div>
-          <audio ref={audioRef} controls preload="none" onEnded={() => setAudioSurah((s) => Math.min(114, s + 1))} />
-          <div className="card">
-            <h3>{tr('bahtimi')}</h3>
-            <p lang="ar" dir="rtl">{pick(BAHTIMI, ['note'], '')}</p>
-            {asArray(BAHTIMI.links).map((l, i) => <p key={i}><a href={l.url} target="_blank" rel="noreferrer">{l.title}</a></p>)}
-          </div>
           {surah === null ? (<>
             <h3>{tr('mushaf')}</h3>
             <SearchBox value={surahQuery} onChange={setSurahQuery} placeholder={tr('surahSearch')} />
@@ -761,9 +791,32 @@ export default function App() {
                 {' · '}{tr('tapAyahSave')}
               </p>
             )}
+            <div className="card">
+              <h3>{tr('syncedRecitation')}</h3>
+              <div className="row syncbar">
+                <select value={syncEdition} aria-label={tr('reciters')}
+                  onChange={(e) => { setSyncEdition(e.target.value); if (playingAyah !== null) playAyah(playingAyah, e.target.value); }}>
+                  {quranApi.SYNC_RECITERS.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+                </select>
+                {playingAyah === null ? (
+                  <button className="primary" disabled={!ayahs.length} onClick={() => playAyah(targetAyah)}>
+                    <Icon name="play" size={16} /> {tr('playFromHere')} · {tr('verse')} {fmtNum(lang, targetAyah)}
+                  </button>
+                ) : (<>
+                  <button className="primary" onClick={() => {
+                    if (syncPaused) { syncAudioRef.current?.play().catch(() => {}); setSyncPaused(false); }
+                    else { syncAudioRef.current?.pause(); setSyncPaused(true); }
+                  }}>{syncPaused ? tr('resume') : tr('pause')}</button>
+                  <button onClick={stopSync}>{tr('stop')}</button>
+                  <span>{tr('verse')} {fmtNum(lang, playingAyah)}</span>
+                </>)}
+              </div>
+              <p className="notice">{tr('syncedNote')}</p>
+              <audio ref={syncAudioRef} preload="none" onEnded={onSyncEnded} onError={onSyncError} />
+            </div>
             <article className="card mushaf" lang="ar" dir="rtl" style={{ fontSize: `${store.quranFont ?? 26}px` }}>
               {ayahs.map((a) => (
-                <span key={a.n} id={`ayah-${a.n}`} className={a.n === targetAyah ? 'mushaf-ayah current' : 'mushaf-ayah'}
+                <span key={a.n} id={`ayah-${a.n}`} className={`mushaf-ayah${a.n === playingAyah ? ' playing' : a.n === targetAyah ? ' current' : ''}`}
                   role="button" tabIndex="0" aria-label={`${tr('verse')} ${a.n}`}
                   onClick={() => { setTargetAyah(a.n); setStore((s) => ({ ...s, lastRead: { surah, ayah: a.n } })); }}
                   onKeyDown={(e) => { if (e.key === 'Enter') { setTargetAyah(a.n); setStore((s) => ({ ...s, lastRead: { surah, ayah: a.n } })); } }}>
@@ -775,6 +828,29 @@ export default function App() {
               <p key={a.n} className="translation"><strong>{fmtNum(lang, a.n)}.</strong> {a.translation}</p>
             ))}
           </>)}
+        </section>)}
+        {tab === 'audio' && (<section>
+          <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
+          <h2>{tr('audioLibrary')}</h2>
+          <p className="notice">{tr('syncedNote')}</p>
+          <h3>{tr('reciters')} ({fmtNum(lang, RECITERS.length)})</h3>
+          <select value={reciterIdx} onChange={(e) => setReciterIdx(Number(e.target.value))} aria-label={tr('reciters')}>
+            {RECITERS.map((r, i) => <option key={i} value={i}>{r.name}</option>)}
+          </select>
+          <div className="row">
+            <select value={audioSurah} onChange={(e) => setAudioSurah(Number(e.target.value))} aria-label={tr('surahs')}>
+              {SURAHS.map((s) => <option key={s.n} value={s.n}>{s.n}. {s.name}</option>)}
+            </select>
+            <button className="primary" onClick={() => { if (audioRef.current) { audioRef.current.src = quranApi.reciterSurahUrl(RECITERS[reciterIdx], audioSurah); audioRef.current.play().catch(() => {}); } }}>
+              <Icon name="play" size={16} /> {tr('listen')}
+            </button>
+          </div>
+          <audio ref={audioRef} controls preload="none" onEnded={() => setAudioSurah((s) => Math.min(114, s + 1))} />
+          <div className="card">
+            <h3>{tr('bahtimi')}</h3>
+            <p lang="ar" dir="rtl">{pick(BAHTIMI, ['note'], '')}</p>
+            {asArray(BAHTIMI.links).map((l, i) => <p key={i}><a href={l.url} target="_blank" rel="noreferrer">{l.title}</a></p>)}
+          </div>
         </section>)}
         {tab === 'todos' && (<section className="card">
           <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
