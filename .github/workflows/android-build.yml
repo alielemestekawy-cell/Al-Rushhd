@@ -1,4 +1,4 @@
-# Al-Rushd (الرشد) — Android AAB build
+# Rushd (رشد) — Android AAB build
 #
 # Builds a release Android App Bundle (.aab) with Capacitor + Gradle.
 # Signing keys are NEVER stored in this repository. They are read from
