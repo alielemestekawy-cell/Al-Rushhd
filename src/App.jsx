@@ -1,4 +1,4 @@
-// Al-Rushd (الرشد) — free, open-source Islamic companion.
+// Rushd (رشد) — free, open-source Islamic companion.
 // No donations, no ads, no accounts, no tracking. All state lives in
 // localStorage on the user's device. Data modules are imported as
 // namespaces and every field is normalized defensively, so partial or
@@ -359,7 +359,7 @@ export default function App() {
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = dirOf(lang);
-    document.title = lang === 'ar' ? 'الرشد | Al-Rushd — أذكار ومواقيت وقرآن' : `${tr('appName')} | الرشد — Qur'an, Adhkar & Prayer Times`;
+    document.title = lang === 'ar' ? 'رشد | Rushd — أذكار ومواقيت وقرآن' : `${tr('appName')} | رشد — Qur'an, Adhkar & Prayer Times`;
   }, [lang]);
   useEffect(() => { const id = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(id); }, []);
   useEffect(() => {
