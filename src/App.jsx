@@ -10,6 +10,7 @@ import * as adhkarExtra from './data/adhkar-extra.js';
 import * as quranData from './data/quran.js';
 import * as prayerLib from './lib/prayer.js';
 import * as quranApi from './lib/quranApi.js';
+import * as notifLib from './lib/notifications.js';
 import { LANGUAGES, STRINGS, t as translate, dirOf } from './i18n.js';
 
 /* ------------------------------------------------------------------ */
@@ -159,6 +160,7 @@ const DEFAULT_STORE = {
   adhkar: {}, // { 'YYYY-MM-DD': { sabah:{i:count}, masa:{i:count} } }
   hisnCounts: {}, // { 'chapterIdx:itemIdx': count }
   tasbih: { idx: 0, counts: {}, targets: {}, total: 0, date: '' },
+  notifications: { ...notifLib.DEFAULT_NOTIFICATIONS },
   bookmarks: [], // [{ surah, ayah, text }]
   lastRead: null, // { surah, ayah }
 };
@@ -168,7 +170,7 @@ function loadStore() {
     const raw = localStorage.getItem(STORE_KEY);
     if (!raw) return DEFAULT_STORE;
     const parsed = JSON.parse(raw);
-    return { ...DEFAULT_STORE, ...parsed, goals: { ...DEFAULT_STORE.goals, ...(parsed.goals ?? {}) } };
+    return { ...DEFAULT_STORE, ...parsed, goals: { ...DEFAULT_STORE.goals, ...(parsed.goals ?? {}) }, notifications: { ...notifLib.DEFAULT_NOTIFICATIONS, ...(parsed.notifications ?? {}) } };
   } catch {
     return DEFAULT_STORE;
   }
@@ -303,6 +305,9 @@ export default function App() {
   const [confirmReset, setConfirmReset] = useState(false);
   const [searched, setSearched] = useState(false);
   const [audioSurah, setAudioSurah] = useState(1);
+  const [notifPerm, setNotifPerm] = useState(() => notifLib.notifPermission());
+  const [customForm, setCustomForm] = useState({ text: '', time: '08:00', date: todayKey(), repeat: 'daily', weekday: new Date().getDay() });
+  const firedNotifs = useRef(null);
   const audioRef = useRef(null);
   const adhanPlayed = useRef('');
   const lang = store.lang;
@@ -339,6 +344,59 @@ export default function App() {
       new Audio(ADHAN_URL).play().catch(() => {});
     }
   }, [now, next, store.adhan]);
+
+  const notifSettings = store.notifications ?? notifLib.DEFAULT_NOTIFICATIONS;
+  const setNotif = (patch) => setStore((s) => ({ ...s, notifications: { ...notifLib.DEFAULT_NOTIFICATIONS, ...(s.notifications ?? {}), ...patch } }));
+  const toggleNotif = async (key, value) => {
+    if (value && notifLib.notifPermission() === 'default') setNotifPerm(await notifLib.requestNotifPermission());
+    setNotif({ [key]: value });
+  };
+  // Local notification schedule: page timers while open + the same
+  // 7-day schedule handed to the Service Worker (see lib/notifications.js
+  // for the honest platform limits shown in the UI).
+  const dayStamp = todayKey(now);
+  useEffect(() => {
+    const anyOn = notifSettings.prayer || notifSettings.adhkar || notifSettings.wisdom
+      || (notifSettings.custom ?? []).some((r) => r.enabled);
+    if (!anyOn || notifLib.notifPermission() !== 'granted') { notifLib.syncScheduleToSW([]); return undefined; }
+    const base = new Date();
+    const prayerDays = Array.from({ length: 7 }, (_, i) => {
+      const t = prayerTimesFor({ lat: store.lat, lng: store.lng, date: new Date(base.getTime() + i * 86400000), method: store.method, tz: store.tz });
+      return Object.fromEntries(FIVE_PRAYERS.map((k) => [k, t[k]]));
+    });
+    const events = notifLib.buildEvents({
+      settings: notifSettings, now: base, prayerDays,
+      labels: {
+        prayerTitle: (k) => tr(k),
+        prayerBody: (k, at) => tr('prayerNotifBody').replace('{name}', tr(k)).replace('{time}', fmtTime(lang, at, store.tz)),
+        adhkarTitle: (k) => tr(k),
+        adhkarBody: () => tr('adhkarNotifBody'),
+        wisdomTitle: tr('lightOfHour'),
+        wisdomBody: (when) => {
+          const w = WISDOM.length ? WISDOM[(dayOfYear(when) * 24 + when.getHours()) % WISDOM.length] : null;
+          return w ? `${textOf(w)}${w.author ? ` — ${w.author}` : ''}` : tr('lightOfHour');
+        },
+        customTitle: tr('notifications'),
+      },
+    });
+    notifLib.syncScheduleToSW(events);
+    if (!firedNotifs.current) {
+      try { firedNotifs.current = new Set(JSON.parse(localStorage.getItem('al-rushd-notif-fired') ?? '[]')); }
+      catch { firedNotifs.current = new Set(); }
+    }
+    const timers = events
+      .filter((e) => e.at - Date.now() < 48 * 3600000)
+      .map((e) => setTimeout(() => {
+        if (firedNotifs.current.has(e.key)) return;
+        firedNotifs.current.add(e.key);
+        const recent = [...firedNotifs.current].slice(-300);
+        firedNotifs.current = new Set(recent);
+        localStorage.setItem('al-rushd-notif-fired', JSON.stringify(recent));
+        notifLib.showNotification(e.title, e.body, e.key, e.url);
+      }, Math.max(0, e.at - Date.now())));
+    return () => timers.forEach(clearTimeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [notifSettings, lang, store.lat, store.lng, store.method, store.tz, dayStamp]);
 
   const day = store.wird[todayKey()] ?? emptyWirdDay();
   const setDay = (patch) => setStore((s) => ({ ...s, wird: { ...s.wird, [todayKey()]: { ...(s.wird[todayKey()] ?? emptyWirdDay()), ...patch } } }));
@@ -385,7 +443,7 @@ export default function App() {
   const tasbihTarget = tasbih.targets[tasbihName] ?? 33;
 
   const nav = [['home', 'navHome', 'home'], ['wird', 'navWird', 'wird'], ['adhkar', 'navAdhkar', 'adhkar'], ['hisn', 'navHisn', 'hisn'], ['more', 'navMore', 'more']];
-  const moreItems = [['quran', 'quran', 'book'], ['tasbih', 'tasbih', 'beads'], ['qibla', 'qibla', 'compass'], ['library', 'library', 'library'], ['greats', 'greats', 'star'], ['settings', 'settings', 'gear']];
+  const moreItems = [['quran', 'quran', 'book'], ['tasbih', 'tasbih', 'beads'], ['qibla', 'qibla', 'compass'], ['library', 'library', 'library'], ['greats', 'greats', 'star'], ['notifications', 'notifications', 'bell'], ['settings', 'settings', 'gear']];
 
   return (
     <div className="app">
@@ -638,6 +696,91 @@ export default function App() {
               {openGreat === i && <p className="summary" lang="ar" dir="rtl">{g.summary}</p>}
             </article>
           ))}
+        </section>)}
+        {tab === 'notifications' && (<section className="card">
+          <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
+          <h2>{tr('notifications')}</h2>
+          {notifPerm === 'unsupported' && <p className="notice" role="alert">{tr('notifUnsupported')}</p>}
+          {notifPerm === 'denied' && <p className="notice" role="alert">{tr('permissionDenied')}</p>}
+          {notifPerm === 'granted' && <p className="notice">{tr('permissionGranted')}</p>}
+          {notifPerm === 'default' && (
+            <button className="primary" onClick={async () => setNotifPerm(await notifLib.requestNotifPermission())}>
+              <Icon name="bell" size={18} /> {tr('enableNotifications')}
+            </button>
+          )}
+          {notifPerm === 'granted' && (
+            <button onClick={() => notifLib.showNotification(tr('notifications'), tr('testNotifBody'), `test-${Date.now()}`)}>
+              {tr('testNotification')}
+            </button>
+          )}
+          <h3>{tr('notifPrayer')}</h3>
+          <label className="row"><input type="checkbox" checked={!!notifSettings.prayer} onChange={(e) => toggleNotif('prayer', e.target.checked)} /> {tr('notifPrayer')}</label>
+          <label className="row spread">{tr('notifBefore')}
+            <select value={notifSettings.prayerBefore} disabled={!notifSettings.prayer} onChange={(e) => setNotif({ prayerBefore: Number(e.target.value) })} aria-label={tr('notifBefore')}>
+              {[0, 5, 10, 15, 30].map((n) => <option key={n} value={n}>{fmtNum(lang, n)} {tr('minutes')}</option>)}
+            </select>
+          </label>
+          <h3>{tr('notifAdhkar')}</h3>
+          <label className="row"><input type="checkbox" checked={!!notifSettings.adhkar} onChange={(e) => toggleNotif('adhkar', e.target.checked)} /> {tr('notifAdhkar')}</label>
+          <label className="row spread">{tr('sabahTime')}
+            <input type="time" value={notifSettings.sabahTime} disabled={!notifSettings.adhkar} onChange={(e) => setNotif({ sabahTime: e.target.value })} aria-label={tr('sabahTime')} />
+          </label>
+          <label className="row spread">{tr('masaTime')}
+            <input type="time" value={notifSettings.masaTime} disabled={!notifSettings.adhkar} onChange={(e) => setNotif({ masaTime: e.target.value })} aria-label={tr('masaTime')} />
+          </label>
+          <h3>{tr('notifWisdom')}</h3>
+          <label className="row"><input type="checkbox" checked={!!notifSettings.wisdom} onChange={(e) => toggleNotif('wisdom', e.target.checked)} /> {tr('notifWisdom')}</label>
+          <label className="row spread">{tr('wisdomTime')}
+            <input type="time" value={notifSettings.wisdomTime} disabled={!notifSettings.wisdom} onChange={(e) => setNotif({ wisdomTime: e.target.value })} aria-label={tr('wisdomTime')} />
+          </label>
+          <h3>{tr('notifCustom')}</h3>
+          {(notifSettings.custom ?? []).length === 0 && <p className="empty">{tr('noReminders')}</p>}
+          {(notifSettings.custom ?? []).map((r) => (
+            <div key={r.id} className="row spread reminderrow">
+              <label className="row">
+                <input type="checkbox" checked={!!r.enabled} aria-label={`${tr('customEnabled')}: ${r.text}`}
+                  onChange={(e) => { if (e.target.checked && notifLib.notifPermission() === 'default') notifLib.requestNotifPermission().then(setNotifPerm); setNotif({ custom: notifSettings.custom.map((x) => (x.id === r.id ? { ...x, enabled: e.target.checked } : x)) }); }} />
+                <span>{r.text} · <span dir="ltr">{r.time}</span> · {tr(r.repeat === 'once' ? 'repeatOnce' : r.repeat === 'weekly' ? 'repeatWeekly' : 'repeatDaily')}{r.repeat === 'once' && r.date ? ` · ${r.date}` : ''}{r.repeat === 'weekly' ? ` · ${new Intl.DateTimeFormat(lang, { weekday: 'long' }).format(new Date(2024, 0, 7 + Number(r.weekday)))}` : ''}</span>
+              </label>
+              <button aria-label={`${tr('deleteReminder')}: ${r.text}`}
+                onClick={() => setNotif({ custom: notifSettings.custom.filter((x) => x.id !== r.id) })}>{tr('deleteReminder')}</button>
+            </div>
+          ))}
+          <div className="reminderform">
+            <input type="text" value={customForm.text} maxLength={200} placeholder={tr('customPlaceholder')}
+              aria-label={tr('notifCustom')} onChange={(e) => setCustomForm({ ...customForm, text: e.target.value })} />
+            <label className="row spread">{tr('reminderTime')}
+              <input type="time" value={customForm.time} onChange={(e) => setCustomForm({ ...customForm, time: e.target.value })} aria-label={tr('reminderTime')} />
+            </label>
+            <label className="row spread">{tr('repeat')}
+              <select value={customForm.repeat} onChange={(e) => setCustomForm({ ...customForm, repeat: e.target.value })} aria-label={tr('repeat')}>
+                <option value="once">{tr('repeatOnce')}</option>
+                <option value="daily">{tr('repeatDaily')}</option>
+                <option value="weekly">{tr('repeatWeekly')}</option>
+              </select>
+            </label>
+            {customForm.repeat === 'once' && (
+              <label className="row spread">{tr('reminderDate')}
+                <input type="date" value={customForm.date} min={todayKey()} onChange={(e) => setCustomForm({ ...customForm, date: e.target.value })} aria-label={tr('reminderDate')} />
+              </label>
+            )}
+            {customForm.repeat === 'weekly' && (
+              <label className="row spread">{tr('repeatWeekly')}
+                <select value={customForm.weekday} onChange={(e) => setCustomForm({ ...customForm, weekday: Number(e.target.value) })} aria-label={tr('repeatWeekly')}>
+                  {[0, 1, 2, 3, 4, 5, 6].map((d) => (
+                    <option key={d} value={d}>{new Intl.DateTimeFormat(lang, { weekday: 'long' }).format(new Date(2024, 0, 7 + d))}</option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <button className="primary" disabled={!customForm.text.trim() || !customForm.time}
+              onClick={async () => {
+                if (notifLib.notifPermission() === 'default') setNotifPerm(await notifLib.requestNotifPermission());
+                setNotif({ custom: [...(notifSettings.custom ?? []), { id: `r${Date.now()}`, text: customForm.text.trim(), time: customForm.time, date: customForm.date, repeat: customForm.repeat, weekday: customForm.weekday, enabled: true }] });
+                setCustomForm({ ...customForm, text: '' });
+              }}>{tr('addReminder')}</button>
+          </div>
+          <p className="notice">{tr('notifLimits')}</p>
         </section>)}
         {tab === 'settings' && (<section className="card">
           <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>

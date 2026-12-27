@@ -201,3 +201,16 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent);flex:none
 .compassdial .n{top:10px}.compassdial .s{bottom:10px}
 .compassdial .e{inset-inline-end:14px}.compassdial .w{inset-inline-start:14px}
 .compassdial .compass{font-size:84px}
+
+/* Notifications & custom reminders */
+input[type=time],input[type=date],input[type=text]{
+  padding:11px;border:1px solid var(--line-soft);border-radius:14px;
+  background:var(--bg2);color:var(--ink);max-width:100%;min-height:44px;font:inherit;
+  color-scheme:dark;
+}
+.reminderform{display:flex;flex-direction:column;gap:4px;margin-top:14px}
+.reminderform input[type=text]{width:100%}
+.reminderform .primary{align-self:flex-start;margin-top:8px}
+.reminderform .primary:disabled{opacity:.5;cursor:not-allowed}
+.reminderrow{border:1px solid var(--line-soft);border-radius:14px;padding:8px 12px}
+.reminderrow button{background:none;border:0;color:var(--gold-bright);cursor:pointer;min-height:44px}
