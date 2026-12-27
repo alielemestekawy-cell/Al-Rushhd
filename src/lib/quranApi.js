@@ -11,16 +11,35 @@ async function getJson(url) {
   cache.set(url, j);
   return j;
 }
+const SURAH_STORE = 'al-rushd-surahs-v1';
+function readSurahCache() { try { return JSON.parse(localStorage.getItem(SURAH_STORE)) ?? {}; } catch { return {}; } }
 export async function fetchSurah(number, lang) {
+  const key = `${number}:${lang}`;
+  const stored = readSurahCache();
+  if (Array.isArray(stored[key]) && stored[key].length) return stored[key];
   const ed = editionFor(lang);
   const editions = ed ? `quran-uthmani,${ed}` : 'quran-uthmani';
   const j = await getJson(`https://api.alquran.cloud/v1/surah/${number}/editions/${editions}`);
   const [ar, tr] = j.data;
-  return ar.ayahs.map((a, i) => ({ n: a.numberInSurah, text: a.text, translation: tr?.ayahs?.[i]?.text ?? '' }));
+  const ayahs = ar.ayahs.map((a, i) => ({ n: a.numberInSurah, text: a.text, translation: tr?.ayahs?.[i]?.text ?? '' }));
+  try {
+    stored[key] = ayahs;
+    const keys = Object.keys(stored);
+    while (keys.length > 20) delete stored[keys.shift()];
+    localStorage.setItem(SURAH_STORE, JSON.stringify(stored));
+  } catch { /* storage full/unavailable: reading still works online */ }
+  return ayahs;
 }
 export async function searchVerses(query, lang) {
-  const ed = editionFor(lang) ?? 'en.sahih';
-  const j = await getJson(`https://api.alquran.cloud/v1/search/${encodeURIComponent(query)}/all/${ed}`);
+  const isArabicQuery = /[\u0600-\u06FF]/.test(query);
+  const ed = isArabicQuery || lang === 'ar' ? 'quran-simple-clean' : (editionFor(lang) ?? 'en.sahih');
+  let j;
+  try {
+    j = await getJson(`https://api.alquran.cloud/v1/search/${encodeURIComponent(query)}/all/${ed}`);
+  } catch (e) {
+    if (String(e?.message).includes('404')) return []; // no matches, not an error
+    throw e;
+  }
   return (j.data?.matches ?? []).slice(0, 50).map((m) => ({
     surah: m.surah.number, surahName: m.surah.name, ayah: m.numberInSurah, text: m.text,
   }));

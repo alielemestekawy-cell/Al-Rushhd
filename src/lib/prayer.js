@@ -2,32 +2,32 @@
 // No network, no location tracking: coordinates come from the user's
 // manual city choice or explicit geolocation tap.
 export const METHODS = [
-  { id: 'Makkah', name: 'Umm al-Qura (Makkah)', fajr: 18.5, isha: '90min' },
-  { id: 'MWL', name: 'Muslim World League', fajr: 18, isha: 17 },
-  { id: 'Egypt', name: 'Egyptian General Authority', fajr: 19.5, isha: 17.5 },
-  { id: 'Karachi', name: 'Univ. of Islamic Sciences, Karachi', fajr: 18, isha: 18 },
-  { id: 'ISNA', name: 'ISNA (North America)', fajr: 15, isha: 15 },
+  { id: 'Makkah', name: 'Umm al-Qura (Makkah)', nameAr: 'أم القرى (مكة)', fajr: 18.5, isha: '90min' },
+  { id: 'MWL', name: 'Muslim World League', nameAr: 'رابطة العالم الإسلامي', fajr: 18, isha: 17 },
+  { id: 'Egypt', name: 'Egyptian General Authority', nameAr: 'الهيئة المصرية العامة للمساحة', fajr: 19.5, isha: 17.5 },
+  { id: 'Karachi', name: 'Univ. of Islamic Sciences, Karachi', nameAr: 'جامعة العلوم الإسلامية، كراتشي', fajr: 18, isha: 18 },
+  { id: 'ISNA', name: 'ISNA (North America)', nameAr: 'الجمعية الإسلامية لأمريكا الشمالية', fajr: 15, isha: 15 },
 ];
 export const CITIES = [
-  { name: 'جدة', country: 'السعودية', lat: 21.4858, lng: 39.1925 },
-  { name: 'مكة المكرمة', country: 'السعودية', lat: 21.4225, lng: 39.8262 },
-  { name: 'المدينة المنورة', country: 'السعودية', lat: 24.4672, lng: 39.6111 },
-  { name: 'الرياض', country: 'السعودية', lat: 24.7136, lng: 46.6753 },
-  { name: 'الدمام', country: 'السعودية', lat: 26.4207, lng: 50.0888 },
-  { name: 'القاهرة', country: 'مصر', lat: 30.0444, lng: 31.2357 },
-  { name: 'دبي', country: 'الإمارات', lat: 25.2048, lng: 55.2708 },
-  { name: 'الدوحة', country: 'قطر', lat: 25.2854, lng: 51.531 },
-  { name: 'الكويت', country: 'الكويت', lat: 29.3759, lng: 47.9774 },
-  { name: 'إسطنبول', country: 'تركيا', lat: 41.0082, lng: 28.9784 },
-  { name: 'كراتشي', country: 'باكستان', lat: 24.8608, lng: 67.0011 },
-  { name: 'دكا', country: 'بنغلاديش', lat: 23.8103, lng: 90.4125 },
-  { name: 'جاكرتا', country: 'إندونيسيا', lat: -6.2088, lng: 106.8456 },
-  { name: 'كوالالمبور', country: 'ماليزيا', lat: 3.139, lng: 101.6869 },
-  { name: 'مانيلا', country: 'الفلبين', lat: 14.5995, lng: 120.9842 },
-  { name: 'نيروبي', country: 'كينيا', lat: -1.2921, lng: 36.8219 },
-  { name: 'كاتماندو', country: 'نيبال', lat: 27.7172, lng: 85.324 },
-  { name: 'لندن', country: 'بريطانيا', lat: 51.5074, lng: -0.1278 },
-  { name: 'نيويورك', country: 'أمريكا', lat: 40.7128, lng: -74.006 },
+  { name: 'جدة', country: 'السعودية', nameEn: 'Jeddah', countryEn: 'Saudi Arabia', lat: 21.4858, lng: 39.1925, tz: 'Asia/Riyadh' },
+  { name: 'مكة المكرمة', country: 'السعودية', nameEn: 'Makkah', countryEn: 'Saudi Arabia', lat: 21.4225, lng: 39.8262, tz: 'Asia/Riyadh' },
+  { name: 'المدينة المنورة', country: 'السعودية', nameEn: 'Madinah', countryEn: 'Saudi Arabia', lat: 24.4672, lng: 39.6111, tz: 'Asia/Riyadh' },
+  { name: 'الرياض', country: 'السعودية', nameEn: 'Riyadh', countryEn: 'Saudi Arabia', lat: 24.7136, lng: 46.6753, tz: 'Asia/Riyadh' },
+  { name: 'الدمام', country: 'السعودية', nameEn: 'Dammam', countryEn: 'Saudi Arabia', lat: 26.4207, lng: 50.0888, tz: 'Asia/Riyadh' },
+  { name: 'القاهرة', country: 'مصر', nameEn: 'Cairo', countryEn: 'Egypt', lat: 30.0444, lng: 31.2357, tz: 'Africa/Cairo' },
+  { name: 'دبي', country: 'الإمارات', nameEn: 'Dubai', countryEn: 'UAE', lat: 25.2048, lng: 55.2708, tz: 'Asia/Dubai' },
+  { name: 'الدوحة', country: 'قطر', nameEn: 'Doha', countryEn: 'Qatar', lat: 25.2854, lng: 51.531, tz: 'Asia/Qatar' },
+  { name: 'الكويت', country: 'الكويت', nameEn: 'Kuwait City', countryEn: 'Kuwait', lat: 29.3759, lng: 47.9774, tz: 'Asia/Kuwait' },
+  { name: 'إسطنبول', country: 'تركيا', nameEn: 'Istanbul', countryEn: 'Türkiye', lat: 41.0082, lng: 28.9784, tz: 'Europe/Istanbul' },
+  { name: 'كراتشي', country: 'باكستان', nameEn: 'Karachi', countryEn: 'Pakistan', lat: 24.8608, lng: 67.0011, tz: 'Asia/Karachi' },
+  { name: 'دكا', country: 'بنغلاديش', nameEn: 'Dhaka', countryEn: 'Bangladesh', lat: 23.8103, lng: 90.4125, tz: 'Asia/Dhaka' },
+  { name: 'جاكرتا', country: 'إندونيسيا', nameEn: 'Jakarta', countryEn: 'Indonesia', lat: -6.2088, lng: 106.8456, tz: 'Asia/Jakarta' },
+  { name: 'كوالالمبور', country: 'ماليزيا', nameEn: 'Kuala Lumpur', countryEn: 'Malaysia', lat: 3.139, lng: 101.6869, tz: 'Asia/Kuala_Lumpur' },
+  { name: 'مانيلا', country: 'الفلبين', nameEn: 'Manila', countryEn: 'Philippines', lat: 14.5995, lng: 120.9842, tz: 'Asia/Manila' },
+  { name: 'نيروبي', country: 'كينيا', nameEn: 'Nairobi', countryEn: 'Kenya', lat: -1.2921, lng: 36.8219, tz: 'Africa/Nairobi' },
+  { name: 'كاتماندو', country: 'نيبال', nameEn: 'Kathmandu', countryEn: 'Nepal', lat: 27.7172, lng: 85.324, tz: 'Asia/Kathmandu' },
+  { name: 'لندن', country: 'بريطانيا', nameEn: 'London', countryEn: 'United Kingdom', lat: 51.5074, lng: -0.1278, tz: 'Europe/London' },
+  { name: 'نيويورك', country: 'أمريكا', nameEn: 'New York', countryEn: 'United States', lat: 40.7128, lng: -74.006, tz: 'America/New_York' },
 ];
 const D = Math.PI / 180;
 const fix = (a, b) => a - b * Math.floor(a / b);
@@ -42,18 +42,49 @@ function hourAngle(angle, lat, decl) {
   const c = (-Math.sin(angle * D) - Math.sin(decl * D) * Math.sin(lat * D)) / (Math.cos(decl * D) * Math.cos(lat * D));
   return c < -1 || c > 1 ? NaN : Math.acos(c) / D / 15;
 }
-export function calcPrayerTimes({ lat, lng, date = new Date(), method = 'Makkah' }) {
+/** UTC offset (hours) of an IANA zone at an instant — DST-aware via Intl. */
+export function tzOffsetHours(tz, date = new Date()) {
+  if (!tz) return -date.getTimezoneOffset() / 60;
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
+    }).formatToParts(date);
+    const v = Object.fromEntries(parts.map((x) => [x.type, Number(x.value)]));
+    const asUTC = Date.UTC(v.year, v.month - 1, v.day, v.hour % 24, v.minute, v.second);
+    return (asUTC - date.getTime()) / 3600000;
+  } catch {
+    return -date.getTimezoneOffset() / 60;
+  }
+}
+function datePartsInTz(tz, date) {
+  if (!tz) return { y: date.getFullYear(), m: date.getMonth() + 1, d: date.getDate() };
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(date);
+    const v = Object.fromEntries(parts.map((x) => [x.type, Number(x.value)]));
+    return { y: v.year, m: v.month, d: v.day };
+  } catch {
+    return { y: date.getFullYear(), m: date.getMonth() + 1, d: date.getDate() };
+  }
+}
+export function calcPrayerTimes({ lat, lng, date = new Date(), method = 'Makkah', tz = null }) {
   const m = METHODS.find((x) => x.id === method) ?? METHODS[0];
-  const jd = julian(date.getFullYear(), date.getMonth() + 1, date.getDate()) - lng / 360;
+  const { y, m: mo, d } = datePartsInTz(tz, date);
+  const jd = julian(y, mo, d) - lng / 360;
   const { decl, eqt } = sunPos(jd);
   const noon = fix(12 - eqt, 24);
-  const tz = -date.getTimezoneOffset() / 60;
-  const base = noon + tz - lng / 15;
-  const t = (h) => { if (!Number.isFinite(h)) return null; const d = new Date(date); d.setHours(0, 0, 0, 0); d.setMinutes(Math.round(h * 60)); return d; };
+  // Prayer wall-clock times belong to the chosen city, not the device:
+  // use the city's IANA offset (DST-aware), then return absolute instants.
+  const offset = tzOffsetHours(tz, new Date(Date.UTC(y, mo - 1, d, 12)));
+  const base = noon + offset - lng / 15;
+  const t = (h) => {
+    if (!Number.isFinite(h)) return null;
+    return new Date(Date.UTC(y, mo - 1, d) + Math.round(h * 60) * 60000 - offset * 3600000);
+  };
   const sunriseH = base - hourAngle(0.833, lat, decl);
   const maghribH = base + hourAngle(0.833, lat, decl);
   const asrAngle = -Math.atan(1 / (1 + Math.tan(Math.abs(lat - decl) * D))) / D;
-  const ramadan = (() => { try { return new Intl.DateTimeFormat('en-u-ca-islamic', { month: 'numeric' }).format(date) === '9'; } catch { return false; } })();
+  const ramadan = (() => { try { return new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { month: 'numeric', timeZone: tz || undefined }).format(date) === '9'; } catch { return false; } })();
   return {
     fajr: t(base - hourAngle(m.fajr, lat, decl)),
     sunrise: t(sunriseH),
