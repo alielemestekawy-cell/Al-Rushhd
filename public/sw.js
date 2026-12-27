@@ -20,7 +20,7 @@
  *   No tracking or analytics here: this file only caches app files on-device.
  */
 
-const VERSION = "ar-rushd-v2";
+const VERSION = "ar-rushd-v3";
 const STATIC_CACHE = `${VERSION}-static`;
 const RUNTIME_CACHE = `${VERSION}-runtime`;
 
@@ -140,7 +140,98 @@ self.addEventListener("fetch", (event) => {
 // السماح للصفحة بطلب تفعيل نسخة جديدة فورًا
 // Let the page request immediate activation of a new version
 self.addEventListener("message", (event) => {
-  if (event.data && event.data.type === "SKIP_WAITING") {
+  if (!event.data) return;
+  if (event.data.type === "SKIP_WAITING") {
     self.skipWaiting();
   }
+  if (event.data.type === "SCHEDULE_NOTIFICATIONS") {
+    const events = Array.isArray(event.data.events) ? event.data.events : [];
+    event.waitUntil(saveSchedule(events).then(() => armTimers(events)));
+  }
+});
+
+/*
+ * الإشعارات المحلية / Local notifications
+ * الصفحة ترسل جدول 7 أيام؛ نحفظه في IndexedDB ونعيد تسليح المؤقتات عند
+ * كل استيقاظ (تفعيل، مزامنة دورية حيث يسمح المتصفح). المتصفح قد يقتل
+ * الـService Worker عند إغلاق التطبيق تمامًا، فالإشعار المضمون مع
+ * الإغلاق الكامل يحتاج تطبيق أندرويد — الواجهة تقول ذلك صراحة.
+ * The page sends a 7-day schedule; it is persisted in IndexedDB and
+ * timers are re-armed on every wake-up (activation, periodic sync where
+ * the browser allows). The browser may still kill this worker when the
+ * app is fully closed, so guaranteed closed-app alerts need Android.
+ */
+const NOTIF_DB = "al-rushd-notifications";
+let notifTimers = [];
+
+function idb() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(NOTIF_DB, 1);
+    req.onupgradeneeded = () => req.result.createObjectStore("kv");
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function saveSchedule(events) {
+  try {
+    const db = await idb();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("kv", "readwrite");
+      tx.objectStore("kv").put(events, "schedule");
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch { /* timers below still cover this worker's lifetime */ }
+}
+async function loadSchedule() {
+  try {
+    const db = await idb();
+    return await new Promise((resolve) => {
+      const req = db.transaction("kv").objectStore("kv").get("schedule");
+      req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+      req.onerror = () => resolve([]);
+    });
+  } catch {
+    return [];
+  }
+}
+function armTimers(events) {
+  notifTimers.forEach(clearTimeout);
+  notifTimers = [];
+  const now = Date.now();
+  for (const e of events) {
+    const delay = e.at - now;
+    if (delay <= 0 || delay > 7 * 24 * 3600000) continue;
+    notifTimers.push(setTimeout(() => {
+      // Same tag as the page timer: delivery de-duplicates by replacement.
+      self.registration.showNotification(e.title, {
+        body: e.body,
+        tag: e.key,
+        icon: "/icons/icon-192.png",
+        badge: "/icons/icon-192.png",
+        dir: "auto",
+        data: { url: e.url || "/" },
+      }).catch(() => {});
+    }, delay));
+  }
+}
+self.addEventListener("activate", (event) => {
+  event.waitUntil(loadSchedule().then(armTimers));
+});
+self.addEventListener("periodicsync", (event) => {
+  if (event.tag === "al-rushd-notifications") {
+    event.waitUntil(loadSchedule().then(armTimers));
+  }
+});
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || "/";
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
+      for (const client of clients) {
+        if ("focus" in client) return client.focus();
+      }
+      return self.clients.openWindow(url);
+    })
+  );
 });
