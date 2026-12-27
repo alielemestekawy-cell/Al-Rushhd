@@ -6,6 +6,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as contentData from './data/content.js';
 import * as hisnData from './data/hisn.js';
+import * as adhkarExtra from './data/adhkar-extra.js';
 import * as quranData from './data/quran.js';
 import * as prayerLib from './lib/prayer.js';
 import * as quranApi from './lib/quranApi.js';
@@ -28,8 +29,8 @@ const numOf = (v, fallback) => {
   return Number.isFinite(n) && n > 0 ? n : fallback;
 };
 
-const ADHKAR_SABAH = asArray(hisnData.ADHKAR_SABAH);
-const ADHKAR_MASA = asArray(hisnData.ADHKAR_MASA);
+const ADHKAR_SABAH = [...asArray(hisnData.ADHKAR_SABAH), ...asArray(adhkarExtra.ADHKAR_SABAH_EXTRA)];
+const ADHKAR_MASA = [...asArray(hisnData.ADHKAR_MASA), ...asArray(adhkarExtra.ADHKAR_MASA_EXTRA)];
 const HISN_CHAPTERS = asArray(hisnData.HISN_CHAPTERS);
 const WISDOM = asArray(contentData.WISDOM);
 const GREATS = asArray(contentData.GREATS);
