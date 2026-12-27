@@ -1,4 +1,4 @@
-// Al-Rushd notifications — local only, no server, no push subscription,
+// Rushd notifications — local only, no server, no push subscription,
 // no tracking. Honest platform limits:
 // - While the app/tab is open (or recently in background), timers fire
 //   reliably and show a system notification via the Service Worker.
