@@ -214,3 +214,22 @@ input[type=time],input[type=date],input[type=text]{
 .reminderform .primary:disabled{opacity:.5;cursor:not-allowed}
 .reminderrow{border:1px solid var(--line-soft);border-radius:14px;padding:8px 12px}
 .reminderrow button{background:none;border:0;color:var(--gold-bright);cursor:pointer;min-height:44px}
+
+
+/* Mushaf reader, to-do list, free location (2026-12-27) */
+.quickaccess{grid-template-columns:repeat(2,1fr)}
+.mushaf{font-family:var(--serif);line-height:2.3;text-align:justify}
+.mushaf-ayah{cursor:pointer;border-radius:8px;padding:2px 1px}
+.mushaf-ayah:hover{background:rgba(217,180,91,.12)}
+.mushaf-ayah.current{background:rgba(217,180,91,.2);outline:1px solid var(--line-soft)}
+.mushafbar{flex-wrap:wrap}
+.mushafbar button{min-height:44px}
+.mushafbar input[type=number]{width:84px;padding:11px;border:1px solid var(--line-soft);border-radius:14px;background:var(--bg2);color:var(--ink);min-height:44px}
+.translation{line-height:1.9;color:var(--muted)}
+.todo-filter{grid-template-columns:repeat(3,1fr)}
+.taskdone{text-decoration:line-through;opacity:.65}
+.reminderrow.overdue{border-color:#c96a5a}
+.locationpicker{margin-top:14px;text-align:start}
+.locationpicker input[type=number]{flex:1;min-width:0;padding:11px;border:1px solid var(--line-soft);border-radius:14px;background:var(--bg2);color:var(--ink);min-height:44px}
+.locationpicker .primary{margin:6px 0}
+.locationpicker .primary:disabled{opacity:.5;cursor:not-allowed}

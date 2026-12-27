@@ -11,6 +11,7 @@ import * as quranData from './data/quran.js';
 import * as prayerLib from './lib/prayer.js';
 import * as quranApi from './lib/quranApi.js';
 import * as notifLib from './lib/notifications.js';
+import * as locationLib from './lib/location.js';
 import { LANGUAGES, STRINGS, t as translate, dirOf } from './i18n.js';
 
 /* ------------------------------------------------------------------ */
@@ -163,6 +164,8 @@ const DEFAULT_STORE = {
   notifications: { ...notifLib.DEFAULT_NOTIFICATIONS },
   bookmarks: [], // [{ surah, ayah, text }]
   lastRead: null, // { surah, ayah }
+  quranFont: 26, // Mushaf reader font size (px)
+  todos: [], // [{ id, text, date, time, priority:'high'|'normal'|'low', done, remind, createdAt }]
 };
 
 function loadStore() {
@@ -170,7 +173,7 @@ function loadStore() {
     const raw = localStorage.getItem(STORE_KEY);
     if (!raw) return DEFAULT_STORE;
     const parsed = JSON.parse(raw);
-    return { ...DEFAULT_STORE, ...parsed, goals: { ...DEFAULT_STORE.goals, ...(parsed.goals ?? {}) }, notifications: { ...notifLib.DEFAULT_NOTIFICATIONS, ...(parsed.notifications ?? {}) } };
+    return { ...DEFAULT_STORE, ...parsed, todos: Array.isArray(parsed.todos) ? parsed.todos : [], bookmarks: Array.isArray(parsed.bookmarks) ? parsed.bookmarks : [], goals: { ...DEFAULT_STORE.goals, ...(parsed.goals ?? {}) }, notifications: { ...notifLib.DEFAULT_NOTIFICATIONS, ...(parsed.notifications ?? {}) } };
   } catch {
     return DEFAULT_STORE;
   }
@@ -225,6 +228,7 @@ const ICONS = {
   reset: 'M4 10a8 8 0 1 1-1 6M3 4v6h6',
   pin: 'M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11zM12 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
   bell: 'M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15zM10 21a2 2 0 0 0 4 0',
+  todo: 'M5 4h14v16H5zM8.5 12.5l2.5 2.5 4.5-5',
   heartHand: 'M12 8.2c-.9-1.7-3-2.4-4.6-1.5C5.7 7.6 5.2 9.8 6.3 11.6c1 1.7 3.2 3.2 5.7 4.7 2.5-1.5 4.7-3 5.7-4.7 1.1-1.8.6-4-1.1-4.9-1.6-.9-3.7-.2-4.6 1.5zM3.5 17.5c2.8 2 5.6 3 8.5 3s5.7-1 8.5-3',
 };
 function Icon({ name, size = 22 }) {
@@ -306,6 +310,15 @@ export default function App() {
   const [searched, setSearched] = useState(false);
   const [audioSurah, setAudioSurah] = useState(1);
   const [notifPerm, setNotifPerm] = useState(() => notifLib.notifPermission());
+  const [surahQuery, setSurahQuery] = useState('');
+  const [targetAyah, setTargetAyah] = useState(1);
+  const [todoForm, setTodoForm] = useState({ text: '', date: todayKey(), time: '09:00', priority: 'normal', remind: true });
+  const [todoFilter, setTodoFilter] = useState('active');
+  const [placeQuery, setPlaceQuery] = useState('');
+  const [placeResults, setPlaceResults] = useState([]);
+  const [placeState, setPlaceState] = useState('');
+  const [manualLat, setManualLat] = useState('');
+  const [manualLng, setManualLng] = useState('');
   const [customForm, setCustomForm] = useState({ text: '', time: '08:00', date: todayKey(), repeat: 'daily', weekday: new Date().getDay() });
   const firedNotifs = useRef(null);
   const audioRef = useRef(null);
@@ -357,7 +370,8 @@ export default function App() {
   const dayStamp = todayKey(now);
   useEffect(() => {
     const anyOn = notifSettings.prayer || notifSettings.adhkar || notifSettings.wisdom
-      || (notifSettings.custom ?? []).some((r) => r.enabled);
+      || (notifSettings.custom ?? []).some((r) => r.enabled)
+      || (store.todos ?? []).some((t) => t.remind && !t.done);
     if (!anyOn || notifLib.notifPermission() !== 'granted') { notifLib.syncScheduleToSW([]); return undefined; }
     const base = new Date();
     const prayerDays = Array.from({ length: 7 }, (_, i) => {
@@ -365,7 +379,7 @@ export default function App() {
       return Object.fromEntries(FIVE_PRAYERS.map((k) => [k, t[k]]));
     });
     const events = notifLib.buildEvents({
-      settings: notifSettings, now: base, prayerDays,
+      settings: notifSettings, now: base, prayerDays, todos: store.todos ?? [],
       labels: {
         prayerTitle: (k) => tr(k),
         prayerBody: (k, at) => tr('prayerNotifBody').replace('{name}', tr(k)).replace('{time}', fmtTime(lang, at, store.tz)),
@@ -377,6 +391,8 @@ export default function App() {
           return w ? `${textOf(w)}${w.author ? ` — ${w.author}` : ''}` : tr('lightOfHour');
         },
         customTitle: tr('notifications'),
+        todoTitle: tr('todos'),
+        todoBody: (text) => tr('todoNotifBody').replace('{text}', text),
       },
     });
     notifLib.syncScheduleToSW(events);
@@ -396,7 +412,7 @@ export default function App() {
       }, Math.max(0, e.at - Date.now())));
     return () => timers.forEach(clearTimeout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [notifSettings, lang, store.lat, store.lng, store.method, store.tz, dayStamp]);
+  }, [notifSettings, lang, store.lat, store.lng, store.method, store.tz, store.todos, dayStamp]);
 
   const day = store.wird[todayKey()] ?? emptyWirdDay();
   const setDay = (patch) => setStore((s) => ({ ...s, wird: { ...s.wird, [todayKey()]: { ...(s.wird[todayKey()] ?? emptyWirdDay()), ...patch } } }));
@@ -407,9 +423,66 @@ export default function App() {
   const currentCity = CITIES.find((c) => c.name === store.cityName);
   const cityDisplay = currentCity ? cityLabel(currentCity, lang) : store.cityName;
   const chooseCity = (name) => { const c = CITIES.find((x) => x.name === name); if (c) setStore((s) => ({ ...s, cityName: c.name, lat: c.lat, lng: c.lng, tz: c.tz || s.tz })); };
+  const applyLocation = (name, lat, lng, tz) => {
+    if (!locationLib.validCoords(lat, lng)) { setGpsError(tr('invalidCoords')); return; }
+    setGpsError(''); setPlaceResults([]);
+    setStore((s) => ({ ...s, cityName: name, lat, lng, tz: tz || s.tz }));
+  };
+  const useGps = () => {
+    if (!navigator.geolocation) { setGpsError(tr('gpsError')); return; }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => applyLocation(tr('currentLocation'), pos.coords.latitude, pos.coords.longitude, locationLib.deviceTimeZone()),
+      () => setGpsError(tr('gpsError')),
+      { timeout: 10000 },
+    );
+  };
+  async function doPlaceSearch() {
+    if (placeQuery.trim().length < 2) return;
+    setPlaceState('loading'); setPlaceResults([]);
+    try {
+      const rows = await locationLib.searchPlaces(placeQuery, lang);
+      setPlaceResults(rows); setPlaceState(rows.length ? '' : 'empty');
+    } catch { setPlaceState('error'); }
+  }
+  const locationPicker = (
+    <div className="locationpicker">
+      <h3>{tr('locationSection')}</h3>
+      <p>{cityDisplay} · <span dir="ltr">{store.lat.toFixed(4)}, {store.lng.toFixed(4)}</span> · {store.tz}</p>
+      <button className="primary" onClick={useGps}><Icon name="pin" size={18} /> {tr('useMyLocation')}</button>
+      <h4>{tr('searchCity')}</h4>
+      <div className="row">
+        <SearchBox value={placeQuery} onChange={setPlaceQuery} placeholder={tr('citySearchPlaceholder')} />
+        <button className="primary" onClick={doPlaceSearch}>{tr('search')}</button>
+      </div>
+      {placeState === 'loading' && <p>{tr('loading')}</p>}
+      {placeState === 'error' && <p className="notice" role="alert">{tr('error')}</p>}
+      {placeState === 'empty' && <p className="notice">{tr('noPlaceResults')}</p>}
+      {placeResults.map((r, i) => (
+        <button key={i} className="listitem" onClick={() => applyLocation(r.name, r.lat, r.lng, r.tz || locationLib.deviceTimeZone())}>
+          <Icon name="pin" size={16} /> {r.name}
+        </button>
+      ))}
+      <p className="notice">{tr('placeSearchNote')}</p>
+      <h4>{tr('manualCoords')}</h4>
+      <div className="row">
+        <input type="number" step="any" inputMode="decimal" value={manualLat} onChange={(e) => setManualLat(e.target.value)} placeholder={tr('latitude')} aria-label={tr('latitude')} dir="ltr" />
+        <input type="number" step="any" inputMode="decimal" value={manualLng} onChange={(e) => setManualLng(e.target.value)} placeholder={tr('longitude')} aria-label={tr('longitude')} dir="ltr" />
+      </div>
+      <label className="row spread">{tr('timezone')}
+        <select value={store.tz} onChange={(e) => setStore((s) => ({ ...s, tz: e.target.value }))} aria-label={tr('timezone')}>
+          {[...new Set([store.tz, ...locationLib.timeZones()])].map((z) => <option key={z} value={z}>{z}</option>)}
+        </select>
+      </label>
+      <button className="primary" disabled={manualLat === '' || manualLng === ''}
+        onClick={() => applyLocation(tr('manualLocation'), Number(manualLat), Number(manualLng), store.tz)}>
+        {tr('applyLocation')}
+      </button>
+      {gpsError && <p className="notice" role="alert">{gpsError}</p>}
+    </div>
+  );
 
   async function openSurah(n, ayah = 1) {
-    setSurah(n); setQuranState('loading'); setAyahs([]);
+    setSurah(n); setTargetAyah(ayah); setQuranState('loading'); setAyahs([]);
     setStore((s) => ({ ...s, lastRead: { surah: n, ayah } }));
     try { setAyahs(await quranApi.fetchSurah(n, lang)); setQuranState(''); }
     catch { setQuranState('error'); }
@@ -420,6 +493,10 @@ export default function App() {
     try { setVerseResults(await quranApi.searchVerses(verseQuery.trim(), lang)); setQuranState(''); setSearched(true); }
     catch { setQuranState('error'); }
   }
+  useEffect(() => {
+    if (surah !== null && ayahs.length && targetAyah > 1)
+      document.getElementById(`ayah-${targetAyah}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [surah, ayahs, targetAyah]);
   const toggleBookmark = (b) => setStore((s) => ({
     ...s,
     bookmarks: s.bookmarks.some((x) => x.surah === b.surah && x.ayah === b.ayah)
@@ -443,7 +520,7 @@ export default function App() {
   const tasbihTarget = tasbih.targets[tasbihName] ?? 33;
 
   const nav = [['home', 'navHome', 'home'], ['wird', 'navWird', 'wird'], ['adhkar', 'navAdhkar', 'adhkar'], ['hisn', 'navHisn', 'hisn'], ['more', 'navMore', 'more']];
-  const moreItems = [['quran', 'quran', 'book'], ['tasbih', 'tasbih', 'beads'], ['qibla', 'qibla', 'compass'], ['library', 'library', 'library'], ['greats', 'greats', 'star'], ['notifications', 'notifications', 'bell'], ['settings', 'settings', 'gear']];
+  const moreItems = [['quran', 'quran', 'book'], ['todos', 'todos', 'todo'], ['tasbih', 'tasbih', 'beads'], ['qibla', 'qibla', 'compass'], ['library', 'library', 'library'], ['greats', 'greats', 'star'], ['notifications', 'notifications', 'bell'], ['settings', 'settings', 'gear']];
 
   return (
     <div className="app">
@@ -487,14 +564,17 @@ export default function App() {
             </div>
             <label className="row center citychange">{tr('changeCity')}
               <select value={store.cityName} onChange={(e) => chooseCity(e.target.value)} aria-label={tr('changeCity')}>
+                {!currentCity && <option value={store.cityName}>{store.cityName}</option>}
                 {CITIES.map((c) => <option key={c.name} value={c.name}>{cityLabel(c, lang)}</option>)}
               </select>
+              <button onClick={useGps} aria-label={tr('useMyLocation')}><Icon name="pin" size={18} /></button>
             </label>
           </section>
           <section className="quickaccess" aria-label={tr('quickAccess')}>
             <button onClick={() => setTab('quran')}><Icon name="book" size={20} /> {tr('quran')}</button>
             <button onClick={() => setTab('adhkar')}><Icon name="adhkar" size={20} /> {tr('adhkar')}</button>
             <button onClick={() => setTab('tasbih')}><Icon name="beads" size={20} /> {tr('tasbih')}</button>
+            <button onClick={() => setTab('todos')}><Icon name="todo" size={20} /> {tr('todos')}</button>
           </section>
           {wisdom && <section className="card"><h2>{tr('lightOfHour')}</h2><p className="quote" lang="ar" dir="rtl">{textOf(wisdom)}</p><p className="source" lang="ar" dir="rtl">{pick(wisdom, ['author'], '')}{wisdom.source ? ` · ${wisdom.source}` : ''}</p></section>}
           {person && <section className="card">
@@ -624,21 +704,115 @@ export default function App() {
             <p lang="ar" dir="rtl">{pick(BAHTIMI, ['note'], '')}</p>
             {asArray(BAHTIMI.links).map((l, i) => <p key={i}><a href={l.url} target="_blank" rel="noreferrer">{l.title}</a></p>)}
           </div>
-          {surah === null ? SURAHS.map((s) => (
-            <button key={s.n} className="listitem" onClick={() => openSurah(s.n)}>{fmtNum(lang, s.n)}. {s.name} {s.englishName} · {fmtNum(lang, s.ayahs)} {ayahWord(lang, Number(s.ayahs), tr('ayahs'))}</button>
-          )) : (<>
+          {surah === null ? (<>
+            <h3>{tr('mushaf')}</h3>
+            <SearchBox value={surahQuery} onChange={setSurahQuery} placeholder={tr('surahSearch')} />
+            {SURAHS.filter((s) => matches(surahQuery, s.name, s.englishName, String(s.n))).map((s) => (
+              <button key={s.n} className="listitem" onClick={() => openSurah(s.n)}>{fmtNum(lang, s.n)}. {s.name} {s.englishName} · {fmtNum(lang, s.ayahs)} {ayahWord(lang, Number(s.ayahs), tr('ayahs'))}</button>
+            ))}
+          </>) : (<>
             <button className="back" onClick={() => setSurah(null)}>← {tr('surahs')}</button>
-            <h3>{SURAHS[surah - 1]?.name}</h3>
-            {ayahs.map((a) => (
-              <article key={a.n} className="card ayah" id={`ayah-${a.n}`}>
-                <p className="arabic" lang="ar">{a.text} <span className="ayahnum">﴿{a.n}﴾</span></p>
-                {a.translation && <p>{a.translation}</p>}
-                <button aria-label={`${tr('bookmarks')} — ${tr('verse')} ${a.n}`} aria-pressed={store.bookmarks.some((x) => x.surah === surah && x.ayah === a.n)} onClick={() => toggleBookmark({ surah, ayah: a.n })}>
-                  <Icon name="bookmark" size={16} /> {store.bookmarks.some((x) => x.surah === surah && x.ayah === a.n) ? '✓' : ''}
-                </button>
-              </article>
+            <h3>{SURAHS[surah - 1]?.name} · {SURAHS[surah - 1]?.englishName}</h3>
+            <div className="row mushafbar">
+              <button disabled={surah <= 1} onClick={() => openSurah(surah - 1)}>{tr('previousSurah')}</button>
+              <button disabled={surah >= 114} onClick={() => openSurah(surah + 1)}>{tr('nextSurah')}</button>
+              <span>{tr('fontSize')}</span>
+              <button aria-label={`${tr('fontSize')} −`} onClick={() => setStore((s) => ({ ...s, quranFont: Math.max(18, (s.quranFont ?? 26) - 2) }))}>−</button>
+              <button aria-label={`${tr('fontSize')} +`} onClick={() => setStore((s) => ({ ...s, quranFont: Math.min(44, (s.quranFont ?? 26) + 2) }))}>+</button>
+            </div>
+            <div className="row mushafbar">
+              <label>{tr('goToAyah')}
+                <input type="number" min="1" max={SURAHS[surah - 1]?.ayahs} value={targetAyah} dir="ltr"
+                  onChange={(e) => setTargetAyah(Math.max(1, Math.min(Number(SURAHS[surah - 1]?.ayahs) || 1, Number(e.target.value) || 1)))} />
+              </label>
+              <button className="primary" onClick={() => { setStore((s) => ({ ...s, lastRead: { surah, ayah: targetAyah } })); document.getElementById(`ayah-${targetAyah}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }}>{tr('goToAyah')}</button>
+              <button aria-label={`${tr('bookmarks')} — ${tr('verse')} ${targetAyah}`} aria-pressed={store.bookmarks.some((x) => x.surah === surah && x.ayah === targetAyah)} onClick={() => toggleBookmark({ surah, ayah: targetAyah })}>
+                <Icon name="bookmark" size={16} /> {store.bookmarks.some((x) => x.surah === surah && x.ayah === targetAyah) ? '✓' : ''}
+              </button>
+            </div>
+            {ayahs.length > 0 && (
+              <p className="notice">
+                {tr('page')} {fmtNum(lang, ayahs.find((a) => a.n === targetAyah)?.page ?? ayahs[0].page ?? '—')}
+                {' · '}{tr('juz')} {fmtNum(lang, ayahs.find((a) => a.n === targetAyah)?.juz ?? ayahs[0].juz ?? '—')}
+                {' · '}{tr('tapAyahSave')}
+              </p>
+            )}
+            <article className="card mushaf" lang="ar" dir="rtl" style={{ fontSize: `${store.quranFont ?? 26}px` }}>
+              {ayahs.map((a) => (
+                <span key={a.n} id={`ayah-${a.n}`} className={a.n === targetAyah ? 'mushaf-ayah current' : 'mushaf-ayah'}
+                  role="button" tabIndex="0" aria-label={`${tr('verse')} ${a.n}`}
+                  onClick={() => { setTargetAyah(a.n); setStore((s) => ({ ...s, lastRead: { surah, ayah: a.n } })); }}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { setTargetAyah(a.n); setStore((s) => ({ ...s, lastRead: { surah, ayah: a.n } })); } }}>
+                  {a.text} <span className="ayahnum">﴿{a.n}﴾</span>{' '}
+                </span>
+              ))}
+            </article>
+            {ayahs.some((a) => a.translation) && ayahs.map((a) => a.translation && (
+              <p key={a.n} className="translation"><strong>{fmtNum(lang, a.n)}.</strong> {a.translation}</p>
             ))}
           </>)}
+        </section>)}
+        {tab === 'todos' && (<section className="card">
+          <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
+          <h2>{tr('todos')}</h2>
+          <p>{fmtNum(lang, (store.todos ?? []).filter((t) => !t.done).length)} {tr('tasksLeft')}</p>
+          <div className="reminderform">
+            <input type="text" value={todoForm.text} maxLength={200} placeholder={tr('taskPlaceholder')}
+              aria-label={tr('todos')} onChange={(e) => setTodoForm({ ...todoForm, text: e.target.value })} />
+            <label className="row spread">{tr('dueDate')}
+              <input type="date" value={todoForm.date} onChange={(e) => setTodoForm({ ...todoForm, date: e.target.value })} aria-label={tr('dueDate')} />
+            </label>
+            <label className="row spread">{tr('dueTime')}
+              <input type="time" value={todoForm.time} onChange={(e) => setTodoForm({ ...todoForm, time: e.target.value })} aria-label={tr('dueTime')} />
+            </label>
+            <label className="row spread">{tr('priority')}
+              <select value={todoForm.priority} onChange={(e) => setTodoForm({ ...todoForm, priority: e.target.value })} aria-label={tr('priority')}>
+                <option value="high">{tr('priorityHigh')}</option>
+                <option value="normal">{tr('priorityNormal')}</option>
+                <option value="low">{tr('priorityLow')}</option>
+              </select>
+            </label>
+            <label className="row"><input type="checkbox" checked={todoForm.remind} onChange={(e) => setTodoForm({ ...todoForm, remind: e.target.checked })} /> {tr('remindMe')}</label>
+            <button className="primary" disabled={!todoForm.text.trim() || !todoForm.date}
+              onClick={async () => {
+                if (todoForm.remind && notifLib.notifPermission() === 'default') setNotifPerm(await notifLib.requestNotifPermission());
+                setStore((s) => ({ ...s, todos: [...(s.todos ?? []), { id: `t${Date.now()}`, text: todoForm.text.trim(), date: todoForm.date, time: todoForm.time || '09:00', priority: todoForm.priority, remind: todoForm.remind, done: false, createdAt: Date.now() }] }));
+                setTodoForm({ ...todoForm, text: '' });
+              }}>{tr('addTask')}</button>
+          </div>
+          <div className="segmented todo-filter">
+            {[['all', 'filterAll'], ['active', 'filterActive'], ['done', 'filterDone']].map(([id, label]) => (
+              <button key={id} className={todoFilter === id ? 'active' : ''} aria-pressed={todoFilter === id} onClick={() => setTodoFilter(id)}>{tr(label)}</button>
+            ))}
+          </div>
+          {(() => {
+            const rank = { high: 0, normal: 1, low: 2 };
+            const rows = [...(store.todos ?? [])]
+              .filter((t) => todoFilter === 'all' || (todoFilter === 'done' ? t.done : !t.done))
+              .sort((a, b) => (a.done - b.done) || `${a.date}T${a.time}`.localeCompare(`${b.date}T${b.time}`) || (rank[a.priority] ?? 1) - (rank[b.priority] ?? 1));
+            if (!rows.length) return <p className="empty">{tr('noTasks')}</p>;
+            return rows.map((t) => {
+              const overdue = !t.done && new Date(`${t.date}T${t.time || '09:00'}:00`) < now;
+              return (
+                <div key={t.id} className={overdue ? 'row spread reminderrow overdue' : 'row spread reminderrow'}>
+                  <label className="row">
+                    <input type="checkbox" checked={!!t.done} aria-label={t.text}
+                      onChange={(e) => setStore((s) => ({ ...s, todos: s.todos.map((x) => (x.id === t.id ? { ...x, done: e.target.checked } : x)) }))} />
+                    <span className={t.done ? 'taskdone' : ''}>
+                      {t.text} · <span dir="ltr">{t.date} {t.time}</span> · {tr(t.priority === 'high' ? 'priorityHigh' : t.priority === 'low' ? 'priorityLow' : 'priorityNormal')}
+                      {overdue ? ` · ${tr('overdue')}` : ''}{t.remind && !t.done ? ' 🔔' : ''}
+                    </span>
+                  </label>
+                  <button aria-label={`${tr('deleteTask')}: ${t.text}`}
+                    onClick={() => setStore((s) => ({ ...s, todos: s.todos.filter((x) => x.id !== t.id) }))}>{tr('deleteTask')}</button>
+                </div>
+              );
+            });
+          })()}
+          {(store.todos ?? []).some((t) => t.done) && (
+            <button onClick={() => setStore((s) => ({ ...s, todos: s.todos.filter((t) => !t.done) }))}>{tr('clearDone')}</button>
+          )}
+          <p className="notice">{tr('notifLimits')}</p>
         </section>)}
         {tab === 'tasbih' && (<section className="card center">
           <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
@@ -671,6 +845,7 @@ export default function App() {
           </div>
           <p><span dir="ltr">{fmtNum(lang, Math.round(qiblaDegrees(store.lat, store.lng)))}°</span> · {cityDisplay}</p>
           <p className="notice">{tr('qiblaHint')}</p>
+          {locationPicker}
         </section>)}
         {tab === 'library' && (<section>
           <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
@@ -787,6 +962,7 @@ export default function App() {
           <h2>{tr('settings')}</h2>
           <label className="row spread">{tr('city')}
             <select value={store.cityName} onChange={(e) => chooseCity(e.target.value)} aria-label={tr('city')}>
+              {!currentCity && <option value={store.cityName}>{store.cityName}</option>}
               {CITIES.map((c) => <option key={c.name} value={c.name}>{cityLabel(c, lang)} — {['ar', 'ur', 'fa'].includes(lang) || !c.countryEn ? c.country : c.countryEn}</option>)}
             </select>
           </label>
@@ -796,15 +972,7 @@ export default function App() {
             </select>
           </label>
           <label className="row"><input type="checkbox" checked={store.adhan} onChange={(e) => setStore((s) => ({ ...s, adhan: e.target.checked }))} /> {tr('adhan')}</label>
-          <button onClick={() => {
-            if (!navigator.geolocation) { setGpsError(tr('gpsError')); return; }
-            navigator.geolocation.getCurrentPosition(
-              (p) => { setGpsError(''); setStore((s) => ({ ...s, lat: p.coords.latitude, lng: p.coords.longitude, cityName: tr('manualLocation'), tz: Intl.DateTimeFormat().resolvedOptions().timeZone || s.tz })); },
-              () => setGpsError(tr('gpsError')),
-              { timeout: 10000 },
-            );
-          }}>{tr('useMyLocation')}</button>
-          {gpsError && <p className="notice" role="alert">{gpsError}</p>}
+          {locationPicker}
           <p className="notice">{tr('noDonations')}</p>
           {installPrompt
             ? <button className="primary" onClick={async () => { installPrompt.prompt(); await installPrompt.userChoice.catch(() => {}); setInstallPrompt(null); }}>{tr('installApp')}</button>
