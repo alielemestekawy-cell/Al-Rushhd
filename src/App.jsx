@@ -63,7 +63,7 @@ const METHODS = (() => {
     return raw.map((m) =>
       typeof m === 'string'
         ? { id: m, name: m }
-        : { id: pick(m, ['id', 'key', 'value', 'name'], 'MWL'), name: pick(m, ['name', 'label', 'title', 'id'], 'MWL') },
+        : { id: pick(m, ['id', 'key', 'value', 'name'], 'MWL'), name: pick(m, ['name', 'label', 'title', 'id'], 'MWL'), nameAr: pick(m, ['nameAr'], '') },
     );
   if (raw && typeof raw === 'object')
     return Object.entries(raw).map(([id, v]) => ({
@@ -76,18 +76,23 @@ const METHODS = (() => {
 const CITIES = asArray(prayerLib.CITIES).map((c) => ({
   name: pick(c, ['name', 'city', 'label'], ''),
   country: pick(c, ['country'], ''),
+  nameEn: pick(c, ['nameEn'], ''),
+  countryEn: pick(c, ['countryEn'], ''),
+  tz: pick(c, ['tz', 'timeZone'], ''),
   lat: Number(pick(c, ['lat', 'latitude'], NaN)),
   lng: Number(pick(c, ['lng', 'lon', 'longitude'], NaN)),
 })).filter((c) => c.name && Number.isFinite(c.lat) && Number.isFinite(c.lng));
+const cityLabel = (c, lang) => (['ar', 'ur', 'fa'].includes(lang) || !c.nameEn ? c.name : c.nameEn);
+const cleanSource = (s) => String(s ?? '').replace(/\s*[—-]\s*\S+\.json\s*$/, '');
 
 const PRAYER_KEYS = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
 const FIVE_PRAYERS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
 /** Normalize whatever calcPrayerTimes returns into {key: Date}. */
-function prayerTimesFor({ lat, lng, date, method }) {
+function prayerTimesFor({ lat, lng, date, method, tz }) {
   let raw = null;
   try {
-    raw = prayerLib.calcPrayerTimes?.({ lat, lng, date, method });
+    raw = prayerLib.calcPrayerTimes?.({ lat, lng, date, method, tz });
   } catch {
     raw = null;
   }
@@ -146,6 +151,8 @@ const DEFAULT_STORE = {
   lat: CITIES[0]?.lat ?? 21.4225,
   lng: CITIES[0]?.lng ?? 39.8262,
   method: METHODS[0]?.id ?? 'MWL',
+  tz: CITIES[0]?.tz ?? 'Asia/Riyadh',
+  hisnFavs: [],
   adhan: false,
   goals: { pages: 5, ayahs: 5 },
   wird: {}, // { 'YYYY-MM-DD': { prayers:[bool×5], sabah, masa, pages, ayahs } }
@@ -243,10 +250,11 @@ function SearchBox({ value, onChange, placeholder }) {
 }
 const Empty = ({ text }) => <p className="empty">{text}</p>;
 const fmtNum = (lang, n) => Number(n ?? 0).toLocaleString(lang === 'ar' ? 'ar-SA-u-nu-latn' : lang);
-const fmtTime = (lang, d) =>
-  d ? d.toLocaleTimeString(lang === 'ar' ? 'ar-SA-u-nu-latn' : lang, { hour: '2-digit', minute: '2-digit' }) : '—';
+const fmtTime = (lang, d, tz) =>
+  d ? d.toLocaleTimeString(lang === 'ar' ? 'ar-SA-u-nu-latn' : lang, { hour: '2-digit', minute: '2-digit', ...(tz ? { timeZone: tz } : {}) }) : '—';
+const ayahWord = (lang, n, fallback) => (lang === 'ar' ? (n >= 3 && n <= 10 ? 'آيات' : 'آية') : fallback);
 function hijriDate(lang, date = new Date()) {
-  for (const loc of [`${lang}-u-ca-islamic`, 'ar-SA-u-ca-islamic', 'en-u-ca-islamic']) {
+  for (const loc of [`${lang}-u-ca-islamic-umalqura`, 'ar-SA-u-ca-islamic-umalqura', 'en-u-ca-islamic-umalqura']) {
     try {
       return new Intl.DateTimeFormat(loc, { day: 'numeric', month: 'long', year: 'numeric' }).format(date);
     } catch { /* try next */ }
@@ -257,6 +265,15 @@ const dayOfYear = (d = new Date()) =>
   Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 86400000);
 const matches = (q, ...fields) =>
   !q.trim() || fields.join(' ').toLowerCase().includes(q.trim().toLowerCase());
+
+function Countdown({ target, label }) {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => { const id = setInterval(() => setNow(new Date()), 30000); return () => clearInterval(id); }, []);
+  const sec = target ? Math.max(0, Math.floor((target - now) / 1000)) : 0;
+  const text = [Math.floor(sec / 3600), Math.floor((sec % 3600) / 60), sec % 60]
+    .map((n) => String(n).padStart(2, '0')).join(' : ');
+  return <p className="countdown" dir="ltr" aria-label={`${label} ${text}`}>{text}</p>;
+}
 
 /* ------------------------------------------------------------------ */
 /* Main app                                                            */
@@ -280,6 +297,11 @@ export default function App() {
   const [verseQuery, setVerseQuery] = useState('');
   const [verseResults, setVerseResults] = useState([]);
   const [reciterIdx, setReciterIdx] = useState(0);
+  const [adhkarQuery, setAdhkarQuery] = useState('');
+  const [hisnFavsOnly, setHisnFavsOnly] = useState(false);
+  const [gpsError, setGpsError] = useState('');
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [searched, setSearched] = useState(false);
   const [audioSurah, setAudioSurah] = useState(1);
   const audioRef = useRef(null);
   const adhanPlayed = useRef('');
@@ -290,7 +312,7 @@ export default function App() {
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = dirOf(lang);
-    document.title = `${tr('appName')} | Al-Rushd`;
+    document.title = lang === 'ar' ? 'الرشد | Al-Rushd — أذكار ومواقيت وقرآن' : `${tr('appName')} | الرشد — Qur'an, Adhkar & Prayer Times`;
   }, [lang]);
   useEffect(() => { const id = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(id); }, []);
   useEffect(() => {
@@ -303,10 +325,10 @@ export default function App() {
       document.getElementById(`great-${openGreat}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, [tab, openGreat]);
 
-  const times = useMemo(() => prayerTimesFor({ lat: store.lat, lng: store.lng, date: now, method: store.method }), [store.lat, store.lng, store.method, now]);
+  const times = useMemo(() => prayerTimesFor({ lat: store.lat, lng: store.lng, date: now, method: store.method, tz: store.tz }), [store.lat, store.lng, store.method, store.tz, now]);
   const next = useMemo(() => {
     for (const k of FIVE_PRAYERS) if (times[k] && times[k] > now) return { key: k, at: times[k] };
-    const tomorrow = prayerTimesFor({ lat: store.lat, lng: store.lng, date: new Date(now.getTime() + 86400000), method: store.method });
+    const tomorrow = prayerTimesFor({ lat: store.lat, lng: store.lng, date: new Date(now.getTime() + 86400000), method: store.method, tz: store.tz });
     return { key: 'fajr', at: tomorrow.fajr };
   }, [times, now, store]);
   useEffect(() => {
@@ -322,10 +344,11 @@ export default function App() {
   const setDay = (patch) => setStore((s) => ({ ...s, wird: { ...s.wird, [todayKey()]: { ...(s.wird[todayKey()] ?? emptyWirdDay()), ...patch } } }));
   const wisdom = WISDOM.length ? WISDOM[(dayOfYear() * 24 + now.getHours()) % WISDOM.length] : null;
   const person = GREATS.length ? GREATS[dayOfYear() % GREATS.length] : null;
-  const remainSec = next.at ? Math.max(0, Math.floor((next.at - now) / 1000)) : 0;
-  const countdown = [Math.floor(remainSec / 3600), Math.floor((remainSec % 3600) / 60), remainSec % 60]
-    .map((n) => String(n).padStart(2, '0')).join(' : ');
-  const methodName = METHODS.find((m) => m.id === store.method)?.name ?? '';
+  const methodObj = METHODS.find((m) => m.id === store.method);
+  const methodName = (lang === 'ar' && methodObj?.nameAr) ? methodObj.nameAr : (methodObj?.name ?? '');
+  const currentCity = CITIES.find((c) => c.name === store.cityName);
+  const cityDisplay = currentCity ? cityLabel(currentCity, lang) : store.cityName;
+  const chooseCity = (name) => { const c = CITIES.find((x) => x.name === name); if (c) setStore((s) => ({ ...s, cityName: c.name, lat: c.lat, lng: c.lng, tz: c.tz || s.tz })); };
 
   async function openSurah(n, ayah = 1) {
     setSurah(n); setQuranState('loading'); setAyahs([]);
@@ -335,8 +358,8 @@ export default function App() {
   }
   async function doVerseSearch() {
     if (!verseQuery.trim()) return;
-    setQuranState('loading');
-    try { setVerseResults(await quranApi.searchVerses(verseQuery.trim(), lang)); setQuranState(''); }
+    setQuranState('loading'); setSearched(false);
+    try { setVerseResults(await quranApi.searchVerses(verseQuery.trim(), lang)); setQuranState(''); setSearched(true); }
     catch { setQuranState('error'); }
   }
   const toggleBookmark = (b) => setStore((s) => ({
@@ -390,29 +413,39 @@ export default function App() {
           <section className="card hero">
             <div className="ded-icon" aria-hidden="true"><Icon name="heartHand" size={42} /></div>
             <p className="dedication">{tr('dedication')}</p>
-            <div className="ornament" aria-hidden="true">❦</div>
+            <div className="ornament" aria-hidden="true">✦ ✦ ✦</div>
             <h3 className="mercy-title">{tr('mercyTitle')}</h3>
             <p className="dedication">{tr('mercyText')}</p>
           </section>
           <section className="card prayer-card" aria-label={tr('prayerTimes')}>
-            <p className="hijri">{store.cityName} — {hijriDate(lang, now)}</p>
+            <p className="hijri"><span {...(currentCity && cityDisplay === currentCity.name ? { lang: 'ar', dir: 'rtl' } : {})}>{cityDisplay}</span> — {hijriDate(lang, now)}</p>
             <p className="next-label">{tr('nextPrayer')}</p>
             <h2 className="next-name">{tr(next.key)}</h2>
-            <p className="next-time nowrap" dir="ltr">{fmtTime(lang, next.at)}</p>
-            <p className="countdown" dir="ltr" aria-label={`${tr('remainingAdhan')} ${countdown}`}>{countdown}</p>
+            <p className="next-time nowrap" dir="ltr">{fmtTime(lang, next.at, store.tz)}</p>
+            <Countdown target={next.at} label={tr('remainingAdhan')} />
             <p className="remaining-note">{tr('remainingAdhan')} — {store.method === 'Makkah' ? tr('ummAlQura') : methodName}</p>
             <div className="times">
-              {FIVE_PRAYERS.map((k) => <div key={k} className={next.key === k ? 'time active' : 'time'} aria-current={next.key === k ? 'true' : undefined}><span>{tr(k)}</span><strong className="nowrap" dir="ltr">{fmtTime(lang, times[k])}</strong></div>)}
+              {FIVE_PRAYERS.map((k) => <div key={k} className={next.key === k ? 'time active' : 'time'} aria-current={next.key === k ? 'true' : undefined}><span>{tr(k)}</span><strong className="nowrap" dir="ltr">{fmtTime(lang, times[k], store.tz)}</strong></div>)}
             </div>
+            <label className="row center citychange">{tr('changeCity')}
+              <select value={store.cityName} onChange={(e) => chooseCity(e.target.value)} aria-label={tr('changeCity')}>
+                {CITIES.map((c) => <option key={c.name} value={c.name}>{cityLabel(c, lang)}</option>)}
+              </select>
+            </label>
           </section>
-          {wisdom && <section className="card"><h2>{tr('lightOfHour')}</h2><p className="quote">{textOf(wisdom)}</p><p className="source">{pick(wisdom, ['author'], '')}{wisdom.source ? ` · ${wisdom.source}` : ''}</p></section>}
+          <section className="quickaccess" aria-label={tr('quickAccess')}>
+            <button onClick={() => setTab('quran')}><Icon name="book" size={20} /> {tr('quran')}</button>
+            <button onClick={() => setTab('adhkar')}><Icon name="adhkar" size={20} /> {tr('adhkar')}</button>
+            <button onClick={() => setTab('tasbih')}><Icon name="beads" size={20} /> {tr('tasbih')}</button>
+          </section>
+          {wisdom && <section className="card"><h2>{tr('lightOfHour')}</h2><p className="quote" lang="ar" dir="rtl">{textOf(wisdom)}</p><p className="source" lang="ar" dir="rtl">{pick(wisdom, ['author'], '')}{wisdom.source ? ` · ${wisdom.source}` : ''}</p></section>}
           {person && <section className="card">
             <h2>{tr('personOfDay')}</h2>
             <button className="personbtn" onClick={() => setPersonOpen(!personOpen)} aria-expanded={personOpen}>
-              <h3>{pick(person, ['name', 'title'], '')}</h3>
+              <h3 lang="ar" dir="rtl">{pick(person, ['name', 'title'], '')}</h3>
               <span>{personOpen ? tr('hide') : tr('readMore')} {personOpen ? '▴' : '▾'}</span>
             </button>
-            {personOpen && <p className="summary">{pick(person, ['summary', 'bio', 'text'], '')}</p>}
+            {personOpen && <p className="summary" lang="ar" dir="rtl">{pick(person, ['summary', 'bio', 'text'], '')}</p>}
             <button className="primary" onClick={() => { setOpenGreat(GREATS.indexOf(person)); setGreatsQuery(''); setTab('greats'); }}>{tr('greats')}</button>
           </section>}
           <section className="card"><h2>{tr('wirdTitle')}</h2><ProgressBar value={wirdPercent(day, store.goals)} /><p>{fmtNum(lang, wirdPercent(day, store.goals))}% · {tr('streak')}: {fmtNum(lang, calcStreak(store.wird, store.goals))} {tr('days')}</p></section>
@@ -427,11 +460,12 @@ export default function App() {
           {FIVE_PRAYERS.map((k, i) => (
             <label key={k} className="row"><input type="checkbox" checked={!!day.prayers[i]} onChange={(e) => { const p = [...day.prayers]; p[i] = e.target.checked; setDay({ prayers: p }); }} /> {tr(k)}</label>
           ))}
+          <h3>{tr('adhkar')}</h3>
           <label className="row"><input type="checkbox" checked={!!day.sabah} onChange={(e) => setDay({ sabah: e.target.checked })} /> {tr('sabah')}</label>
           <label className="row"><input type="checkbox" checked={!!day.masa} onChange={(e) => setDay({ masa: e.target.checked })} /> {tr('masa')}</label>
           {[['pages', 'readingGoal', 'pages'], ['ayahs', 'hifzGoal', 'ayahs']].map(([field, label, unit]) => (
             <div key={field} className="row spread">
-              <span>{tr(label)}: {fmtNum(lang, day[field])} / {fmtNum(lang, store.goals[field])} {tr(unit)}</span>
+              <span>{tr(label)}: <span dir="ltr">{fmtNum(lang, day[field])} / {fmtNum(lang, store.goals[field])}</span> {tr(unit)}</span>
               <span>
                 <button onClick={() => setDay({ [field]: Math.max(0, day[field] - 1) })}>−</button>
                 <button onClick={() => setDay({ [field]: day[field] + 1 })}>+</button>
@@ -444,7 +478,9 @@ export default function App() {
             <button className={adhkarKind === 'sabah' ? 'active' : ''} onClick={() => setAdhkarKind('sabah')}>{tr('sabah')}</button>
             <button className={adhkarKind === 'masa' ? 'active' : ''} onClick={() => setAdhkarKind('masa')}>{tr('masa')}</button>
           </div>
+          <SearchBox value={adhkarQuery} onChange={setAdhkarQuery} placeholder={tr('search')} />
           {adhkarList.map((a, i) => {
+            if (!matches(adhkarQuery, textOf(a), a.meaningEn ?? '')) return null;
             const target = numOf(a.count ?? a.repeat, 1); const cur = adhkarCounts[i] ?? 0;
             return (
               <article key={i} className="card dhikr">
@@ -452,9 +488,9 @@ export default function App() {
                 {lang !== 'ar' && a.meaningEn && <p lang="en" dir="ltr">{a.meaningEn}</p>}
                 {lang !== 'ar' && a.translitEn && <p className="source" lang="en" dir="ltr">{a.translitEn}</p>}
                 {a.virtue && <p className="source">{a.virtue}</p>}
-                {a.source && <p className="source">{a.source}</p>}
+                {a.source && <p className="source">{cleanSource(a.source)}</p>}
                 <button className="counter" disabled={cur >= target} onClick={() => bumpAdhkar(i, target)}>
-                  {cur >= target ? tr('completed') : `${fmtNum(lang, cur)} / ${fmtNum(lang, target)}`}
+                  {cur >= target ? tr('completed') : <span dir="ltr">{fmtNum(lang, cur)} / {fmtNum(lang, target)}</span>}
                 </button>
               </article>
             );
@@ -462,8 +498,15 @@ export default function App() {
         </section>)}
         {tab === 'hisn' && (hisnChapter === null ? (<section>
           <SearchBox value={hisnQuery} onChange={setHisnQuery} placeholder={tr('search')} />
-          {HISN_CHAPTERS.map((c, i) => matches(hisnQuery, c.title) && (
-            <button key={i} className="listitem" onClick={() => setHisnChapter(i)}>{fmtNum(lang, c.id ?? i + 1)}. {lang === 'en' && c.titleEn ? c.titleEn : c.title}</button>
+          <button className={hisnFavsOnly ? 'primary' : 'back'} aria-pressed={hisnFavsOnly} onClick={() => setHisnFavsOnly(!hisnFavsOnly)}>★ {tr('favorites')}</button>
+          {HISN_CHAPTERS.map((c, i) => matches(hisnQuery, c.title, c.titleEn ?? '') && (!hisnFavsOnly || (store.hisnFavs ?? []).includes(i)) && (
+            <div key={i} className="row hisnrow">
+              <button className="listitem grow" onClick={() => setHisnChapter(i)}>{fmtNum(lang, c.id ?? i + 1)}. {lang === 'en' && c.titleEn ? c.titleEn : c.title}</button>
+              <button className="favbtn" aria-label={tr('favorites')} aria-pressed={(store.hisnFavs ?? []).includes(i)}
+                onClick={() => setStore((s) => ({ ...s, hisnFavs: (s.hisnFavs ?? []).includes(i) ? s.hisnFavs.filter((x) => x !== i) : [...(s.hisnFavs ?? []), i] }))}>
+                {(store.hisnFavs ?? []).includes(i) ? '★' : '☆'}
+              </button>
+            </div>
           ))}
         </section>) : (<section>
           <button className="back" onClick={() => setHisnChapter(null)}>← {tr('back')}</button>
@@ -475,9 +518,9 @@ export default function App() {
                 <p className="arabic" lang="ar">{textOf(a)}</p>
                 {lang !== 'ar' && a.meaningEn && <p lang="en" dir="ltr">{a.meaningEn}</p>}
                 {lang !== 'ar' && a.translitEn && <p className="source" lang="en" dir="ltr">{a.translitEn}</p>}
-                {a.source && <p className="source">{a.source}</p>}
+                {a.source && <p className="source">{cleanSource(a.source)}</p>}
                 <button className="counter" disabled={cur >= target} onClick={() => setStore((s) => ({ ...s, hisnCounts: { ...s.hisnCounts, [key]: cur + 1 } }))}>
-                  {cur >= target ? tr('completed') : `${fmtNum(lang, cur)} / ${fmtNum(lang, target)}`}
+                  {cur >= target ? tr('completed') : <span dir="ltr">{fmtNum(lang, cur)} / {fmtNum(lang, target)}</span>}
                 </button>
               </article>
             );
@@ -498,6 +541,7 @@ export default function App() {
           </div>
           {quranState === 'loading' && <p>{tr('loading')}</p>}
           {quranState === 'error' && <p className="notice">{tr('error')}</p>}
+          {searched && verseResults.length === 0 && <p className="notice">{tr('noResults')}</p>}
           {verseResults.map((r, i) => (
             <button key={i} className="listitem" onClick={() => openSurah(r.surah, r.ayah)}>{r.surahName} · {tr('verse')} {fmtNum(lang, r.ayah)} — {r.text}</button>
           ))}
@@ -519,11 +563,11 @@ export default function App() {
           <audio ref={audioRef} controls preload="none" onEnded={() => setAudioSurah((s) => Math.min(114, s + 1))} />
           <div className="card">
             <h3>{tr('bahtimi')}</h3>
-            <p>{pick(BAHTIMI, ['note'], '')}</p>
+            <p lang="ar" dir="rtl">{pick(BAHTIMI, ['note'], '')}</p>
             {asArray(BAHTIMI.links).map((l, i) => <p key={i}><a href={l.url} target="_blank" rel="noreferrer">{l.title}</a></p>)}
           </div>
           {surah === null ? SURAHS.map((s) => (
-            <button key={s.n} className="listitem" onClick={() => openSurah(s.n)}>{fmtNum(lang, s.n)}. {s.name} {s.englishName} · {fmtNum(lang, s.ayahs)} {tr('ayahs')}</button>
+            <button key={s.n} className="listitem" onClick={() => openSurah(s.n)}>{fmtNum(lang, s.n)}. {s.name} {s.englishName} · {fmtNum(lang, s.ayahs)} {ayahWord(lang, Number(s.ayahs), tr('ayahs'))}</button>
           )) : (<>
             <button className="back" onClick={() => setSurah(null)}>← {tr('surahs')}</button>
             <h3>{SURAHS[surah - 1]?.name}</h3>
@@ -531,7 +575,7 @@ export default function App() {
               <article key={a.n} className="card ayah" id={`ayah-${a.n}`}>
                 <p className="arabic" lang="ar">{a.text} <span className="ayahnum">﴿{a.n}﴾</span></p>
                 {a.translation && <p>{a.translation}</p>}
-                <button onClick={() => toggleBookmark({ surah, ayah: a.n })}>
+                <button aria-label={`${tr('bookmarks')} — ${tr('verse')} ${a.n}`} aria-pressed={store.bookmarks.some((x) => x.surah === surah && x.ayah === a.n)} onClick={() => toggleBookmark({ surah, ayah: a.n })}>
                   <Icon name="bookmark" size={16} /> {store.bookmarks.some((x) => x.surah === surah && x.ayah === a.n) ? '✓' : ''}
                 </button>
               </article>
@@ -541,23 +585,34 @@ export default function App() {
         {tab === 'tasbih' && (<section className="card center">
           <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
           <h2>{tr('tasbih')}</h2>
-          <select value={tasbih.idx} onChange={(e) => setStore((s) => ({ ...s, tasbih: { ...s.tasbih, idx: Number(e.target.value) } }))}>
+          <select aria-label={tr('tasbih')} value={tasbih.idx} onChange={(e) => setStore((s) => ({ ...s, tasbih: { ...s.tasbih, idx: Number(e.target.value) } }))}>
             {TASBIH_LIST.map((x, i) => <option key={i} value={i}>{textOf(x)}</option>)}
           </select>
           <button className="tasbihbtn" onClick={() => setStore((s) => ({ ...s, tasbih: { ...s.tasbih, counts: { ...s.tasbih.counts, [tasbihName]: tasbihCount + 1 }, total: s.tasbih.total + 1 } }))}>
-            {fmtNum(lang, tasbihCount)} / {fmtNum(lang, tasbihTarget)}
+            <span dir="ltr">{fmtNum(lang, tasbihCount)} / {fmtNum(lang, tasbihTarget)}</span>
           </button>
           <p>{tr('tapToCount')} · {tr('total')}: {fmtNum(lang, tasbih.total)}</p>
           <div className="row center">
             {[33, 99, 100].map((n) => <button key={n} className={tasbihTarget === n ? 'primary' : ''} onClick={() => setStore((s) => ({ ...s, tasbih: { ...s.tasbih, targets: { ...s.tasbih.targets, [tasbihName]: n } } }))}>{fmtNum(lang, n)}</button>)}
-            <button onClick={() => { if (confirm(tr('reset') + '?')) setStore((s) => ({ ...s, tasbih: { ...s.tasbih, counts: { ...s.tasbih.counts, [tasbihName]: 0 } } })); }}>{tr('reset')}</button>
+            <button onClick={() => setConfirmReset(true)}>{tr('reset')}</button>
           </div>
+          {confirmReset && (
+            <div className="row center" role="alertdialog" aria-label={tr('confirmReset')}>
+              <span>{tr('confirmReset')}</span>
+              <button className="primary" onClick={() => { setStore((s) => ({ ...s, tasbih: { ...s.tasbih, counts: { ...s.tasbih.counts, [tasbihName]: 0 } } })); setConfirmReset(false); }}>{tr('reset')}</button>
+              <button onClick={() => setConfirmReset(false)}>{tr('cancel')}</button>
+            </div>
+          )}
         </section>)}
         {tab === 'qibla' && (<section className="card center">
           <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
           <h2>{tr('qibla')}</h2>
-          <div className="compass" style={{ transform: `rotate(${qiblaDegrees(store.lat, store.lng)}deg)` }}>↑</div>
-          <p>{fmtNum(lang, Math.round(qiblaDegrees(store.lat, store.lng)))}° · {store.cityName}</p>
+          <div className="compassdial" role="img" aria-label={`${tr('qibla')} ${Math.round(qiblaDegrees(store.lat, store.lng))}°`}>
+            <span className="dir n">N</span><span className="dir e">E</span><span className="dir s">S</span><span className="dir w">W</span>
+            <div className="compass" style={{ transform: `rotate(${qiblaDegrees(store.lat, store.lng)}deg)` }}>↑</div>
+          </div>
+          <p><span dir="ltr">{fmtNum(lang, Math.round(qiblaDegrees(store.lat, store.lng)))}°</span> · {cityDisplay}</p>
+          <p className="notice">{tr('qiblaHint')}</p>
         </section>)}
         {tab === 'library' && (<section>
           <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
@@ -566,7 +621,7 @@ export default function App() {
             <div key={i} className="card">
               <h3>{pick(shelf, ['name', 'lang'], '')}</h3>
               {asArray(shelf.books).map((b, j) => <p key={j}><a href={b.url} target="_blank" rel="noreferrer">{pick(b, ['title', 'name'], '')}</a></p>)}
-              {shelf.url && <p><a href={shelf.url} target="_blank" rel="noreferrer">{tr('openExternal')}</a></p>}
+              {shelf.url && <p><a href={shelf.url} target="_blank" rel="noreferrer">{tr('libraryGateway')}</a></p>}
             </div>
           ))}
         </section>)}
@@ -577,10 +632,10 @@ export default function App() {
           {GREATS.map((g, i) => matches(greatsQuery, g.name, g.summary) && (
             <article key={i} id={`great-${i}`} className={openGreat === i ? 'card great open' : 'card great'}>
               <button className="personbtn" onClick={() => setOpenGreat(openGreat === i ? null : i)} aria-expanded={openGreat === i}>
-                <h3>{fmtNum(lang, g.rank ?? i + 1)}. {g.name}</h3>
+                <h3 lang="ar" dir="rtl">{fmtNum(lang, g.rank ?? i + 1)}. {g.name}</h3>
                 <span>{openGreat === i ? tr('hide') : tr('readMore')} {openGreat === i ? '▴' : '▾'}</span>
               </button>
-              {openGreat === i && <p className="summary">{g.summary}</p>}
+              {openGreat === i && <p className="summary" lang="ar" dir="rtl">{g.summary}</p>}
             </article>
           ))}
         </section>)}
@@ -588,17 +643,25 @@ export default function App() {
           <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
           <h2>{tr('settings')}</h2>
           <label className="row spread">{tr('city')}
-            <select value={store.cityName} onChange={(e) => { const c = CITIES.find((x) => x.name === e.target.value); if (c) setStore((s) => ({ ...s, cityName: c.name, lat: c.lat, lng: c.lng })); }}>
-              {CITIES.map((c) => <option key={c.name} value={c.name}>{c.name} — {c.country}</option>)}
+            <select value={store.cityName} onChange={(e) => chooseCity(e.target.value)} aria-label={tr('city')}>
+              {CITIES.map((c) => <option key={c.name} value={c.name}>{cityLabel(c, lang)} — {['ar', 'ur', 'fa'].includes(lang) || !c.countryEn ? c.country : c.countryEn}</option>)}
             </select>
           </label>
           <label className="row spread">{tr('method')}
             <select value={store.method} onChange={(e) => setStore((s) => ({ ...s, method: e.target.value }))}>
-              {METHODS.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+              {METHODS.map((m) => <option key={m.id} value={m.id}>{lang === 'ar' && m.nameAr ? m.nameAr : m.name}</option>)}
             </select>
           </label>
           <label className="row"><input type="checkbox" checked={store.adhan} onChange={(e) => setStore((s) => ({ ...s, adhan: e.target.checked }))} /> {tr('adhan')}</label>
-          <button onClick={() => navigator.geolocation?.getCurrentPosition((p) => setStore((s) => ({ ...s, lat: p.coords.latitude, lng: p.coords.longitude, cityName: tr('manualLocation') })))}>{tr('useMyLocation')}</button>
+          <button onClick={() => {
+            if (!navigator.geolocation) { setGpsError(tr('gpsError')); return; }
+            navigator.geolocation.getCurrentPosition(
+              (p) => { setGpsError(''); setStore((s) => ({ ...s, lat: p.coords.latitude, lng: p.coords.longitude, cityName: tr('manualLocation'), tz: Intl.DateTimeFormat().resolvedOptions().timeZone || s.tz })); },
+              () => setGpsError(tr('gpsError')),
+              { timeout: 10000 },
+            );
+          }}>{tr('useMyLocation')}</button>
+          {gpsError && <p className="notice" role="alert">{gpsError}</p>}
           <p className="notice">{tr('noDonations')}</p>
           {installPrompt
             ? <button className="primary" onClick={async () => { installPrompt.prompt(); await installPrompt.userChoice.catch(() => {}); setInstallPrompt(null); }}>{tr('installApp')}</button>
@@ -608,8 +671,8 @@ export default function App() {
       </main>
       <nav className="bottomnav">
         {nav.map(([id, label, icon]) => (
-          <button key={id} className={tab === id || (id === 'more' && moreItems.some(([m]) => m === tab)) ? 'active' : ''} onClick={() => setTab(id)}>
-            <Icon name={icon} /><span>{tr(label)}</span>
+          <button key={id} aria-label={tr(label)} className={tab === id || (id === 'more' && moreItems.some(([m]) => m === tab)) ? 'active' : ''} onClick={() => setTab(id)}>
+            <Icon name={icon} /><span className="navlabel">{tr(label)}</span>
           </button>
         ))}
       </nav>

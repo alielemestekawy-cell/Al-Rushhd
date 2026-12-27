@@ -52,6 +52,7 @@ export const STRINGS = {
     mercyTitle: "ونترحّم على جميع المسلمين والمؤمنين",
     mercyText: "اللهم اغفر للمسلمين والمسلمات والمؤمنين والمؤمنات، الأحياء منهم والأموات. اللهم ارحم من لم يكن لديهم من يتصدّق عنهم أو يدعو لهم، واجعل لهم من رحمتك نصيبًا، واغفر لهم وارفع درجاتهم، واجعل هذا العمل صدقةً جاريةً لهم جميعًا.",
     readMore: "اقرأ الملخص", hide: "إخفاء", installApp: "تثبيت التطبيق على الشاشة الرئيسية", installHint: "من قائمة المتصفح اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».", aboutPrivacy: "عن الرشد والخصوصية",
+    changeCity: 'تغيير المدينة', quickAccess: 'وصول سريع', favorites: 'المفضلة', confirmReset: 'تصفير العدّاد؟', cancel: 'إلغاء', qiblaHint: 'وجّه أعلى هاتفك نحو الشمال، ثم اتبع السهم الذهبي نحو القبلة.', libraryGateway: 'بوابة المكتبة بهذه اللغة (IslamHouse)', gpsError: 'تعذّر الحصول على موقعك. اختر مدينتك يدويًا من القائمة.',
   },
   en: {
     appName: 'Al-Rushd', navHome: 'Home', navWird: 'My Wird', navAdhkar: 'Adhkar', navHisn: 'Hisn al-Muslim', navMore: 'More',
@@ -76,6 +77,7 @@ export const STRINGS = {
     mercyTitle: "And we pray for mercy for all Muslims and believers",
     mercyText: "O Allah, forgive the Muslim men and women and the believing men and women, the living among them and the dead. O Allah, have mercy on those who had no one to give charity for them or pray for them, grant them a share of Your mercy, forgive them, raise their ranks, and make this work a continuing charity for them all.",
     readMore: "Read the summary", hide: "Hide", installApp: "Install the app on your home screen", installHint: "From your browser menu, choose “Install app” or “Add to Home Screen”.", aboutPrivacy: "About Al-Rushd & Privacy",
+    changeCity: 'Change city', quickAccess: 'Quick access', favorites: 'Favorites', confirmReset: 'Reset the counter?', cancel: 'Cancel', qiblaHint: 'Point the top of your phone north, then follow the gold arrow toward the qibla.', libraryGateway: 'Library gateway in this language (IslamHouse)', gpsError: 'Could not get your location. Please choose your city manually from the list.',
   },
   ur: {
     appName: 'الرشد', navHome: 'ہوم', navWird: 'میرا ورد', navAdhkar: 'اذکار', navHisn: 'حصن المسلم', navMore: 'مزید',
@@ -100,6 +102,7 @@ export const STRINGS = {
     mercyTitle: "اور ہم تمام مسلمانوں اور مومنوں کے لیے رحمت کی دعا کرتے ہیں",
     mercyText: "اے اللہ، مسلمان مردوں اور عورتوں اور مومن مردوں اور عورتوں کو بخش دے، زندہ ہوں یا مرحوم۔ اے اللہ، ان پر رحم فرما جن کے لیے صدقہ دینے یا دعا کرنے والا کوئی نہ تھا، انہیں اپنی رحمت میں حصہ عطا فرما، انہیں بخش دے، ان کے درجات بلند فرما، اور اس عمل کو ان سب کے لیے صدقہ جاریہ بنا۔",
     readMore: "خلاصہ پڑھیں", hide: "چھپائیں", installApp: "ایپ کو ہوم اسکرین پر انسٹال کریں", installHint: "براؤزر کے مینو سے «ایپ انسٹال کریں» یا «ہوم اسکرین میں شامل کریں» منتخب کریں۔", aboutPrivacy: "الرشد اور رازداری کے بارے میں",
+    changeCity: 'شہر تبدیل کریں', quickAccess: 'فوری رسائی', favorites: 'پسندیدہ', confirmReset: 'کاؤنٹر دوبارہ شروع کریں؟', cancel: 'منسوخ', qiblaHint: 'فون کا اوپری حصہ شمال کی طرف رکھیں، پھر سنہری تیر کی سمت قبلہ کی طرف بڑھیں۔', libraryGateway: 'اس زبان میں کتب خانے کا دروازہ (IslamHouse)', gpsError: 'آپ کا مقام حاصل نہ ہو سکا۔ براہ کرم فہرست سے اپنا شہر دستی طور پر منتخب کریں۔',
   },
   bn: {
     appName: 'আর-রুশদ', navHome: 'হোম', navWird: 'আমার ওয়ার্দ', navAdhkar: 'আযকার', navHisn: 'হিসনুল মুসলিম', navMore: 'আরও',
