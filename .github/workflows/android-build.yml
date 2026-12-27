@@ -1,0 +1,218 @@
+# Al-Rushd (الرشد) — Android AAB build
+#
+# Builds a release Android App Bundle (.aab) with Capacitor + Gradle.
+# Signing keys are NEVER stored in this repository. They are read from
+# GitHub Actions secrets when present:
+#   KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD
+# If those secrets are absent, the workflow still builds, but the AAB is
+# UNSIGNED (not publishable to Google Play) and a clear warning is printed.
+# See ANDROID-BUILD.md for the full guide (in Arabic).
+
+name: Android build (AAB)
+
+"on":
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-aab:
+    name: Build release AAB
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies (npm ci)
+        run: npm ci
+
+      - name: Build web app (npm run build)
+        run: npm run build
+
+      # The android/ project is generated, not committed (see .gitignore),
+      # so create it when missing, then always sync the fresh web build.
+      - name: Add Android platform if missing and sync Capacitor
+        run: |
+          if [ ! -d android ]; then
+            echo "android/ not found — generating it with: npx cap add android"
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      # Point Gradle at the runner's Android SDK if Capacitor did not
+      # already write local.properties.
+      - name: Ensure Android SDK location
+        run: |
+          if [ ! -f android/local.properties ] && [ -n "${ANDROID_HOME:-}" ]; then
+            echo "sdk.dir=${ANDROID_HOME}" > android/local.properties
+          fi
+          cat android/local.properties || true
+
+      # versionCode must increase for every Google Play upload. The
+      # generated android/ project always starts at 1, so derive it from
+      # the workflow run number and take versionName from package.json.
+      - name: Set Android version from package.json and run number
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+        run: |
+          VERSION_NAME="$(node -p "require('./package.json').version")"
+          export VERSION_NAME
+          echo "versionCode=${VERSION_CODE} versionName=${VERSION_NAME}"
+          python3 - <<'PY'
+          import os, re, sys
+
+          path = "android/app/build.gradle"
+          with open(path, encoding="utf-8") as f:
+              gradle = f.read()
+
+          gradle, n_code = re.subn(
+              r"versionCode\s+\d+",
+              "versionCode " + os.environ["VERSION_CODE"],
+              gradle,
+              count=1,
+          )
+          gradle, n_name = re.subn(
+              r'versionName\s+"[^"]*"',
+              'versionName "' + os.environ["VERSION_NAME"] + '"',
+              gradle,
+              count=1,
+          )
+          if n_code != 1 or n_name != 1:
+              sys.exit("Could not patch versionCode/versionName in " + path)
+
+          with open(path, "w", encoding="utf-8") as f:
+              f.write(gradle)
+          print("Patched version in " + path)
+          PY
+
+      # Signing: secrets only, nothing secret is written into the repo.
+      # The keystore is decoded into the runner temp folder (outside the
+      # checkout) and passwords reach Gradle through environment variables.
+      - name: Configure release signing (or warn if secrets are missing)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          present=0
+          for value in "$KEYSTORE_BASE64" "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD"; do
+            if [ -n "$value" ]; then present=$((present + 1)); fi
+          done
+
+          if [ "$present" -eq 0 ]; then
+            echo "::warning title=Unsigned AAB::No signing secrets found (KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD). Building an UNSIGNED AAB — it cannot be published to Google Play. See ANDROID-BUILD.md."
+            echo "BUILD_SIGNING=unsigned" >> "$GITHUB_ENV"
+            {
+              echo "## ⚠️ Unsigned AAB"
+              echo "No signing secrets were found, so this AAB is **unsigned** and cannot be published to Google Play."
+              echo "Add the four signing secrets described in \`ANDROID-BUILD.md\`, then run this workflow again."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          if [ "$present" -ne 4 ]; then
+            echo "::error title=Incomplete signing secrets::Only ${present} of 4 signing secrets are set. Set all of KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS and KEY_PASSWORD, or none of them. See ANDROID-BUILD.md."
+            exit 1
+          fi
+
+          KEYSTORE_PATH="${RUNNER_TEMP}/al-rushd-release.keystore"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          chmod 600 "$KEYSTORE_PATH"
+          echo "KEYSTORE_PATH=${KEYSTORE_PATH}" >> "$GITHUB_ENV"
+          echo "BUILD_SIGNING=signed" >> "$GITHUB_ENV"
+          echo "Signing secrets found — the release AAB will be signed."
+
+          python3 - <<'PY'
+          import re, sys
+
+          path = "android/app/build.gradle"
+          with open(path, encoding="utf-8") as f:
+              gradle = f.read()
+
+          if "alRushdReleaseSigning" in gradle:
+              print("Signing config already present, skipping patch.")
+              sys.exit(0)
+
+          # 1) Use the release signing config inside buildTypes.release.
+          gradle, n_use = re.subn(
+              r"(buildTypes\s*\{\s*release\s*\{)",
+              r"\1\n            signingConfig signingConfigs.release",
+              gradle,
+              count=1,
+          )
+          # 2) Declare the signing config, reading everything from env vars.
+          signing_block = (
+              "    // alRushdReleaseSigning — injected by CI, values come from\n"
+              "    // GitHub Actions secrets via environment variables.\n"
+              "    signingConfigs {\n"
+              "        release {\n"
+              '            storeFile file(System.getenv("KEYSTORE_PATH"))\n'
+              '            storePassword System.getenv("KEYSTORE_PASSWORD")\n'
+              '            keyAlias System.getenv("KEY_ALIAS")\n'
+              '            keyPassword System.getenv("KEY_PASSWORD")\n'
+              "        }\n"
+              "    }\n"
+          )
+          gradle, n_block = re.subn(
+              r"(?m)^(\s*)buildTypes\s*\{",
+              signing_block + r"\1buildTypes {",
+              gradle,
+              count=1,
+          )
+          if n_use != 1 or n_block != 1:
+              sys.exit(
+                  "Could not patch signing config into " + path
+                  + " — refusing to continue so a signed build is never "
+                  "silently replaced by an unsigned one."
+              )
+
+          with open(path, "w", encoding="utf-8") as f:
+              f.write(gradle)
+          print("Patched signing config into " + path)
+          PY
+
+          {
+            echo "## 🔐 Signed AAB"
+            echo "Signing secrets were found; this AAB is signed with the release key."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Build release AAB (Gradle bundleRelease)
+        working-directory: android
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: ./gradlew bundleRelease --no-daemon
+
+      - name: Show built AAB
+        run: find android/app/build/outputs/bundle -name '*.aab' -exec ls -lh {} \;
+
+      - name: Upload AAB artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: al-rushd-${{ env.BUILD_SIGNING }}-aab
+          path: android/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+          retention-days: 30
