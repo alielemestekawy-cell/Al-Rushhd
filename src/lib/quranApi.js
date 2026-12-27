@@ -11,7 +11,7 @@ async function getJson(url) {
   cache.set(url, j);
   return j;
 }
-const SURAH_STORE = 'al-rushd-surahs-v1';
+const SURAH_STORE = 'al-rushd-surahs-v2'; // v2: ayahs carry page/juz for the Mushaf reader
 function readSurahCache() { try { return JSON.parse(localStorage.getItem(SURAH_STORE)) ?? {}; } catch { return {}; } }
 export async function fetchSurah(number, lang) {
   const key = `${number}:${lang}`;
@@ -21,7 +21,7 @@ export async function fetchSurah(number, lang) {
   const editions = ed ? `quran-uthmani,${ed}` : 'quran-uthmani';
   const j = await getJson(`https://api.alquran.cloud/v1/surah/${number}/editions/${editions}`);
   const [ar, tr] = j.data;
-  const ayahs = ar.ayahs.map((a, i) => ({ n: a.numberInSurah, text: a.text, translation: tr?.ayahs?.[i]?.text ?? '' }));
+  const ayahs = ar.ayahs.map((a, i) => ({ n: a.numberInSurah, text: a.text, page: a.page ?? null, juz: a.juz ?? null, translation: tr?.ayahs?.[i]?.text ?? '' }));
   try {
     stored[key] = ayahs;
     const keys = Object.keys(stored);

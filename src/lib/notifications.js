@@ -102,7 +102,7 @@ export function atTime(base, hhmm, dayOffset = 0) {
  * Pure function (all inputs injected) so it is easy to verify.
  * events: [{ key, at: epochMs, title, body, url }]
  */
-export function buildEvents({ settings, days = 7, now = new Date(), prayerDays = [], labels }) {
+export function buildEvents({ settings, days = 7, now = new Date(), prayerDays = [], labels, todos = [] }) {
   const s = { ...DEFAULT_NOTIFICATIONS, ...(settings ?? {}) };
   const events = [];
   const push = (key, at, title, body) => {
@@ -147,6 +147,18 @@ export function buildEvents({ settings, days = 7, now = new Date(), prayerDays =
         (r.repeat === 'weekly' && when.getDay() === Number(r.weekday)) ||
         (r.repeat === 'once' && r.date === dk);
       if (due) push(`custom-${r.id}-${dk}`, when, labels.customTitle, r.text.trim());
+    }
+  }
+  // To-do tasks: one local reminder at the due date+time for every
+  // unfinished task that opted in (same honest web limits as above).
+  const horizon = now.getTime() + days * 86400000;
+  for (const task of todos ?? []) {
+    if (!task?.remind || task.done || !task.text?.trim() || !task.date) continue;
+    const when = atTime(new Date(`${task.date}T00:00:00`), task.time || '09:00', 0);
+    if (when.getTime() <= horizon) {
+      push(`todo-${task.id}-${task.date}-${task.time || '09:00'}`, when,
+        labels.todoTitle ?? labels.customTitle,
+        labels.todoBody ? labels.todoBody(task.text.trim()) : task.text.trim());
     }
   }
   return events.sort((a, b) => a.at - b.at).slice(0, 250);
