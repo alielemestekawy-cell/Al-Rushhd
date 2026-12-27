@@ -2,12 +2,24 @@
    Islamic geometric pattern is drawn with layered CSS gradients only
    (no external assets, no tracking). Dark theme is the identity in
    both system modes, as in Ali's original. */
+/* Self-hosted Qur'an font (SIL OFL 1.1; licence in public/fonts/).
+   Device fonts may lack Uthmani marks such as U+06DF/U+06ED/U+06E6,
+   which rendered as empty boxes in the mushaf. Amiri Quran covers the
+   full visible codepoint set of the quran-uthmani edition. */
+@font-face{
+  font-family:'Amiri Quran';
+  src:url('/fonts/AmiriQuran-Regular.woff2') format('woff2');
+  font-style:normal;
+  font-weight:400;
+  font-display:swap;
+}
 :root{
   --bg:#081426;--bg2:#0b1d33;--card:#10243e;--card2:#132c4a;
   --ink:#f4ecd8;--muted:#b9c4d6;--accent:#147a54;--accent-ink:#06281c;
   --gold:#d9b45b;--gold-bright:#ecca7a;--gold-ink:#2a1f05;
   --line:rgba(217,180,91,.38);--line-soft:rgba(217,180,91,.18);
   --serif:'Amiri','Noto Naskh Arabic','Traditional Arabic','Geeza Pro',serif;
+  --quran:'Amiri Quran','Scheherazade New','Amiri','Noto Naskh Arabic','Traditional Arabic',serif;
 }
 *{box-sizing:border-box}
 html{color-scheme:dark}
@@ -218,7 +230,8 @@ input[type=time],input[type=date],input[type=text]{
 
 /* Mushaf reader, to-do list, free location (2026-12-27) */
 .quickaccess{grid-template-columns:repeat(2,1fr)}
-.mushaf{font-family:var(--serif);line-height:2.3;text-align:justify}
+.mushaf{font-family:var(--quran);line-height:2.3;text-align:justify}
+.mushaf .ayahnum{font-family:var(--quran)}
 .mushaf-ayah{cursor:pointer;border-radius:8px;padding:2px 1px}
 .mushaf-ayah:hover{background:rgba(217,180,91,.12)}
 .mushaf-ayah.current{background:rgba(217,180,91,.2);outline:1px solid var(--line-soft)}
@@ -239,3 +252,5 @@ input[type=time],input[type=date],input[type=text]{
 .syncbar{flex-wrap:wrap;align-items:center}
 .syncbar select{min-height:44px}
 .syncbar button{min-height:44px}
+.mushafnav{justify-content:space-between;align-items:center;margin:10px 0}
+.mushafnav span{font-weight:700;color:var(--gold)}
