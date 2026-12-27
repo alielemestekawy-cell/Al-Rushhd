@@ -1,4 +1,4 @@
-# الرشد | Ar-Rushd
+# رشد | Rushd
 
 ﴿وَهَيِّئْ لَنَا مِنْ أَمْرِنَا رَشَدًا﴾ — سورة الكهف، الآية 10
 
@@ -105,7 +105,7 @@ npx cap sync
 
 ---
 
-# Ar-Rushd | الرشد (English)
+# Rushd | رشد (English)
 
 ﴿وَهَيِّئْ لَنَا مِنْ أَمْرِنَا رَشَدًا﴾ — "and prepare for us from our affair right guidance" (Qur'an 18:10)
 

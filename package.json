@@ -1,7 +1,7 @@
 {
   "name": "al-rushd",
   "version": "1.0.0",
-  "description": "Al-Rushd (الرشد) — a free, open-source Islamic companion: prayer times, adhkar, Hisn al-Muslim, Qur'an, tasbih and qibla. No ads, no donations, no accounts, no tracking; all data stays on your device.",
+  "description": "Rushd (رشد) — a free, open-source Islamic companion: prayer times, adhkar, Hisn al-Muslim, Qur'an, tasbih and qibla. No ads, no donations, no accounts, no tracking; all data stays on your device.",
   "type": "module",
   "license": "MIT",
   "scripts": {

@@ -1,4 +1,4 @@
-# نشر «الرشد» | Deploying Al-Rushd
+# نشر «رشد» | Deploying Rushd
 
 ## Cloudflare Pages (مجاني)
 1. ارفع هذا المشروع إلى مستودع GitHub `alielemestekawy-cell/Al-Rushhd` على فرع مراجعة أولًا، وراجع الفرق قبل الدمج في `main`.

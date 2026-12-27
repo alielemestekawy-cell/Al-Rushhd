@@ -1,8 +1,8 @@
-# المساهمة في «الرشد» | Contributing to Ar-Rushd
+# المساهمة في «رشد» | Contributing to Rushd
 
-شكرًا لاهتمامك بالمساهمة في «الرشد». هذا التطبيق صدقة جارية، والمحتوى الديني فيه أمانة، لذلك قواعد المساهمة صارمة في النصوص والترجمات.
+شكرًا لاهتمامك بالمساهمة في «رشد». هذا التطبيق صدقة جارية، والمحتوى الديني فيه أمانة، لذلك قواعد المساهمة صارمة في النصوص والترجمات.
 
-Thank you for your interest in contributing to Ar-Rushd. This app is an ongoing charity (sadaqah jariyah), and its religious content is a trust, so the rules for texts and translations are strict.
+Thank you for your interest in contributing to Rushd. This app is an ongoing charity (sadaqah jariyah), and its religious content is a trust, so the rules for texts and translations are strict.
 
 ## طريقة العمل | Workflow
 
