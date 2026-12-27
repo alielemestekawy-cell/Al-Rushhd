@@ -1217,6 +1217,7 @@ export default function App() {
         {tab === 'greats' && (<section>
           <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
           <h2>{tr('greats')}</h2>
+          <p className="notice">{tr('greatsSourceNote')}</p>
           <SearchBox value={greatsQuery} onChange={setGreatsQuery} placeholder={tr('search')} />
           {GREATS.map((g, i) => matches(greatsQuery, g.name, g.summary) && (
             <article key={i} id={`great-${i}`} className={openGreat === i ? 'card great open' : 'card great'}>
