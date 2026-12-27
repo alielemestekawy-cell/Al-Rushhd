@@ -215,6 +215,7 @@ const ICONS = {
   reset: 'M4 10a8 8 0 1 1-1 6M3 4v6h6',
   pin: 'M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11zM12 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
   bell: 'M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15zM10 21a2 2 0 0 0 4 0',
+  heartHand: 'M12 8.2c-.9-1.7-3-2.4-4.6-1.5C5.7 7.6 5.2 9.8 6.3 11.6c1 1.7 3.2 3.2 5.7 4.7 2.5-1.5 4.7-3 5.7-4.7 1.1-1.8.6-4-1.1-4.9-1.6-.9-3.7-.2-4.6 1.5zM3.5 17.5c2.8 2 5.6 3 8.5 3s5.7-1 8.5-3',
 };
 function Icon({ name, size = 22 }) {
   return (
@@ -290,7 +291,7 @@ export default function App() {
     document.documentElement.dir = dirOf(lang);
     document.title = `${tr('appName')} | Al-Rushd`;
   }, [lang]);
-  useEffect(() => { const id = setInterval(() => setNow(new Date()), 30000); return () => clearInterval(id); }, []);
+  useEffect(() => { const id = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(id); }, []);
   useEffect(() => {
     const onPrompt = (e) => { e.preventDefault(); setInstallPrompt(e); };
     window.addEventListener('beforeinstallprompt', onPrompt);
@@ -320,7 +321,10 @@ export default function App() {
   const setDay = (patch) => setStore((s) => ({ ...s, wird: { ...s.wird, [todayKey()]: { ...(s.wird[todayKey()] ?? emptyWirdDay()), ...patch } } }));
   const wisdom = WISDOM.length ? WISDOM[(dayOfYear() * 24 + now.getHours()) % WISDOM.length] : null;
   const person = GREATS.length ? GREATS[dayOfYear() % GREATS.length] : null;
-  const remain = next.at ? Math.max(0, Math.floor((next.at - now) / 60000)) : 0;
+  const remainSec = next.at ? Math.max(0, Math.floor((next.at - now) / 1000)) : 0;
+  const countdown = [Math.floor(remainSec / 3600), Math.floor((remainSec % 3600) / 60), remainSec % 60]
+    .map((n) => String(n).padStart(2, '0')).join(' : ');
+  const methodName = METHODS.find((m) => m.id === store.method)?.name ?? '';
 
   async function openSurah(n, ayah = 1) {
     setSurah(n); setQuranState('loading'); setAyahs([]);
@@ -362,13 +366,14 @@ export default function App() {
   return (
     <div className="app">
       <header className="topbar">
-        <div>
-          <h1>{tr('appName')}</h1>
-          <p className="motto">﴿وَهَيِّئْ لَنَا مِنْ أَمْرِنَا رَشَدًا﴾</p>
+        <div className="langrow">
+          <button className="langbtn" onClick={() => setLangOpen(!langOpen)} aria-label={tr('language')} aria-expanded={langOpen}>
+            <Icon name="globe" size={18} /> {LANGUAGES.find((l) => l.code === lang)?.native}
+          </button>
         </div>
-        <button className="langbtn" onClick={() => setLangOpen(!langOpen)} aria-label={tr('language')}>
-          <Icon name="globe" size={18} /> {LANGUAGES.find((l) => l.code === lang)?.native}
-        </button>
+        <h1>{tr('appName')}</h1>
+        <p className="motto">﴿وَهَيِّئْ لَنَا مِنْ أَمْرِنَا رَشَدًا﴾</p>
+        <p className="tagline">{tr('tagline')}</p>
       </header>
       {langOpen && (
         <div className="langmenu" role="menu">
@@ -382,15 +387,21 @@ export default function App() {
       <main>
         {tab === 'home' && (<>
           <section className="card hero">
+            <div className="ded-icon" aria-hidden="true"><Icon name="heartHand" size={42} /></div>
             <p className="dedication">{tr('dedication')}</p>
             <div className="ornament" aria-hidden="true">❦</div>
             <h3 className="mercy-title">{tr('mercyTitle')}</h3>
             <p className="dedication">{tr('mercyText')}</p>
-            <p className="hijri">{hijriDate(lang, now)} · {store.cityName}</p>
-            <h2>{tr('nextPrayer')}: {tr(next.key)} <span className="nowrap" dir="ltr">{fmtTime(lang, next.at)}</span></h2>
-            <p>{tr('remaining')}: {fmtNum(lang, Math.floor(remain / 60))}:{String(remain % 60).padStart(2, '0')}</p>
+          </section>
+          <section className="card prayer-card" aria-label={tr('prayerTimes')}>
+            <p className="hijri">{store.cityName} — {hijriDate(lang, now)}</p>
+            <p className="next-label">{tr('nextPrayer')}</p>
+            <h2 className="next-name">{tr(next.key)}</h2>
+            <p className="next-time nowrap" dir="ltr">{fmtTime(lang, next.at)}</p>
+            <p className="countdown" dir="ltr" aria-label={`${tr('remainingAdhan')} ${countdown}`}>{countdown}</p>
+            <p className="remaining-note">{tr('remainingAdhan')} — {store.method === 'Makkah' ? tr('ummAlQura') : methodName}</p>
             <div className="times">
-              {PRAYER_KEYS.map((k) => <div key={k} className={next.key === k ? 'time active' : 'time'}><span>{tr(k)}</span><strong className="nowrap">{fmtTime(lang, times[k])}</strong></div>)}
+              {FIVE_PRAYERS.map((k) => <div key={k} className={next.key === k ? 'time active' : 'time'} aria-current={next.key === k ? 'true' : undefined}><span>{tr(k)}</span><strong className="nowrap" dir="ltr">{fmtTime(lang, times[k])}</strong></div>)}
             </div>
           </section>
           {wisdom && <section className="card"><h2>{tr('lightOfHour')}</h2><p className="quote">{textOf(wisdom)}</p><p className="source">{pick(wisdom, ['author'], '')}{wisdom.source ? ` · ${wisdom.source}` : ''}</p></section>}

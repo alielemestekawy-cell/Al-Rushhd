@@ -32,6 +32,7 @@ export const STRINGS = {
   ar: {
     appName: 'الرشد', navHome: 'الرئيسية', navWird: 'وردي', navAdhkar: 'الأذكار', navHisn: 'حصن المسلم', navMore: 'المزيد',
     prayerTimes: 'مواقيت الصلاة', nextPrayer: 'الصلاة القادمة', remaining: 'المتبقّي',
+    tagline: "أذكار وحصن وسبحة وشعر — رفيقك في اليوم والليلة", remainingAdhan: "متبقٍّ على الأذان", ummAlQura: "بتوقيت أم القرى",
     fajr: 'الفجر', sunrise: 'الشروق', dhuhr: 'الظهر', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء',
     personOfDay: 'شخصية اليوم', lightOfHour: 'نور الساعة', wirdTitle: 'وردي اليومي وخطة الحفظ', prayers: 'الصلوات الخمس',
     sabah: 'أذكار الصباح', masa: 'أذكار المساء', readingGoal: 'هدف القراءة', hifzGoal: 'هدف الحفظ',
@@ -55,6 +56,7 @@ export const STRINGS = {
   en: {
     appName: 'Al-Rushd', navHome: 'Home', navWird: 'My Wird', navAdhkar: 'Adhkar', navHisn: 'Hisn al-Muslim', navMore: 'More',
     prayerTimes: 'Prayer Times', nextPrayer: 'Next Prayer', remaining: 'Remaining',
+    tagline: "Adhkar, Hisn, tasbih and poetry — your companion day and night", remainingAdhan: "Remaining until the adhan", ummAlQura: "Umm al-Qura time",
     fajr: 'Fajr', sunrise: 'Sunrise', dhuhr: 'Dhuhr', asr: 'Asr', maghrib: 'Maghrib', isha: 'Isha',
     personOfDay: 'Person of the Day', lightOfHour: 'Light of the Hour', wirdTitle: 'Daily Wird & Memorization Plan', prayers: 'The Five Prayers',
     sabah: 'Morning Adhkar', masa: 'Evening Adhkar', readingGoal: 'Reading Goal', hifzGoal: 'Memorization Goal',
@@ -78,6 +80,7 @@ export const STRINGS = {
   ur: {
     appName: 'الرشد', navHome: 'ہوم', navWird: 'میرا ورد', navAdhkar: 'اذکار', navHisn: 'حصن المسلم', navMore: 'مزید',
     prayerTimes: 'نماز کے اوقات', nextPrayer: 'اگلی نماز', remaining: 'باقی وقت',
+    tagline: "اذکار، حصن، تسبیح اور شاعری — دن رات کا ساتھی", remainingAdhan: "اذان میں باقی وقت", ummAlQura: "ام القریٰ وقت کے مطابق",
     fajr: 'فجر', sunrise: 'طلوع آفتاب', dhuhr: 'ظہر', asr: 'عصر', maghrib: 'مغرب', isha: 'عشاء',
     personOfDay: 'آج کی شخصیت', lightOfHour: 'اس گھڑی کا نور', wirdTitle: 'روزانہ ورد اور حفظ کا منصوبہ', prayers: 'پانچ نمازیں',
     sabah: 'صبح کے اذکار', masa: 'شام کے اذکار', readingGoal: 'تلاوت کا ہدف', hifzGoal: 'حفظ کا ہدف',
@@ -101,6 +104,7 @@ export const STRINGS = {
   bn: {
     appName: 'আর-রুশদ', navHome: 'হোম', navWird: 'আমার ওয়ার্দ', navAdhkar: 'আযকার', navHisn: 'হিসনুল মুসলিম', navMore: 'আরও',
     prayerTimes: 'নামাজের সময়', nextPrayer: 'পরবর্তী নামাজ', remaining: 'বাকি সময়',
+    tagline: "আযকার, হিসন, তাসবিহ ও কবিতা — দিন-রাতের সঙ্গী", remainingAdhan: "আযানের বাকি সময়", ummAlQura: "উম্মুল কুরা সময় অনুযায়ী",
     fajr: 'ফজর', sunrise: 'সূর্যোদয়', dhuhr: 'যোহর', asr: 'আসর', maghrib: 'মাগরিব', isha: 'এশা',
     personOfDay: 'আজকের ব্যক্তিত্ব', lightOfHour: 'এই মুহূর্তের নূর', wirdTitle: 'দৈনিক ওয়ার্দ ও হিফজ পরিকল্পনা', prayers: 'পাঁচ ওয়াক্ত নামাজ',
     sabah: 'সকালের আযকার', masa: 'সন্ধ্যার আযকার', readingGoal: 'পড়ার লক্ষ্য', hifzGoal: 'মুখস্থের লক্ষ্য',
@@ -124,6 +128,7 @@ export const STRINGS = {
   ml: {
     appName: 'അർ-റുഷ്ദ്', navHome: 'ഹോം', navWird: 'എന്റെ വിർദ്', navAdhkar: 'അദ്കാർ', navHisn: 'ഹിസ്നുൽ മുസ്‌ലിം', navMore: 'കൂടുതൽ',
     prayerTimes: 'നമസ്കാര സമയങ്ങൾ', nextPrayer: 'അടുത്ത നമസ്കാരം', remaining: 'ശേഷിക്കുന്ന സമയം',
+    tagline: "അദ്കാർ, ഹിസ്ന്, തസ്ബീഹ്, കവിത — പകലും രാവും കൂട്ട്", remainingAdhan: "ബാങ്കിന് ശേഷിക്കുന്ന സമയം", ummAlQura: "ഉമ്മുൽ ഖുറാ സമയം",
     fajr: 'ഫജ്ർ', sunrise: 'സൂര്യോദയം', dhuhr: 'ദുഹ്ർ', asr: 'അസർ', maghrib: 'മഗ്‌രിബ്', isha: 'ഇശാ',
     personOfDay: 'ഇന്നത്തെ വ്യക്തിത്വം', lightOfHour: 'ഈ മണിക്കൂറിലെ പ്രകാശം', wirdTitle: 'ദൈനംദിന വിർദും ഹിഫ്ള് പദ്ധതിയും', prayers: 'അഞ്ച് നമസ്കാരങ്ങൾ',
     sabah: 'പ്രഭാത അദ്കാർ', masa: 'സായാഹ്ന അദ്കാർ', readingGoal: 'വായനാ ലക്ഷ്യം', hifzGoal: 'ഹിഫ്ള് ലക്ഷ്യം',
@@ -147,6 +152,7 @@ export const STRINGS = {
   hi: {
     appName: 'अर-रुश्द', navHome: 'होम', navWird: 'मेरा विर्द', navAdhkar: 'अज़कार', navHisn: 'हिस्नुल मुस्लिम', navMore: 'और',
     prayerTimes: 'नमाज़ के समय', nextPrayer: 'अगली नमाज़', remaining: 'शेष समय',
+    tagline: "अज़कार, हिस्न, तस्बीह और शायरी — दिन-रात का साथी", remainingAdhan: "अज़ान में बाकी समय", ummAlQura: "उम्म अल-क़ुरा समय अनुसार",
     fajr: 'फ़ज्र', sunrise: 'सूर्योदय', dhuhr: 'ज़ुहर', asr: 'अस्र', maghrib: 'मग़रिब', isha: 'इशा',
     personOfDay: 'आज का व्यक्तित्व', lightOfHour: 'इस घड़ी का नूर', wirdTitle: 'दैनिक विर्द और हिफ़्ज़ योजना', prayers: 'पाँच नमाज़ें',
     sabah: 'सुबह के अज़कार', masa: 'शाम के अज़कार', readingGoal: 'पढ़ने का लक्ष्य', hifzGoal: 'हिफ़्ज़ का लक्ष्य',
@@ -170,6 +176,7 @@ export const STRINGS = {
   fil: {
     appName: 'Al-Rushd', navHome: 'Home', navWird: 'Aking Wird', navAdhkar: 'Adhkar', navHisn: 'Hisn al-Muslim', navMore: 'Higit pa',
     prayerTimes: 'Oras ng Salah', nextPrayer: 'Susunod na Salah', remaining: 'Natitirang Oras',
+    tagline: "Mga adhkar, Hisn, tasbih at tula — kasama mo araw at gabi", remainingAdhan: "Natitira bago ang adhan", ummAlQura: "Oras ng Umm al-Qura",
     fajr: 'Fajr', sunrise: 'Pagsikat ng Araw', dhuhr: 'Dhuhr', asr: 'Asr', maghrib: 'Maghrib', isha: 'Isha',
     personOfDay: 'Tao ng Araw', lightOfHour: 'Liwanag ng Oras', wirdTitle: 'Araw-araw na Wird at Plano ng Pagsasaulo', prayers: 'Ang Limang Salah',
     sabah: 'Adhkar sa Umaga', masa: 'Adhkar sa Gabi', readingGoal: 'Layunin sa Pagbasa', hifzGoal: 'Layunin sa Pagsasaulo',
@@ -193,6 +200,7 @@ export const STRINGS = {
   fr: {
     appName: 'Al-Rushd', navHome: 'Accueil', navWird: 'Mon Wird', navAdhkar: 'Adhkar', navHisn: 'Hisn al-Muslim', navMore: 'Plus',
     prayerTimes: 'Heures de prière', nextPrayer: 'Prochaine prière', remaining: 'Temps restant',
+    tagline: "Adhkar, Hisn, tasbih et poésie — votre compagnon jour et nuit", remainingAdhan: "Temps restant avant l'adhan", ummAlQura: "Heure d'Umm al-Qura",
     fajr: 'Fajr', sunrise: 'Lever du soleil', dhuhr: 'Dhuhr', asr: 'Asr', maghrib: 'Maghrib', isha: 'Isha',
     personOfDay: 'Personnalité du jour', lightOfHour: 'Lumière de l’heure', wirdTitle: 'Wird quotidien et plan de mémorisation', prayers: 'Les cinq prières',
     sabah: 'Adhkar du matin', masa: 'Adhkar du soir', readingGoal: 'Objectif de lecture', hifzGoal: 'Objectif de mémorisation',
@@ -216,6 +224,7 @@ export const STRINGS = {
   es: {
     appName: 'Al-Rushd', navHome: 'Inicio', navWird: 'Mi Wird', navAdhkar: 'Adhkar', navHisn: 'Hisn al-Muslim', navMore: 'Más',
     prayerTimes: 'Horarios de oración', nextPrayer: 'Próxima oración', remaining: 'Tiempo restante',
+    tagline: "Adhkar, Hisn, tasbih y poesía — tu compañero día y noche", remainingAdhan: "Tiempo restante para el adhan", ummAlQura: "Hora de Umm al-Qura",
     fajr: 'Fajr', sunrise: 'Amanecer', dhuhr: 'Dhuhr', asr: 'Asr', maghrib: 'Maghrib', isha: 'Isha',
     personOfDay: 'Personaje del día', lightOfHour: 'Luz de la hora', wirdTitle: 'Wird diario y plan de memorización', prayers: 'Las cinco oraciones',
     sabah: 'Adhkar de la mañana', masa: 'Adhkar de la tarde', readingGoal: 'Meta de lectura', hifzGoal: 'Meta de memorización',
@@ -239,6 +248,7 @@ export const STRINGS = {
   tr: {
     appName: 'Er-Rüşd', navHome: 'Ana Sayfa', navWird: 'Virdim', navAdhkar: 'Zikirler', navHisn: 'Hısnü’l-Müslim', navMore: 'Daha Fazla',
     prayerTimes: 'Namaz Vakitleri', nextPrayer: 'Sonraki Namaz', remaining: 'Kalan Süre',
+    tagline: "Zikir, Hısn, tesbih ve şiir — gece gündüz yoldaşınız", remainingAdhan: "Ezana kalan süre", ummAlQura: "Ümmü'l-Kurâ vaktine göre",
     fajr: 'İmsak / Sabah', sunrise: 'Güneş', dhuhr: 'Öğle', asr: 'İkindi', maghrib: 'Akşam', isha: 'Yatsı',
     personOfDay: 'Günün Şahsiyeti', lightOfHour: 'Saatin Nuru', wirdTitle: 'Günlük Vird ve Ezber Planı', prayers: 'Beş Vakit Namaz',
     sabah: 'Sabah Zikirleri', masa: 'Akşam Zikirleri', readingGoal: 'Okuma Hedefi', hifzGoal: 'Ezber Hedefi',
@@ -262,6 +272,7 @@ export const STRINGS = {
   fa: {
     appName: 'الرشد', navHome: 'خانه', navWird: 'ورد من', navAdhkar: 'اذکار', navHisn: 'حصن المسلم', navMore: 'بیشتر',
     prayerTimes: 'اوقات نماز', nextPrayer: 'نماز بعدی', remaining: 'زمان باقی‌مانده',
+    tagline: "اذکار، حصن، تسبیح و شعر — همراه روز و شب شما", remainingAdhan: "مانده تا اذان", ummAlQura: "به وقت ام\u200cالقری",
     fajr: 'فجر', sunrise: 'طلوع آفتاب', dhuhr: 'ظهر', asr: 'عصر', maghrib: 'مغرب', isha: 'عشاء',
     personOfDay: 'شخصیت امروز', lightOfHour: 'نور این ساعت', wirdTitle: 'ورد روزانه و برنامه حفظ', prayers: 'نمازهای پنج‌گانه',
     sabah: 'اذکار صبح', masa: 'اذکار شام', readingGoal: 'هدف خواندن', hifzGoal: 'هدف حفظ',
@@ -285,6 +296,7 @@ export const STRINGS = {
   id: {
     appName: 'Ar-Rushd', navHome: 'Beranda', navWird: 'Wird Saya', navAdhkar: 'Dzikir', navHisn: 'Hisnul Muslim', navMore: 'Lainnya',
     prayerTimes: 'Jadwal Shalat', nextPrayer: 'Shalat Berikutnya', remaining: 'Sisa Waktu',
+    tagline: "Dzikir, Hisnul Muslim, tasbih dan puisi — temanmu siang dan malam", remainingAdhan: "Sisa waktu menuju azan", ummAlQura: "Waktu Ummul Qura",
     fajr: 'Subuh', sunrise: 'Syuruq', dhuhr: 'Dzuhur', asr: 'Ashar', maghrib: 'Maghrib', isha: 'Isya',
     personOfDay: 'Tokoh Hari Ini', lightOfHour: 'Cahaya Jam Ini', wirdTitle: 'Wird Harian & Rencana Hafalan', prayers: 'Shalat Lima Waktu',
     sabah: 'Dzikir Pagi', masa: 'Dzikir Petang', readingGoal: 'Target Membaca', hifzGoal: 'Target Hafalan',
@@ -308,6 +320,7 @@ export const STRINGS = {
   ms: {
     appName: 'Ar-Rushd', navHome: 'Laman Utama', navWird: 'Wird Saya', navAdhkar: 'Zikir', navHisn: 'Hisnul Muslim', navMore: 'Lagi',
     prayerTimes: 'Waktu Solat', nextPrayer: 'Solat Seterusnya', remaining: 'Baki Masa',
+    tagline: "Zikir, Hisnul Muslim, tasbih dan puisi — teman siang dan malam", remainingAdhan: "Baki masa sebelum azan", ummAlQura: "Waktu Umm al-Qura",
     fajr: 'Subuh', sunrise: 'Syuruk', dhuhr: 'Zuhur', asr: 'Asar', maghrib: 'Maghrib', isha: 'Isyak',
     personOfDay: 'Tokoh Hari Ini', lightOfHour: 'Cahaya Jam Ini', wirdTitle: 'Wird Harian & Pelan Hafazan', prayers: 'Solat Lima Waktu',
     sabah: 'Zikir Pagi', masa: 'Zikir Petang', readingGoal: 'Sasaran Bacaan', hifzGoal: 'Sasaran Hafazan',
@@ -331,6 +344,7 @@ export const STRINGS = {
   sw: {
     appName: 'Ar-Rushd', navHome: 'Nyumbani', navWird: 'Wird Yangu', navAdhkar: 'Adhkar', navHisn: 'Hisnul Muslim', navMore: 'Zaidi',
     prayerTimes: 'Nyakati za Swala', nextPrayer: 'Swala Inayofuata', remaining: 'Muda Uliobaki',
+    tagline: "Adhkar, Hisnul Muslim, tasbih na mashairi — mwenzako mchana na usiku", remainingAdhan: "Muda uliobaki hadi adhana", ummAlQura: "Kwa wakati wa Umm al-Qura",
     fajr: 'Alfajiri', sunrise: 'Kuchomoza Jua', dhuhr: 'Adhuhuri', asr: 'Alasiri', maghrib: 'Magharibi', isha: 'Isha',
     personOfDay: 'Mtu wa Siku', lightOfHour: 'Nuru ya Saa Hii', wirdTitle: 'Wird ya Kila Siku na Mpango wa Kuhifadhi', prayers: 'Swala Tano',
     sabah: 'Adhkar za Asubuhi', masa: 'Adhkar za Jioni', readingGoal: 'Lengo la Kusoma', hifzGoal: 'Lengo la Kuhifadhi',
@@ -354,6 +368,7 @@ export const STRINGS = {
   ne: {
     appName: 'अर-रुश्द', navHome: 'गृह', navWird: 'मेरो विर्द', navAdhkar: 'अजकार', navHisn: 'हिस्नुल मुस्लिम', navMore: 'थप',
     prayerTimes: 'नमाजका समयहरू', nextPrayer: 'अर्को नमाज', remaining: 'बाँकी समय',
+    tagline: "अजकार, हिस्नुल मुस्लिम, तस्बीह र कविता — दिनरातको साथी", remainingAdhan: "अजानसम्म बाँकी समय", ummAlQura: "उम्म अल-कुरा समय अनुसार",
     fajr: 'फज्र', sunrise: 'सूर्योदय', dhuhr: 'जुहर', asr: 'अस्र', maghrib: 'मगरिब', isha: 'इशा',
     personOfDay: 'आजको व्यक्तित्व', lightOfHour: 'यस घडीको नूर', wirdTitle: 'दैनिक विर्द र हिफ्ज योजना', prayers: 'पाँच नमाजहरू',
     sabah: 'बिहानका अजकार', masa: 'साँझका अजकार', readingGoal: 'पढाइको लक्ष्य', hifzGoal: 'हिफ्जको लक्ष्य',
