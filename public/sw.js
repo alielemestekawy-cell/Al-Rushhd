@@ -20,7 +20,7 @@
  *   No tracking or analytics here: this file only caches app files on-device.
  */
 
-const VERSION = "ar-rushd-v4";
+const VERSION = "ar-rushd-v5";
 const STATIC_CACHE = `${VERSION}-static`;
 const RUNTIME_CACHE = `${VERSION}-runtime`;
 
@@ -30,6 +30,7 @@ const PRECACHE_URLS = [
   "/index.html",
   "/manifest.webmanifest",
   "/privacy/",
+  "/fonts/AmiriQuran-Regular.woff2",
   "/og-image.png",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
