@@ -260,7 +260,20 @@ input[type=time],input[type=date],input[type=text]{
    frame, surah banner with order/ayah medallions, ornamental ayah
    markers, and a page-turn animation between 15-ayah groups. The
    embedded Amiri Quran font, synced highlighting and 15 languages stay. */
-.mushaf-shell{perspective:1400px;margin:16px 0}
+.mushaf-shell{perspective:1400px;margin:16px 0;position:relative}
+/* Finger swipe page-turn (Ali's request, 2026-12-27): the page follows the
+   finger (inline transform), releasing past the threshold flips the group,
+   otherwise it settles back via this transition. pan-y keeps vertical
+   scrolling native; horizontal drags are handled in App.jsx. */
+.mushaf-page{touch-action:pan-y;cursor:grab;transition:transform .28s ease}
+.mushaf-page.dragging{animation:none;transition:none;cursor:grabbing;will-change:transform;user-select:none;-webkit-user-select:none}
+.mushaf-swipe-hint{
+  position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:3;pointer-events:none;
+  padding:7px 16px;border-radius:999px;font-size:15px;font-weight:700;white-space:nowrap;
+  color:#f3e5bd;background:rgba(20,16,8,.78);border:1px solid rgba(217,180,91,.55);opacity:.75;
+}
+.mushaf-swipe-hint.ready{opacity:1;color:#141008;background:var(--gold);border-color:var(--gold)}
+@media (prefers-reduced-motion:reduce){.mushaf-page{transition:none}}
 .mushaf-page{
   position:relative;color:#2b2114;border-radius:6px;
   padding:34px 30px 26px;

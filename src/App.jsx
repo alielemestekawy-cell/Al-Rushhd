@@ -326,6 +326,9 @@ export default function App() {
   const [targetAyah, setTargetAyah] = useState(1);
   const [mushafGroup, setMushafGroup] = useState(0); // 15-ayah group shown in the Mushaf (Ali's strip/pages request)
   const [pageTurn, setPageTurn] = useState('');
+  const [mushafDrag, setMushafDrag] = useState(null); // { x, ready, dir, can } while finger-dragging the page
+  const mushafDragRef = useRef(null);
+  const suppressAyahClickRef = useRef(0);
   const [mushafPanel, setMushafPanel] = useState('index'); // index|juz|pages|search|settings|null
   const [pageInput, setPageInput] = useState('');
   const [shareMsg, setShareMsg] = useState(''); // 'next' | 'prev' — Madinah-mushaf page-turn animation direction
@@ -524,14 +527,73 @@ export default function App() {
 
   const MUSHAF_GROUP_SIZE = 15;
   const groupOfAyah = (n) => Math.floor((Math.max(1, n) - 1) / MUSHAF_GROUP_SIZE);
-  const goToGroup = (g) => {
+  const goToGroup = (g, { scroll = true } = {}) => {
     const total = Math.max(1, Math.ceil(ayahs.length / MUSHAF_GROUP_SIZE));
     const next = Math.max(0, Math.min(total - 1, g));
     const first = next * MUSHAF_GROUP_SIZE + 1;
     setPageTurn(next > mushafGroup ? 'next' : next < mushafGroup ? 'prev' : '');
     setMushafGroup(next); setTargetAyah(first);
     setStore((st) => ({ ...st, lastRead: { surah, ayah: first } }));
-    setTimeout(() => document.getElementById('mushaf-article')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+    if (scroll) setTimeout(() => document.getElementById('mushaf-article')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+  };
+  // Finger swipe on the mushaf page (Ali's request): drag horizontally and
+  // the page follows the finger with a 3D turn; releasing past a clear
+  // threshold (or a quick flick) flips to the next/previous 15-ayah group,
+  // otherwise it settles back. RTL mushaf convention: swipe right = next
+  // group, swipe left = previous. Vertical movement is left to the browser
+  // (touch-action: pan-y) so page scrolling still works, a plain tap still
+  // selects an ayah (clicks after a real drag are suppressed), and the
+  // synced recitation/highlighting are untouched. Arrows stay as they are.
+  const mushafSwipe = {
+    onPointerDown: (e) => {
+      if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      if (mushafDragRef.current) { mushafDragRef.current = null; setMushafDrag(null); return; } // second finger: cancel
+      mushafDragRef.current = {
+        id: e.pointerId, startX: e.clientX, startY: e.clientY,
+        lastX: e.clientX, lastT: performance.now(), velocity: 0,
+        width: e.currentTarget.getBoundingClientRect().width || 320, locked: false,
+      };
+    },
+    onPointerMove: (e) => {
+      const d = mushafDragRef.current;
+      if (!d || e.pointerId !== d.id) return;
+      const dx = e.clientX - d.startX;
+      const dy = e.clientY - d.startY;
+      if (!d.locked) {
+        if (Math.hypot(dx, dy) < 10) return;
+        if (Math.abs(dy) >= Math.abs(dx)) { mushafDragRef.current = null; return; } // vertical: let it scroll
+        d.locked = true;
+        try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* capture is best-effort */ }
+      }
+      e.preventDefault();
+      const now = performance.now();
+      if (now > d.lastT) d.velocity = (e.clientX - d.lastX) / (now - d.lastT);
+      d.lastX = e.clientX; d.lastT = now;
+      const total = Math.max(1, Math.ceil(ayahs.length / MUSHAF_GROUP_SIZE));
+      const dir = dx > 0 ? 'next' : 'prev';
+      const can = dir === 'next' ? mushafGroup < total - 1 : mushafGroup > 0;
+      const clamped = Math.max(-d.width * 0.6, Math.min(d.width * 0.6, dx));
+      const threshold = Math.max(56, Math.min(110, d.width * 0.22));
+      setMushafDrag({ x: can ? clamped : clamped * 0.3, ready: can && Math.abs(dx) >= threshold, dir, can });
+    },
+    onPointerUp: (e) => {
+      const d = mushafDragRef.current;
+      if (!d || e.pointerId !== d.id) return;
+      mushafDragRef.current = null;
+      if (!d.locked) return; // plain tap: ayah click proceeds as before
+      suppressAyahClickRef.current = Date.now();
+      const dx = e.clientX - d.startX;
+      const threshold = Math.max(56, Math.min(110, d.width * 0.22));
+      const flick = Math.abs(dx) >= 36 && Math.abs(d.velocity) >= 0.45 && Math.sign(d.velocity) === Math.sign(dx);
+      setMushafDrag(null);
+      const total = Math.max(1, Math.ceil(ayahs.length / MUSHAF_GROUP_SIZE));
+      const target = mushafGroup + (dx > 0 ? 1 : -1);
+      if ((Math.abs(dx) >= threshold || flick) && target >= 0 && target < total) goToGroup(target, { scroll: false });
+    },
+    onPointerCancel: () => { mushafDragRef.current = null; setMushafDrag(null); },
+    onClickCapture: (e) => {
+      if (Date.now() - suppressAyahClickRef.current < 400) { e.preventDefault(); e.stopPropagation(); }
+    },
   };
   async function openSurah(n, ayah = 1) {
     stopSync();
@@ -952,7 +1014,20 @@ export default function App() {
               );
             })()}
             <div className="mushaf-shell" style={{ filter: `brightness(${(store.quranBrightness ?? 100) / 100})` }}>
-            <article key={`${surah}-${mushafGroup}`} id="mushaf-article" className={`mushaf mushaf-page${pageTurn ? ` turn-${pageTurn}` : ''}`} lang="ar" dir="rtl" style={{ fontSize: `${store.quranFont ?? 26}px` }}>
+            {mushafDrag && Math.abs(mushafDrag.x) > 14 && (
+              <div className={`mushaf-swipe-hint${mushafDrag.ready ? ' ready' : ''}`} aria-hidden="true">
+                {mushafDrag.dir === 'next' ? `→ ${tr('nextAyahs')}` : `${tr('previousAyahs')} ←`}
+              </div>
+            )}
+            <article key={`${surah}-${mushafGroup}`} id="mushaf-article" className={`mushaf mushaf-page${pageTurn ? ` turn-${pageTurn}` : ''}${mushafDrag ? ' dragging' : ''}`} lang="ar" dir="rtl"
+              {...mushafSwipe}
+              style={{
+                fontSize: `${store.quranFont ?? 26}px`,
+                ...(mushafDrag ? {
+                  transform: `translateX(${mushafDrag.x}px) rotateY(${Math.max(-24, Math.min(24, -mushafDrag.x * 0.06))}deg)`,
+                  transformOrigin: mushafDrag.x > 0 ? 'right center' : 'left center',
+                } : {}),
+              }}>
               <header className="surah-banner" aria-label={`${SURAHS[surah - 1]?.name} · ${tr('surahOrder')} ${fmtNum(lang, surah)} · ${fmtNum(lang, SURAHS[surah - 1]?.ayahs)} ${tr('ayahsCount')}`}>
                 <span className="banner-medallion"><small>{tr('surahOrder')}</small><strong>{fmtNum(lang, surah)}</strong></span>
                 <span className="banner-ornament" aria-hidden="true"><svg viewBox="0 0 40 40" width="30" height="30"><path d="M20 2 L24 14 L36 8 L28 18 L38 20 L28 22 L36 32 L24 26 L20 38 L16 26 L4 32 L12 22 L2 20 L12 18 L4 8 L16 14 Z" fill="none" stroke="currentColor" strokeWidth="1.6"/><circle cx="20" cy="20" r="4.5" fill="none" stroke="currentColor" strokeWidth="1.6"/></svg></span>
