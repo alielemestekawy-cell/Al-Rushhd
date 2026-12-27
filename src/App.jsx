@@ -165,7 +165,7 @@ const DEFAULT_STORE = {
   bookmarks: [], // [{ surah, ayah, text }]
   lastRead: null, // { surah, ayah }
   quranFont: 26, // Mushaf reader font size (px)
-  todos: [], // [{ id, text, date, time, priority:'high'|'normal'|'low', done, remind, createdAt }]
+  todos: [], // [{ id, text, date, time, priority:'high'|'normal'|'low', repeat:'once'|'daily'|'weekly'|'monthly', anchorDay, spawnedNextId, done, remind, createdAt }]
 };
 
 function loadStore() {
@@ -312,7 +312,7 @@ export default function App() {
   const [notifPerm, setNotifPerm] = useState(() => notifLib.notifPermission());
   const [surahQuery, setSurahQuery] = useState('');
   const [targetAyah, setTargetAyah] = useState(1);
-  const [todoForm, setTodoForm] = useState({ text: '', date: todayKey(), time: '09:00', priority: 'normal', remind: true });
+  const [todoForm, setTodoForm] = useState({ text: '', date: todayKey(), time: '09:00', priority: 'normal', repeat: 'once', remind: true });
   const [todoFilter, setTodoFilter] = useState('active');
   const [placeQuery, setPlaceQuery] = useState('');
   const [placeResults, setPlaceResults] = useState([]);
@@ -416,6 +416,30 @@ export default function App() {
 
   const day = store.wird[todayKey()] ?? emptyWirdDay();
   const setDay = (patch) => setStore((s) => ({ ...s, wird: { ...s.wird, [todayKey()]: { ...(s.wird[todayKey()] ?? emptyWirdDay()), ...patch } } }));
+  // Completing a recurring task spawns its next occurrence (same text,
+  // time, priority, repeat and reminder). spawnedNextId guards against
+  // duplicates if the task is unchecked and completed again; unchecking
+  // removes the spawned copy while it is still unfinished.
+  const toggleTodo = (task, done) => setStore((s) => {
+    let todos = s.todos ?? [];
+    if (done) {
+      const nextDate = task.spawnedNextId ? null : notifLib.nextTaskDate(task, todayKey());
+      const nextId = nextDate ? `t${Date.now()}-${Math.random().toString(36).slice(2, 8)}` : null;
+      todos = todos.map((x) => (x.id === task.id ? { ...x, done: true, spawnedNextId: nextId ?? x.spawnedNextId ?? null } : x));
+      if (nextDate) {
+        todos = [...todos, {
+          id: nextId, text: task.text, date: nextDate, time: task.time || '09:00',
+          priority: task.priority, repeat: task.repeat, anchorDay: task.anchorDay,
+          remind: task.remind, done: false, createdAt: Date.now(),
+        }];
+      }
+    } else {
+      const spawned = todos.find((x) => x.id === task.spawnedNextId);
+      if (spawned && !spawned.done) todos = todos.filter((x) => x.id !== spawned.id);
+      todos = todos.map((x) => (x.id === task.id ? { ...x, done: false, spawnedNextId: spawned && !spawned.done ? null : x.spawnedNextId ?? null } : x));
+    }
+    return { ...s, todos };
+  });
   const wisdom = WISDOM.length ? WISDOM[(dayOfYear() * 24 + now.getHours()) % WISDOM.length] : null;
   const person = GREATS.length ? GREATS[dayOfYear() % GREATS.length] : null;
   const methodObj = METHODS.find((m) => m.id === store.method);
@@ -772,11 +796,19 @@ export default function App() {
                 <option value="low">{tr('priorityLow')}</option>
               </select>
             </label>
+            <label className="row spread">{tr('repeat')}
+              <select value={todoForm.repeat} onChange={(e) => setTodoForm({ ...todoForm, repeat: e.target.value })} aria-label={tr('repeat')}>
+                <option value="once">{tr('repeatOnce')}</option>
+                <option value="daily">{tr('repeatDaily')}</option>
+                <option value="weekly">{tr('repeatWeekly')}</option>
+                <option value="monthly">{tr('repeatMonthly')}</option>
+              </select>
+            </label>
             <label className="row"><input type="checkbox" checked={todoForm.remind} onChange={(e) => setTodoForm({ ...todoForm, remind: e.target.checked })} /> {tr('remindMe')}</label>
             <button className="primary" disabled={!todoForm.text.trim() || !todoForm.date}
               onClick={async () => {
                 if (todoForm.remind && notifLib.notifPermission() === 'default') setNotifPerm(await notifLib.requestNotifPermission());
-                setStore((s) => ({ ...s, todos: [...(s.todos ?? []), { id: `t${Date.now()}`, text: todoForm.text.trim(), date: todoForm.date, time: todoForm.time || '09:00', priority: todoForm.priority, remind: todoForm.remind, done: false, createdAt: Date.now() }] }));
+                setStore((s) => ({ ...s, todos: [...(s.todos ?? []), { id: `t${Date.now()}`, text: todoForm.text.trim(), date: todoForm.date, time: todoForm.time || '09:00', priority: todoForm.priority, repeat: todoForm.repeat, anchorDay: todoForm.repeat === 'monthly' ? Number(todoForm.date.slice(8, 10)) : undefined, remind: todoForm.remind, done: false, createdAt: Date.now() }] }));
                 setTodoForm({ ...todoForm, text: '' });
               }}>{tr('addTask')}</button>
           </div>
@@ -797,9 +829,10 @@ export default function App() {
                 <div key={t.id} className={overdue ? 'row spread reminderrow overdue' : 'row spread reminderrow'}>
                   <label className="row">
                     <input type="checkbox" checked={!!t.done} aria-label={t.text}
-                      onChange={(e) => setStore((s) => ({ ...s, todos: s.todos.map((x) => (x.id === t.id ? { ...x, done: e.target.checked } : x)) }))} />
+                      onChange={(e) => toggleTodo(t, e.target.checked)} />
                     <span className={t.done ? 'taskdone' : ''}>
                       {t.text} · <span dir="ltr">{t.date} {t.time}</span> · {tr(t.priority === 'high' ? 'priorityHigh' : t.priority === 'low' ? 'priorityLow' : 'priorityNormal')}
+                      {' · '}{t.repeat && t.repeat !== 'once' ? '🔁 ' : ''}{tr(t.repeat === 'daily' ? 'repeatDaily' : t.repeat === 'weekly' ? 'repeatWeekly' : t.repeat === 'monthly' ? 'repeatMonthly' : 'repeatOnce')}
                       {overdue ? ` · ${tr('overdue')}` : ''}{t.remind && !t.done ? ' 🔔' : ''}
                     </span>
                   </label>
