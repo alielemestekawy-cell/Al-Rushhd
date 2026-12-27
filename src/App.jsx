@@ -165,6 +165,8 @@ const DEFAULT_STORE = {
   bookmarks: [], // [{ surah, ayah, text }]
   lastRead: null, // { surah, ayah }
   quranFont: 26, // Mushaf reader font size (px)
+  quranBrightness: 100, // Mushaf page brightness % (page only, not device)
+  mushafBookmark: null, // { surah, ayah } — the screenshot's save/go-to bookmark
   todos: [], // [{ id, text, date, time, priority:'high'|'normal'|'low', repeat:'once'|'daily'|'weekly'|'monthly', anchorDay, spawnedNextId, done, remind, createdAt }]
 };
 
@@ -230,6 +232,10 @@ const ICONS = {
   bell: 'M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15zM10 21a2 2 0 0 0 4 0',
   todo: 'M5 4h14v16H5zM8.5 12.5l2.5 2.5 4.5-5',
   headphones: 'M4 15v-2.5a8 8 0 0 1 16 0V15M4 14h3v6H5a1 1 0 0 1-1-1zM20 14h-3v6h2a1 1 0 0 0 1-1zM17 20a3 3 0 0 1-3 2h-2',
+  share: 'M12 3v13M7 8l5-5 5 5M5 13v8h14v-8',
+  sun: 'M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 2v2M12 20v2M2 12h2M20 12h2M4.5 4.5l1.5 1.5M18 18l1.5 1.5M19.5 4.5 18 6M6 18l-1.5 1.5',
+  list: 'M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01',
+  pages: 'M7 3h10v18H7zM4 6v15h10',
   heartHand: 'M12 8.2c-.9-1.7-3-2.4-4.6-1.5C5.7 7.6 5.2 9.8 6.3 11.6c1 1.7 3.2 3.2 5.7 4.7 2.5-1.5 4.7-3 5.7-4.7 1.1-1.8.6-4-1.1-4.9-1.6-.9-3.7-.2-4.6 1.5zM3.5 17.5c2.8 2 5.6 3 8.5 3s5.7-1 8.5-3',
 };
 function Icon({ name, size = 22 }) {
@@ -319,7 +325,10 @@ export default function App() {
   const [surahQuery, setSurahQuery] = useState('');
   const [targetAyah, setTargetAyah] = useState(1);
   const [mushafGroup, setMushafGroup] = useState(0); // 15-ayah group shown in the Mushaf (Ali's strip/pages request)
-  const [pageTurn, setPageTurn] = useState(''); // 'next' | 'prev' — Madinah-mushaf page-turn animation direction
+  const [pageTurn, setPageTurn] = useState('');
+  const [mushafPanel, setMushafPanel] = useState('index'); // index|juz|pages|search|settings|null
+  const [pageInput, setPageInput] = useState('');
+  const [shareMsg, setShareMsg] = useState(''); // 'next' | 'prev' — Madinah-mushaf page-turn animation direction
   const [todoForm, setTodoForm] = useState({ text: '', date: todayKey(), time: '09:00', priority: 'normal', repeat: 'once', remind: true });
   const [todoFilter, setTodoFilter] = useState('active');
   const [placeQuery, setPlaceQuery] = useState('');
@@ -608,6 +617,131 @@ export default function App() {
   const nav = [['home', 'navHome', 'home'], ['wird', 'navWird', 'wird'], ['adhkar', 'navAdhkar', 'adhkar'], ['hisn', 'navHisn', 'hisn'], ['more', 'navMore', 'more']];
   const moreItems = [['quran', 'quranWird', 'book'], ['audio', 'audioLibrary', 'headphones'], ['todos', 'todos', 'todo'], ['tasbih', 'tasbih', 'beads'], ['qibla', 'qibla', 'compass'], ['library', 'library', 'library'], ['greats', 'greats', 'star'], ['notifications', 'notifications', 'bell'], ['settings', 'settings', 'gear']];
 
+  /* Mushaf as an app-in-the-app (Ali's screenshot, 2026-12-27): top bar
+     (juz' · page · surah), index / ajza' / pages, save & go-to bookmark,
+     verse search, page brightness + font size, share — with the three
+     verse-synced reciters and highlighting in the reader below.
+     Juz'/page starts are embedded from AlQuran Cloud meta (quranApi.js). */
+  const curAyahMeta = ayahs.find((a) => a.n === (playingAyah ?? targetAyah)) ?? ayahs[0] ?? null;
+  const togglePanel = (name) => setMushafPanel((cur) => (cur === name ? null : name));
+  const openStart = ([sn, an]) => { setMushafPanel(null); openSurah(sn, an); };
+  const saveMushafBookmark = () => {
+    if (surah === null) return;
+    const b = { surah, ayah: targetAyah };
+    setStore((st) => ({ ...st, mushafBookmark: b, bookmarks: st.bookmarks.some((x) => x.surah === b.surah && x.ayah === b.ayah) ? st.bookmarks : [...st.bookmarks, b] }));
+    setShareMsg(tr('bookmarkSaved'));
+  };
+  const goMushafBookmark = () => {
+    const b = store.mushafBookmark ?? store.bookmarks[store.bookmarks.length - 1] ?? null;
+    if (b) { setMushafPanel(null); openSurah(b.surah, b.ayah); }
+    else setShareMsg(tr('noBookmark'));
+  };
+  const shareMushaf = async () => {
+    const a = ayahs.find((x) => x.n === targetAyah);
+    const title = surah !== null ? `${SURAHS[surah - 1]?.name} · ${tr('verse')} ${targetAyah}` : tr('quranWird');
+    const text = a ? `${a.text}\n${title}` : title;
+    const url = window.location.href;
+    try {
+      if (navigator.share) { await navigator.share({ title, text, url }); return; }
+      throw new Error('no-share');
+    } catch (e) {
+      if (e?.name === 'AbortError') return; // user closed the share sheet
+      try { await navigator.clipboard.writeText(`${text}\n${url}`); setShareMsg(tr('copied')); }
+      catch { setShareMsg(url); }
+    }
+  };
+  const mushafTools = (
+    <div className="mushaf-app">
+      {surah !== null && (
+        <div className="mushaf-topbar" aria-label={`${tr('juz')} ${curAyahMeta?.juz ?? '—'} · ${tr('page')} ${curAyahMeta?.page ?? '—'} · ${SURAHS[surah - 1]?.name}`}>
+          <span>{tr('juz')} {fmtNum(lang, curAyahMeta?.juz ?? '—')}</span>
+          <strong dir="ltr">{fmtNum(lang, curAyahMeta?.page ?? '—')}</strong>
+          <span>{SURAHS[surah - 1]?.name}</span>
+        </div>
+      )}
+      <div className="mushaf-toolbar" role="toolbar" aria-label={tr('mushafTools')}>
+        <button aria-pressed={mushafPanel === 'search'} onClick={() => togglePanel('search')}><Icon name="search" size={20} />{tr('search')}</button>
+        <button disabled={surah === null} onClick={saveMushafBookmark}><Icon name="bookmark" size={20} />{tr('saveBookmark')}</button>
+        <button onClick={goMushafBookmark}><Icon name="bookmark" size={20} />{tr('goToBookmark')}</button>
+        <button aria-pressed={mushafPanel === 'index'} onClick={() => togglePanel('index')}><Icon name="list" size={20} />{tr('mushafIndex')}</button>
+        <button aria-pressed={mushafPanel === 'juz'} onClick={() => togglePanel('juz')}><Icon name="book" size={20} />{tr('ajza')}</button>
+        <button aria-pressed={mushafPanel === 'pages'} onClick={() => togglePanel('pages')}><Icon name="pages" size={20} />{tr('mushafPages')}</button>
+        <button aria-pressed={mushafPanel === 'settings'} onClick={() => togglePanel('settings')}><Icon name="sun" size={20} />{tr('brightness')} · {tr('fontSize')}</button>
+        <button onClick={shareMushaf}><Icon name="share" size={20} />{tr('share')}</button>
+        <button aria-pressed={mushafPanel === 'settings'} onClick={() => togglePanel('settings')}><Icon name="gear" size={20} />{tr('settings')}</button>
+      </div>
+      {shareMsg && <p className="notice" role="status">{shareMsg}</p>}
+      {mushafPanel === 'index' && (
+        <div className="mushaf-panel">
+          <SearchBox value={surahQuery} onChange={setSurahQuery} placeholder={tr('surahSearch')} />
+          <div className="mushaf-scroll">
+            {SURAHS.filter((x) => matches(surahQuery, x.name, x.englishName, String(x.n))).map((x) => (
+              <button key={x.n} className="listitem" onClick={() => openStart([x.n, 1])}>{fmtNum(lang, x.n)}. {x.name} {x.englishName} · {fmtNum(lang, x.ayahs)} {ayahWord(lang, Number(x.ayahs), tr('ayahs'))}</button>
+            ))}
+          </div>
+        </div>
+      )}
+      {mushafPanel === 'juz' && (
+        <div className="mushaf-panel mushaf-grid">
+          {quranApi.JUZ_STARTS.map(([sn, an], i) => (
+            <button key={i} onClick={() => openStart([sn, an])}>{tr('juz')} {fmtNum(lang, i + 1)}<small>{SURAHS[sn - 1]?.name} · {fmtNum(lang, an)}</small></button>
+          ))}
+        </div>
+      )}
+      {mushafPanel === 'pages' && (
+        <div className="mushaf-panel">
+          <div className="row">
+            <input type="number" min="1" max="604" value={pageInput} dir="ltr" aria-label={tr('goToPage')}
+              placeholder="1–604" onChange={(e) => setPageInput(e.target.value)} />
+            <button className="primary" disabled={!quranApi.PAGE_STARTS[Number(pageInput) - 1]}
+              onClick={() => openStart(quranApi.PAGE_STARTS[Number(pageInput) - 1])}>{tr('goToPage')}</button>
+          </div>
+          <div className="mushaf-scroll mushaf-grid pages-grid">
+            {quranApi.PAGE_STARTS.map(([sn, an], i) => (
+              <button key={i} title={`${SURAHS[sn - 1]?.name} · ${an}`} onClick={() => openStart([sn, an])}>{fmtNum(lang, i + 1)}</button>
+            ))}
+          </div>
+        </div>
+      )}
+      {mushafPanel === 'search' && (
+        <div className="mushaf-panel">
+          <div className="row">
+            <SearchBox value={verseQuery} onChange={setVerseQuery} placeholder={tr('verseSearch')} />
+            <button className="primary" onClick={doVerseSearch}>{tr('search')}</button>
+          </div>
+          {searched && verseResults.length === 0 && <p className="notice">{tr('noResults')}</p>}
+          <div className="mushaf-scroll">
+            {verseResults.map((r, i) => (
+              <button key={i} className="listitem" onClick={() => openStart([r.surah, r.ayah])}>{r.surahName} · {tr('verse')} {fmtNum(lang, r.ayah)} — {r.text}</button>
+            ))}
+          </div>
+        </div>
+      )}
+      {mushafPanel === 'settings' && (
+        <div className="mushaf-panel">
+          <label className="row spread">{tr('brightness')} {fmtNum(lang, store.quranBrightness ?? 100)}%
+            <input type="range" min="60" max="130" step="5" value={store.quranBrightness ?? 100} aria-label={tr('brightness')}
+              onChange={(e) => setStore((st) => ({ ...st, quranBrightness: Number(e.target.value) }))} />
+          </label>
+          <p className="notice">{tr('brightnessNote')}</p>
+          <label className="row spread">{tr('fontSize')} {fmtNum(lang, store.quranFont ?? 26)}
+            <input type="range" min="18" max="44" step="2" value={store.quranFont ?? 26} aria-label={tr('fontSize')}
+              onChange={(e) => setStore((st) => ({ ...st, quranFont: Number(e.target.value) }))} />
+          </label>
+          <label className="row spread">{tr('syncedRecitation')}
+            <select value={syncEdition} aria-label={tr('reciters')}
+              onChange={(e) => { setSyncEdition(e.target.value); if (playingAyah !== null) playAyah(playingAyah, e.target.value); }}>
+              {quranApi.SYNC_RECITERS.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+            </select>
+          </label>
+          {store.bookmarks.length > 0 && (<><h3>{tr('bookmarks')}</h3>
+            {store.bookmarks.map((b, i) => <button key={i} className="listitem" onClick={() => openStart([b.surah, b.ayah])}>{SURAHS[b.surah - 1]?.name} · {tr('verse')} {fmtNum(lang, b.ayah)}</button>)}
+          </>)}
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <div className="app">
       <header className="topbar">
@@ -760,34 +894,15 @@ export default function App() {
           <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
           <h2>{tr('quranWird')}</h2>
           {store.lastRead && <button className="listitem" onClick={() => openSurah(store.lastRead.surah, store.lastRead.ayah)}>{tr('lastRead')}: {SURAHS[store.lastRead.surah - 1]?.name} · {tr('verse')} {fmtNum(lang, store.lastRead.ayah)}</button>}
-          <div className="row">
-            <SearchBox value={verseQuery} onChange={setVerseQuery} placeholder={tr('verseSearch')} />
-            <button className="primary" onClick={doVerseSearch}>{tr('search')}</button>
-          </div>
+          {mushafTools}
           {quranState === 'loading' && <p>{tr('loading')}</p>}
           {quranState === 'error' && <p className="notice">{tr('error')}</p>}
-          {searched && verseResults.length === 0 && <p className="notice">{tr('noResults')}</p>}
-          {verseResults.map((r, i) => (
-            <button key={i} className="listitem" onClick={() => openSurah(r.surah, r.ayah)}>{r.surahName} · {tr('verse')} {fmtNum(lang, r.ayah)} — {r.text}</button>
-          ))}
-          {store.bookmarks.length > 0 && (<><h3>{tr('bookmarks')}</h3>
-            {store.bookmarks.map((b, i) => <button key={i} className="listitem" onClick={() => openSurah(b.surah, b.ayah)}>{SURAHS[b.surah - 1]?.name} · {tr('verse')} {fmtNum(lang, b.ayah)}</button>)}
-          </>)}
-          {surah === null ? (<>
-            <h3>{tr('mushaf')}</h3>
-            <SearchBox value={surahQuery} onChange={setSurahQuery} placeholder={tr('surahSearch')} />
-            {SURAHS.filter((s) => matches(surahQuery, s.name, s.englishName, String(s.n))).map((s) => (
-              <button key={s.n} className="listitem" onClick={() => openSurah(s.n)}>{fmtNum(lang, s.n)}. {s.name} {s.englishName} · {fmtNum(lang, s.ayahs)} {ayahWord(lang, Number(s.ayahs), tr('ayahs'))}</button>
-            ))}
-          </>) : (<>
-            <button className="back" onClick={() => setSurah(null)}>← {tr('surahs')}</button>
+          {surah === null ? null : (<>
+            <button className="back" onClick={() => { setSurah(null); setMushafPanel('index'); }}>← {tr('mushafIndex')}</button>
             <h3>{SURAHS[surah - 1]?.name} · {SURAHS[surah - 1]?.englishName}</h3>
             <div className="row mushafbar">
               <button disabled={surah <= 1} onClick={() => openSurah(surah - 1)}>{tr('previousSurah')}</button>
               <button disabled={surah >= 114} onClick={() => openSurah(surah + 1)}>{tr('nextSurah')}</button>
-              <span>{tr('fontSize')}</span>
-              <button aria-label={`${tr('fontSize')} −`} onClick={() => setStore((s) => ({ ...s, quranFont: Math.max(18, (s.quranFont ?? 26) - 2) }))}>−</button>
-              <button aria-label={`${tr('fontSize')} +`} onClick={() => setStore((s) => ({ ...s, quranFont: Math.min(44, (s.quranFont ?? 26) + 2) }))}>+</button>
             </div>
             <div className="row mushafbar">
               <label>{tr('goToAyah')}
@@ -799,13 +914,7 @@ export default function App() {
                 <Icon name="bookmark" size={16} /> {store.bookmarks.some((x) => x.surah === surah && x.ayah === targetAyah) ? '✓' : ''}
               </button>
             </div>
-            {ayahs.length > 0 && (
-              <p className="notice">
-                {tr('page')} {fmtNum(lang, ayahs.find((a) => a.n === targetAyah)?.page ?? ayahs[0].page ?? '—')}
-                {' · '}{tr('juz')} {fmtNum(lang, ayahs.find((a) => a.n === targetAyah)?.juz ?? ayahs[0].juz ?? '—')}
-                {' · '}{tr('tapAyahSave')}
-              </p>
-            )}
+            {ayahs.length > 0 && <p className="notice">{tr('tapAyahSave')}</p>}
             <div className="card">
               <h3>{tr('syncedRecitation')}</h3>
               <div className="row syncbar">
@@ -842,7 +951,7 @@ export default function App() {
                 </div>
               );
             })()}
-            <div className="mushaf-shell">
+            <div className="mushaf-shell" style={{ filter: `brightness(${(store.quranBrightness ?? 100) / 100})` }}>
             <article key={`${surah}-${mushafGroup}`} id="mushaf-article" className={`mushaf mushaf-page${pageTurn ? ` turn-${pageTurn}` : ''}`} lang="ar" dir="rtl" style={{ fontSize: `${store.quranFont ?? 26}px` }}>
               <header className="surah-banner" aria-label={`${SURAHS[surah - 1]?.name} · ${tr('surahOrder')} ${fmtNum(lang, surah)} · ${fmtNum(lang, SURAHS[surah - 1]?.ayahs)} ${tr('ayahsCount')}`}>
                 <span className="banner-medallion"><small>{tr('surahOrder')}</small><strong>{fmtNum(lang, surah)}</strong></span>
