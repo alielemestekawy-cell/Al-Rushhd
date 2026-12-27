@@ -269,6 +269,9 @@ export default function App() {
   const [hisnChapter, setHisnChapter] = useState(null);
   const [hisnQuery, setHisnQuery] = useState('');
   const [greatsQuery, setGreatsQuery] = useState('');
+  const [personOpen, setPersonOpen] = useState(false);
+  const [openGreat, setOpenGreat] = useState(null);
+  const [installPrompt, setInstallPrompt] = useState(null);
   const [surah, setSurah] = useState(null);
   const [ayahs, setAyahs] = useState([]);
   const [quranState, setQuranState] = useState('');
@@ -288,6 +291,15 @@ export default function App() {
     document.title = `${tr('appName')} | Al-Rushd`;
   }, [lang]);
   useEffect(() => { const id = setInterval(() => setNow(new Date()), 30000); return () => clearInterval(id); }, []);
+  useEffect(() => {
+    const onPrompt = (e) => { e.preventDefault(); setInstallPrompt(e); };
+    window.addEventListener('beforeinstallprompt', onPrompt);
+    return () => window.removeEventListener('beforeinstallprompt', onPrompt);
+  }, []);
+  useEffect(() => {
+    if (tab === 'greats' && openGreat !== null)
+      document.getElementById(`great-${openGreat}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [tab, openGreat]);
 
   const times = useMemo(() => prayerTimesFor({ lat: store.lat, lng: store.lng, date: now, method: store.method }), [store.lat, store.lng, store.method, now]);
   const next = useMemo(() => {
@@ -371,15 +383,26 @@ export default function App() {
         {tab === 'home' && (<>
           <section className="card hero">
             <p className="dedication">{tr('dedication')}</p>
+            <div className="ornament" aria-hidden="true">❦</div>
+            <h3 className="mercy-title">{tr('mercyTitle')}</h3>
+            <p className="dedication">{tr('mercyText')}</p>
             <p className="hijri">{hijriDate(lang, now)} · {store.cityName}</p>
-            <h2>{tr('nextPrayer')}: {tr(next.key)} {fmtTime(lang, next.at)}</h2>
+            <h2>{tr('nextPrayer')}: {tr(next.key)} <span className="nowrap" dir="ltr">{fmtTime(lang, next.at)}</span></h2>
             <p>{tr('remaining')}: {fmtNum(lang, Math.floor(remain / 60))}:{String(remain % 60).padStart(2, '0')}</p>
             <div className="times">
-              {PRAYER_KEYS.map((k) => <div key={k} className={next.key === k ? 'time active' : 'time'}><span>{tr(k)}</span><strong>{fmtTime(lang, times[k])}</strong></div>)}
+              {PRAYER_KEYS.map((k) => <div key={k} className={next.key === k ? 'time active' : 'time'}><span>{tr(k)}</span><strong className="nowrap">{fmtTime(lang, times[k])}</strong></div>)}
             </div>
           </section>
-          {wisdom && <section className="card"><h2>{tr('lightOfHour')}</h2><p className="quote">{textOf(wisdom)}</p><p className="source">{pick(wisdom, ['author', 'source'], '')}</p></section>}
-          {person && <section className="card"><h2>{tr('personOfDay')}</h2><h3>{pick(person, ['name', 'title'], '')}</h3><p>{pick(person, ['summary', 'bio', 'text'], '')}</p></section>}
+          {wisdom && <section className="card"><h2>{tr('lightOfHour')}</h2><p className="quote">{textOf(wisdom)}</p><p className="source">{pick(wisdom, ['author'], '')}{wisdom.source ? ` · ${wisdom.source}` : ''}</p></section>}
+          {person && <section className="card">
+            <h2>{tr('personOfDay')}</h2>
+            <button className="personbtn" onClick={() => setPersonOpen(!personOpen)} aria-expanded={personOpen}>
+              <h3>{pick(person, ['name', 'title'], '')}</h3>
+              <span>{personOpen ? tr('hide') : tr('readMore')} {personOpen ? '▴' : '▾'}</span>
+            </button>
+            {personOpen && <p className="summary">{pick(person, ['summary', 'bio', 'text'], '')}</p>}
+            <button className="primary" onClick={() => { setOpenGreat(GREATS.indexOf(person)); setGreatsQuery(''); setTab('greats'); }}>{tr('greats')}</button>
+          </section>}
           <section className="card"><h2>{tr('wirdTitle')}</h2><ProgressBar value={wirdPercent(day, store.goals)} /><p>{fmtNum(lang, wirdPercent(day, store.goals))}% · {tr('streak')}: {fmtNum(lang, calcStreak(store.wird, store.goals))} {tr('days')}</p></section>
           <p className="notice">{tr('translationNotice')}</p>
           <p className="notice">{tr('noDonations')}</p>
@@ -540,7 +563,13 @@ export default function App() {
           <h2>{tr('greats')}</h2>
           <SearchBox value={greatsQuery} onChange={setGreatsQuery} placeholder={tr('search')} />
           {GREATS.map((g, i) => matches(greatsQuery, g.name, g.summary) && (
-            <article key={i} className="card"><h3>{fmtNum(lang, g.rank ?? i + 1)}. {g.name}</h3><p>{g.summary}</p></article>
+            <article key={i} id={`great-${i}`} className={openGreat === i ? 'card great open' : 'card great'}>
+              <button className="personbtn" onClick={() => setOpenGreat(openGreat === i ? null : i)} aria-expanded={openGreat === i}>
+                <h3>{fmtNum(lang, g.rank ?? i + 1)}. {g.name}</h3>
+                <span>{openGreat === i ? tr('hide') : tr('readMore')} {openGreat === i ? '▴' : '▾'}</span>
+              </button>
+              {openGreat === i && <p className="summary">{g.summary}</p>}
+            </article>
           ))}
         </section>)}
         {tab === 'settings' && (<section className="card">
@@ -559,7 +588,10 @@ export default function App() {
           <label className="row"><input type="checkbox" checked={store.adhan} onChange={(e) => setStore((s) => ({ ...s, adhan: e.target.checked }))} /> {tr('adhan')}</label>
           <button onClick={() => navigator.geolocation?.getCurrentPosition((p) => setStore((s) => ({ ...s, lat: p.coords.latitude, lng: p.coords.longitude, cityName: tr('manualLocation') })))}>{tr('useMyLocation')}</button>
           <p className="notice">{tr('noDonations')}</p>
-          <p><a href="privacy.html">{tr('settings')} · Privacy</a> · <a href="https://github.com/alielemestekawy-cell/Al-Rushhd" target="_blank" rel="noreferrer">GitHub</a></p>
+          {installPrompt
+            ? <button className="primary" onClick={async () => { installPrompt.prompt(); await installPrompt.userChoice.catch(() => {}); setInstallPrompt(null); }}>{tr('installApp')}</button>
+            : <p className="notice">{tr('installApp')}: {tr('installHint')}</p>}
+          <p><a href="privacy/">{tr('aboutPrivacy')}</a> · <a href="https://github.com/alielemestekawy-cell/Al-Rushhd" target="_blank" rel="noreferrer">GitHub</a></p>
         </section>)}
       </main>
       <nav className="bottomnav">

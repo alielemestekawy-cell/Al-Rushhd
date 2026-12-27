@@ -34,3 +34,12 @@ button{font:inherit}select,input[type=search]{padding:10px;border:1px solid var(
 .compass{font-size:90px;color:var(--accent);line-height:1.2;transition:transform .5s}
 audio{width:100%;margin:12px 0}a{color:var(--accent)}
 .ayahnum{color:var(--gold)}@media(min-width:640px){.times{grid-template-columns:repeat(6,1fr)}.grid{grid-template-columns:repeat(3,1fr)}}
+.nowrap{white-space:nowrap}
+.ornament{color:var(--gold);font-size:22px;margin:14px 0 4px}
+.mercy-title{color:var(--gold);margin:4px 0 8px}
+.dedication{line-height:1.9}
+.personbtn{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;background:none;border:0;color:inherit;cursor:pointer;text-align:start;padding:4px 0}
+.personbtn h3{margin:6px 0}.personbtn span{color:var(--accent);white-space:nowrap}
+.summary{line-height:2;font-size:17px}
+.great.open{border-color:var(--gold)}
+.time strong{white-space:nowrap}
