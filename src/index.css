@@ -382,3 +382,5 @@ input[type=time],input[type=date],input[type=text]{
 .surah-name{font-family:var(--quran);line-height:1.9;overflow:visible;white-space:normal}
 .mushaf-topbar .surah-name{min-width:0;text-align:end}
 .banner-name{font-family:var(--quran)}
+.dhikrform input[type=text]{flex:1;min-width:0}
+.dhikrform button{flex:none}

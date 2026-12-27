@@ -169,7 +169,7 @@ const DEFAULT_STORE = {
   wird: {}, // { 'YYYY-MM-DD': { prayers:[bool×5], sabah, masa, pages, ayahs } }
   adhkar: {}, // { 'YYYY-MM-DD': { sabah:{i:count}, masa:{i:count} } }
   hisnCounts: {}, // { 'chapterIdx:itemIdx': count }
-  tasbih: { idx: 0, counts: {}, targets: {}, total: 0, date: '' },
+  tasbih: { idx: 0, counts: {}, targets: {}, total: 0, date: '', custom: [] }, // custom: user-added adhkar, device only
   notifications: { ...notifLib.DEFAULT_NOTIFICATIONS },
   bookmarks: [], // [{ surah, ayah, text }]
   lastRead: null, // { surah, ayah }
@@ -184,7 +184,7 @@ function loadStore() {
     const raw = localStorage.getItem(STORE_KEY);
     if (!raw) return DEFAULT_STORE;
     const parsed = JSON.parse(raw);
-    return { ...DEFAULT_STORE, ...parsed, todos: Array.isArray(parsed.todos) ? parsed.todos : [], bookmarks: Array.isArray(parsed.bookmarks) ? parsed.bookmarks : [], goals: { ...DEFAULT_STORE.goals, ...(parsed.goals ?? {}) }, notifications: { ...notifLib.DEFAULT_NOTIFICATIONS, ...(parsed.notifications ?? {}) } };
+    return { ...DEFAULT_STORE, ...parsed, tasbih: { ...DEFAULT_STORE.tasbih, ...(parsed.tasbih ?? {}), custom: Array.isArray(parsed.tasbih?.custom) ? parsed.tasbih.custom.filter((x) => typeof x === 'string' && x.trim()) : [] }, todos: Array.isArray(parsed.todos) ? parsed.todos : [], bookmarks: Array.isArray(parsed.bookmarks) ? parsed.bookmarks : [], goals: { ...DEFAULT_STORE.goals, ...(parsed.goals ?? {}) }, notifications: { ...notifLib.DEFAULT_NOTIFICATIONS, ...(parsed.notifications ?? {}) } };
   } catch {
     return DEFAULT_STORE;
   }
@@ -343,6 +343,7 @@ export default function App() {
   const [shareMsg, setShareMsg] = useState(''); // 'next' | 'prev' — Madinah-mushaf page-turn animation direction
   const [todoForm, setTodoForm] = useState({ text: '', date: todayKey(), time: '09:00', priority: 'normal', repeat: 'once', remind: true });
   const [todoFilter, setTodoFilter] = useState('active');
+  const [newDhikr, setNewDhikr] = useState('');
   const [placeQuery, setPlaceQuery] = useState('');
   const [placeResults, setPlaceResults] = useState([]);
   const [placeState, setPlaceState] = useState('');
@@ -681,7 +682,30 @@ export default function App() {
   };
 
   const tasbih = store.tasbih;
-  const tasbihName = textOf(TASBIH_LIST[tasbih.idx % TASBIH_LIST.length]);
+  const tasbihCustom = Array.isArray(tasbih.custom) ? tasbih.custom : [];
+  const tasbihAll = [...TASBIH_LIST.map(textOf), ...tasbihCustom];
+  const tasbihIdx = ((tasbih.idx % tasbihAll.length) + tasbihAll.length) % tasbihAll.length;
+  const tasbihName = tasbihAll[tasbihIdx];
+  const tasbihIsCustom = tasbihIdx >= TASBIH_LIST.length;
+  const addDhikr = () => {
+    const name = newDhikr.trim().replace(/\s+/g, ' ');
+    if (!name) return;
+    const existing = tasbihAll.indexOf(name);
+    if (existing >= 0) {
+      setStore((st) => ({ ...st, tasbih: { ...st.tasbih, idx: existing } }));
+    } else {
+      setStore((st) => ({ ...st, tasbih: { ...st.tasbih, custom: [...(st.tasbih.custom ?? []), name], idx: TASBIH_LIST.length + (st.tasbih.custom ?? []).length } }));
+    }
+    setNewDhikr('');
+  };
+  const deleteDhikr = () => {
+    if (!tasbihIsCustom) return;
+    setStore((st) => {
+      const counts = { ...st.tasbih.counts }; delete counts[tasbihName];
+      const targets = { ...st.tasbih.targets }; delete targets[tasbihName];
+      return { ...st, tasbih: { ...st.tasbih, custom: (st.tasbih.custom ?? []).filter((x) => x !== tasbihName), idx: 0, counts, targets } };
+    });
+  };
   const tasbihCount = tasbih.counts[tasbihName] ?? 0;
   const tasbihTarget = tasbih.targets[tasbihName] ?? 33;
 
@@ -1182,9 +1206,20 @@ export default function App() {
         {tab === 'tasbih' && (<section className="card center">
           <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
           <h2>{tr('tasbih')}</h2>
-          <select aria-label={tr('tasbih')} value={tasbih.idx} onChange={(e) => setStore((s) => ({ ...s, tasbih: { ...s.tasbih, idx: Number(e.target.value) } }))}>
-            {TASBIH_LIST.map((x, i) => <option key={i} value={i}>{textOf(x)}</option>)}
+          <select aria-label={tr('tasbih')} value={tasbihIdx} onChange={(e) => setStore((s) => ({ ...s, tasbih: { ...s.tasbih, idx: Number(e.target.value) } }))}>
+            {tasbihAll.map((x, i) => <option key={`${i}-${x}`} value={i}>{x}</option>)}
           </select>
+          <div className="row dhikrform">
+            <input type="text" value={newDhikr} maxLength={120} placeholder={tr('dhikrPlaceholder')} aria-label={tr('dhikrPlaceholder')}
+              onChange={(e) => setNewDhikr(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') addDhikr(); }} />
+            <button className="primary" onClick={addDhikr} disabled={!newDhikr.trim()}>{tr('addDhikr')}</button>
+          </div>
+          {tasbihIsCustom && (
+            <div className="row center">
+              <button onClick={deleteDhikr}>{tr('deleteDhikr')}</button>
+            </div>
+          )}
           <button className="tasbihbtn" onClick={() => setStore((s) => ({ ...s, tasbih: { ...s.tasbih, counts: { ...s.tasbih.counts, [tasbihName]: tasbihCount + 1 }, total: s.tasbih.total + 1 } }))}>
             <span dir="ltr">{fmtNum(lang, tasbihCount)} / {fmtNum(lang, tasbihTarget)}</span>
           </button>

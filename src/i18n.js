@@ -494,3 +494,26 @@ const MUSHAF_STRINGS = {
 for (const [code, extra] of Object.entries(MUSHAF_STRINGS)) {
   if (STRINGS[code]) Object.assign(STRINGS[code], extra);
 }
+
+/* Custom tasbih dhikr (Ali's request, 2026-12-28): write a dhikr and
+   add it to the tasbih list. Same machine-assisted status as above. */
+const TASBIH_STRINGS = {
+  ar: { addDhikr:'إضافة الذكر', dhikrPlaceholder:'اكتب ذكرًا جديدًا…', deleteDhikr:'حذف هذا الذكر' },
+  en: { addDhikr:'Add dhikr', dhikrPlaceholder:'Write a new dhikr…', deleteDhikr:'Delete this dhikr' },
+  ur: { addDhikr:'ذکر شامل کریں', dhikrPlaceholder:'نیا ذکر لکھیں…', deleteDhikr:'یہ ذکر حذف کریں' },
+  bn: { addDhikr:'যিকির যোগ করুন', dhikrPlaceholder:'নতুন যিকির লিখুন…', deleteDhikr:'এই যিকির মুছুন' },
+  ml: { addDhikr:'ദിക്റ് ചേർക്കുക', dhikrPlaceholder:'പുതിയ ദിക്റ് എഴുതുക…', deleteDhikr:'ഈ ദിക്റ് നീക്കുക' },
+  hi: { addDhikr:'ज़िक्र जोड़ें', dhikrPlaceholder:'नया ज़िक्र लिखें…', deleteDhikr:'यह ज़िक्र हटाएँ' },
+  fil: { addDhikr:'Magdagdag ng dhikr', dhikrPlaceholder:'Magsulat ng bagong dhikr…', deleteDhikr:'Tanggalin ang dhikr na ito' },
+  fr: { addDhikr:'Ajouter le dhikr', dhikrPlaceholder:'Écrivez un nouveau dhikr…', deleteDhikr:'Supprimer ce dhikr' },
+  es: { addDhikr:'Añadir dhikr', dhikrPlaceholder:'Escribe un nuevo dhikr…', deleteDhikr:'Eliminar este dhikr' },
+  tr: { addDhikr:'Zikir ekle', dhikrPlaceholder:'Yeni bir zikir yazın…', deleteDhikr:'Bu zikri sil' },
+  fa: { addDhikr:'افزودن ذکر', dhikrPlaceholder:'ذکر تازه‌ای بنویسید…', deleteDhikr:'حذف این ذکر' },
+  id: { addDhikr:'Tambah dzikir', dhikrPlaceholder:'Tulis dzikir baru…', deleteDhikr:'Hapus dzikir ini' },
+  ms: { addDhikr:'Tambah zikir', dhikrPlaceholder:'Tulis zikir baharu…', deleteDhikr:'Padam zikir ini' },
+  sw: { addDhikr:'Ongeza dhikri', dhikrPlaceholder:'Andika dhikri mpya…', deleteDhikr:'Futa dhikri hii' },
+  ne: { addDhikr:'जिक्र थप्नुहोस्', dhikrPlaceholder:'नयाँ जिक्र लेख्नुहोस्…', deleteDhikr:'यो जिक्र हटाउनुहोस्' },
+};
+for (const [code, extra] of Object.entries(TASBIH_STRINGS)) {
+  if (STRINGS[code]) Object.assign(STRINGS[code], extra);
+}
