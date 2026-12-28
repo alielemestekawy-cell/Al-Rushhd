@@ -54,6 +54,12 @@ jobs:
           fi
           npx cap sync android
 
+      # Original home-screen widgets (android-widgets/): copy sources and
+      # resources into the generated project and register the receivers
+      # and the snapshot plugin. Idempotent; fails loudly if anchors move.
+      - name: Install Rushd home-screen widgets
+        run: node scripts/install-android-widgets.mjs
+
       - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
