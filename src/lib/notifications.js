@@ -9,9 +9,17 @@
 //   closed, so a guaranteed alert with the app closed needs the native
 //   Android build. The UI says this plainly (notifLimits string).
 
+export const PRAYER_NOTIFICATION_KEYS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+export const PRAYER_BEFORE_OPTIONS = [0, 5, 10, 15, 30];
+
+const defaultPrayerNotifications = (before = 0) => Object.fromEntries(
+  PRAYER_NOTIFICATION_KEYS.map((key) => [key, { enabled: true, before }]),
+);
+
 export const DEFAULT_NOTIFICATIONS = {
-  prayer: false,
-  prayerBefore: 0, // minutes before the prayer time
+  prayer: false, // master switch for prayer notifications
+  prayerBefore: 0, // legacy global offset, kept only to migrate old saves
+  prayers: defaultPrayerNotifications(),
   adhkar: false,
   sabahTime: '06:00',
   masaTime: '17:00',
@@ -19,6 +27,50 @@ export const DEFAULT_NOTIFICATIONS = {
   wisdomTime: '09:00',
   custom: [], // [{ id, text, time:'HH:MM', date:'YYYY-MM-DD', repeat:'once'|'daily'|'weekly', weekday:0-6, enabled }]
 };
+
+const normalizeBefore = (value, fallback = 0) => {
+  const minutes = Number(value);
+  return PRAYER_BEFORE_OPTIONS.includes(minutes) ? minutes : fallback;
+};
+
+/**
+ * Normalize saved notification settings and migrate the old global
+ * prayer switch/offset to one setting per prayer. Existing users keep
+ * exactly what they had: if prayer notifications were on, every prayer
+ * starts enabled at the old offset; if they were off, the master switch
+ * stays off. All values remain local to the device.
+ */
+export function normalizeNotifications(settings) {
+  const source = settings && typeof settings === 'object' ? settings : {};
+  const legacyBefore = normalizeBefore(source.prayerBefore);
+  const rawPrayers = source.prayers && typeof source.prayers === 'object'
+    ? source.prayers
+    : null;
+  const prayers = Object.fromEntries(PRAYER_NOTIFICATION_KEYS.map((key) => {
+    const raw = rawPrayers?.[key];
+    if (typeof raw === 'boolean') return [key, { enabled: raw, before: legacyBefore }];
+    if (raw && typeof raw === 'object') {
+      return [key, {
+        enabled: raw.enabled !== false,
+        before: normalizeBefore(raw.before ?? raw.minutes, legacyBefore),
+      }];
+    }
+    return [key, { enabled: true, before: legacyBefore }];
+  }));
+  const anyPrayerEnabled = PRAYER_NOTIFICATION_KEYS.some((key) => prayers[key].enabled);
+  return {
+    ...DEFAULT_NOTIFICATIONS,
+    ...source,
+    prayer: typeof source.prayer === 'boolean'
+      ? source.prayer
+      : Boolean(rawPrayers && anyPrayerEnabled),
+    prayerBefore: legacyBefore,
+    prayers,
+    adhkar: Boolean(source.adhkar),
+    wisdom: Boolean(source.wisdom),
+    custom: Array.isArray(source.custom) ? source.custom : [],
+  };
+}
 
 export const notifSupported = () =>
   typeof window !== 'undefined' && 'Notification' in window;
@@ -150,7 +202,7 @@ export function atTime(base, hhmm, dayOffset = 0) {
  * events: [{ key, at: epochMs, title, body, url }]
  */
 export function buildEvents({ settings, days = 7, now = new Date(), prayerDays = [], labels, todos = [] }) {
-  const s = { ...DEFAULT_NOTIFICATIONS, ...(settings ?? {}) };
+  const s = normalizeNotifications(settings);
   const events = [];
   const push = (key, at, title, body) => {
     if (at && at.getTime() > now.getTime()) {
@@ -165,14 +217,17 @@ export function buildEvents({ settings, days = 7, now = new Date(), prayerDays =
 
     if (s.prayer) {
       const times = prayerDays[offset] ?? {};
-      for (const [prayer, at] of Object.entries(times)) {
-        if (!at) continue;
-        const when = new Date(at.getTime() - (Number(s.prayerBefore) || 0) * 60000);
+      for (const prayer of PRAYER_NOTIFICATION_KEYS) {
+        const at = times[prayer];
+        const prayerSetting = s.prayers[prayer];
+        if (!at || !prayerSetting.enabled) continue;
+        const before = prayerSetting.before;
+        const when = new Date(at.getTime() - before * 60000);
         push(
-          `prayer-${dk}-${prayer}-${s.prayerBefore}`,
+          `prayer-${dk}-${prayer}-${before}`,
           when,
           labels.prayerTitle(prayer),
-          labels.prayerBody(prayer, at),
+          labels.prayerBody(prayer, at, before),
         );
       }
     }
