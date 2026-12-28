@@ -105,6 +105,19 @@ check(read('src/App.jsx').includes('contentLocaleLoadRef'),
   'App.jsx must track the in-flight localized-content load explicitly');
 check(!read('src/App.jsx').includes("localizedContent.status !== 'error'"),
   'App.jsx must not treat initial "loading" state as a load in flight');
+// Calm home (UI/UX P0-1): compact header after the first home open,
+// one next-prayer hero, and Hourly Light / Figure of the Day folded
+// closed by default below the goal so they never compete with times.
+const appSource = read('src/App.jsx');
+check(appSource.includes('headerCompact') && appSource.includes('seenHome'),
+  'App.jsx must compact the header after the first home open');
+check(appSource.includes('next-hero'), 'App.jsx must keep the single next-prayer hero');
+for (const needle of ["homeCardIsOpen('wisdom', false)", "homeCardIsOpen('person', false)"]) {
+  check(appSource.includes(needle), `App.jsx calm-home default missing: ${needle}`);
+}
+check(appSource.indexOf('id="home-goal"') < appSource.indexOf('id="home-wisdom"')
+  && appSource.indexOf('id="home-wisdom"') < appSource.indexOf('id="home-person"'),
+  'Hourly Light / Figure of the Day must stay below the daily goal on home');
 
 // 2) Native Android wiring.
 const pkg = JSON.parse(read('package.json'));
@@ -143,6 +156,8 @@ if (existsSync(ciWorkflowPath)) {
 // 3) Accessibility invariants already established by the a11y fix.
 const css = read('src/index.css');
 check(css.includes(':focus-visible'), 'visible focus style is missing');
+check(css.includes('.topbar.compact') && css.includes('.collapsible-toggle'),
+  'calm-home compact header / collapsible card styles are missing');
 check(/button\{[^}]*min-height:44px/.test(css), 'buttons must keep a 44px minimum height');
 const smallTargets = [...css.matchAll(/min-height:(\d+(?:\.\d+)?)px/g)]
   .map((match) => Number(match[1]))
