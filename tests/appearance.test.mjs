@@ -1,0 +1,73 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  THEMES,
+  UI_FONT_SIZES,
+  appearanceFromStored,
+  appearanceState,
+  applyAppearance,
+  normalizeTheme,
+  normalizeUiFontSize,
+} from '../src/lib/appearance.js';
+
+test('navy/gold dark theme is the default identity', () => {
+  assert.deepEqual(THEMES, ['dark', 'light']);
+  assert.equal(normalizeTheme(undefined), 'dark');
+  assert.equal(normalizeTheme(null), 'dark');
+  assert.equal(normalizeTheme('system'), 'dark');
+  assert.equal(normalizeTheme('LIGHT'), 'dark');
+  assert.equal(normalizeTheme('dark'), 'dark');
+  assert.equal(normalizeTheme('light'), 'light');
+});
+
+test('interface text size defaults to medium and rejects junk', () => {
+  assert.deepEqual(UI_FONT_SIZES, ['s', 'm', 'l', 'xl']);
+  assert.equal(normalizeUiFontSize(undefined), 'm');
+  assert.equal(normalizeUiFontSize('huge'), 'm');
+  assert.equal(normalizeUiFontSize(20), 'm');
+  for (const size of UI_FONT_SIZES) assert.equal(normalizeUiFontSize(size), size);
+});
+
+test('appearance state maps choices to root size and chrome colour', () => {
+  assert.deepEqual(appearanceState(undefined, undefined), {
+    theme: 'dark', uiFontSize: 'm', colorScheme: 'dark',
+    rootFontSize: '100%', themeColor: '#0b1d33',
+  });
+  assert.deepEqual(appearanceState('light', 'xl'), {
+    theme: 'light', uiFontSize: 'xl', colorScheme: 'light',
+    rootFontSize: '125%', themeColor: '#f7f1df',
+  });
+  assert.equal(appearanceState('light', 's').rootFontSize, '93.75%');
+  assert.equal(appearanceState('dark', 'l').rootFontSize, '112.5%');
+});
+
+test('applyAppearance writes dataset, root style and metas', () => {
+  const metas = {
+    'meta[name="theme-color"]': { attrs: {}, setAttribute(k, v) { this.attrs[k] = v; } },
+    'meta[name="color-scheme"]': { attrs: {}, setAttribute(k, v) { this.attrs[k] = v; } },
+  };
+  const doc = {
+    documentElement: { dataset: {}, style: {} },
+    querySelector: (selector) => metas[selector] ?? null,
+  };
+  const state = applyAppearance(doc, 'light', 'l');
+  assert.equal(state.theme, 'light');
+  assert.equal(doc.documentElement.dataset.theme, 'light');
+  assert.equal(doc.documentElement.dataset.uiFont, 'l');
+  assert.equal(doc.documentElement.style.colorScheme, 'light');
+  assert.equal(doc.documentElement.style.fontSize, '112.5%');
+  assert.equal(metas['meta[name="theme-color"]'].attrs.content, '#f7f1df');
+  assert.equal(metas['meta[name="color-scheme"]'].attrs.content, 'light');
+  // A damaged choice can never leave the identity theme.
+  applyAppearance(doc, 'neon', 'giant');
+  assert.equal(doc.documentElement.dataset.theme, 'dark');
+  assert.equal(doc.documentElement.dataset.uiFont, 'm');
+});
+
+test('stored appearance is read defensively', () => {
+  assert.equal(appearanceFromStored(null).theme, 'dark');
+  assert.equal(appearanceFromStored('{broken').theme, 'dark');
+  assert.equal(appearanceFromStored('{"theme":"light","uiFontSize":"xl"}').uiFontSize, 'xl');
+  assert.equal(appearanceFromStored('{"theme":"light","uiFontSize":"xl"}').theme, 'light');
+  assert.equal(appearanceFromStored('{"theme":42}').theme, 'dark');
+});
