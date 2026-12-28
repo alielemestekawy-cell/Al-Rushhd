@@ -422,4 +422,7 @@ export default {
   "onboardingLocationWhy": "Tempat Anda membuat waktu salat dan kiblat akurat di lokasi Anda. Ini hanya diminta saat Anda mengetuk, dan hanya disimpan di perangkat Anda — tidak pernah dikirim ke mana pun.",
   "onboardingLocationChosen": "Tempat Anda sekarang: {place}",
   "onboardingNotificationsWhy": "Pengingat salat dan zikir pagi/sore, dijadwalkan hanya di perangkat Anda — tanpa akun dan tanpa server. Anda dapat melewatinya dan mengaktifkannya nanti.",
+  "vibration": "Getaran hitungan",
+  "vibrationHint": "Getaran ringan pada setiap hitungan dan getaran lebih jelas saat mencapai target, di tempat perangkat dan peramban Anda mendukungnya. Matikan di sini; getaran juga berhenti otomatis dengan preferensi kurangi gerakan.",
+  "tapAnywhereToCount": "Ketuk di mana saja di sini untuk menghitung",
 };

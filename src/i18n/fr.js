@@ -422,4 +422,7 @@ export default {
   "onboardingLocationWhy": "Votre lieu rend les horaires de prière et la qibla précis là où vous êtes. Il n'est demandé que lorsque vous appuyez, et il n'est conservé que sur votre appareil — jamais envoyé nulle part.",
   "onboardingLocationChosen": "Votre lieu actuel : {place}",
   "onboardingNotificationsWhy": "Des rappels pour la prière et les adhkar du matin et du soir, programmés sur votre appareil uniquement — aucun compte, aucun serveur. Vous pouvez ignorer et les activer plus tard.",
+  "vibration": "Vibration du compteur",
+  "vibrationHint": "Une légère vibration à chaque compte et une plus nette à l’objectif, lorsque votre appareil et votre navigateur le permettent. Désactivez-la ici ; elle s’arrête aussi automatiquement avec la préférence de mouvement réduit.",
+  "tapAnywhereToCount": "Appuyez n’importe où ici pour compter",
 };

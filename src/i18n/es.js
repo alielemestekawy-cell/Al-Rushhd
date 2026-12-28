@@ -422,4 +422,7 @@ export default {
   "onboardingLocationWhy": "Tu lugar hace que los horarios de oración y la qibla sean precisos donde estás. Solo se pide cuando tocas, y se guarda solo en tu dispositivo: nunca se envía a ningún sitio.",
   "onboardingLocationChosen": "Tu lugar ahora: {place}",
   "onboardingNotificationsWhy": "Recordatorios para la oración y los adhkar de la mañana y la noche, programados solo en tu dispositivo: sin cuenta y sin servidor. Puedes omitirlo y activarlos más tarde.",
+  "vibration": "Vibración al contar",
+  "vibrationHint": "Una vibración ligera con cada cuenta y una más clara al llegar al objetivo, donde tu dispositivo y navegador lo admitan. Desactívala aquí; también se detiene automáticamente con la preferencia de movimiento reducido.",
+  "tapAnywhereToCount": "Toca en cualquier parte de aquí para contar",
 };

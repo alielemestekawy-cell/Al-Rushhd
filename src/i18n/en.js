@@ -422,4 +422,7 @@ export default {
   "onboardingLocationWhy": "Your place makes prayer times and the qibla accurate where you are. It is only asked for when you tap, and it is stored only on your device — never sent anywhere.",
   "onboardingLocationChosen": "Your place now: {place}",
   "onboardingNotificationsWhy": "Reminders for prayer and morning/evening adhkar, scheduled on your device only — no account and no server. You can skip this and turn them on later.",
+  "vibration": "Counting vibration",
+  "vibrationHint": "A light vibration with each count and a clearer one at the target, where your device and browser support it. Turn it off here; it also stops automatically with the reduced-motion preference.",
+  "tapAnywhereToCount": "Tap anywhere here to count",
 };

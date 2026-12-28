@@ -422,4 +422,7 @@ export default {
   "onboardingLocationWhy": "Konumunuz, namaz vakitlerini ve kıbleyi bulunduğunuz yere göre doğru yapar. Yalnızca dokunduğunuzda istenir ve yalnızca cihazınızda saklanır — hiçbir yere gönderilmez.",
   "onboardingLocationChosen": "Şimdiki konumunuz: {place}",
   "onboardingNotificationsWhy": "Namaz ve sabah/akşam zikirleri için hatırlatıcılar, yalnızca cihazınızda planlanır — hesap yok, sunucu yok. Bunu atlayıp daha sonra açabilirsiniz.",
+  "vibration": "Sayma titreşimi",
+  "vibrationHint": "Her sayımda hafif, hedefe ulaşınca daha belirgin bir titreşim; cihazınız ve tarayıcınız desteklediğinde. Buradan kapatın; azaltılmış hareket tercihiyle de kendiliğinden durur.",
+  "tapAnywhereToCount": "Saymak için burada herhangi bir yere dokunun",
 };

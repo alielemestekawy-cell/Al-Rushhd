@@ -422,4 +422,7 @@ export default {
   "onboardingLocationWhy": "Mahali ulipo hufanya nyakati za sala na kibla kuwa sahihi ulipo. Huombwa tu unapobonyeza, na huhifadhiwa kwenye kifaa chako pekee — haitumwi popote.",
   "onboardingLocationChosen": "Mahali ulipo sasa: {place}",
   "onboardingNotificationsWhy": "Vikumbusho vya sala na adhkar za asubuhi/jioni, vilivyopangwa kwenye kifaa chako pekee — hakuna akaunti wala seva. Unaweza kuruka na kuviwasha baadaye.",
+  "vibration": "Mtetemo wa kuhesabu",
+  "vibrationHint": "Mtetemo mwepesi kwa kila hesabu na ulio wazi zaidi unapofikia lengo, pale kifaa na kivinjari chako vinapouunga mkono. Uizime hapa; pia husimama wenyewe ukiwa na upendeleo wa kupunguza mwendo.",
+  "tapAnywhereToCount": "Bonyeza popote hapa kuhesabu",
 };
