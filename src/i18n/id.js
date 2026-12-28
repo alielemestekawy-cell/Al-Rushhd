@@ -226,7 +226,7 @@ export default {
   "translationUnavailable": "Tidak ada terjemahan makna dalam bahasa ini dari sumber AlQuran Cloud saat ini; Tafsir al-Muyassar ditampilkan dalam bahasa Arab.",
   "translationArabicOriginal": "Teks Arab adalah aslinya, jadi terjemahan makna bahasa Arab tidak diperlukan.",
   "tafsirArabicOnly": "Tafsir al-Muyassar tersedia dalam bahasa Arab pada sumber saat ini.",
-  "ayahTapHint": "Ketuk ayat mana pun untuk melihat Tafsir al-Muyassar dan terjemahan maknanya, serta menyimpan posisi bacaan Anda",
+  "ayahTapHint": "Ketuk ayat mana pun untuk membuka menunya: putar, tafsir, penanda, salin, dan bagikan",
   "retry": "Coba lagi",
   "adhkarSearch": "Cari dalam adhkar, dengan atau tanpa harakat",
   "addFavorite": "Tambah ke favorit",
@@ -433,4 +433,9 @@ export default {
   "moveUp": "Pindah ke atas",
   "moveDown": "Pindah ke bawah",
   "resetHomeCards": "Pulihkan urutan bawaan",
+  "ayahMenu": "Menu ayat",
+  "copyAyah": "Salin ayat",
+  "shareAyah": "Bagikan ayat",
+  "hideOtherAyahs": "Sembunyikan ayat lain saat tilawah",
+  "hideOtherAyahsHint": "Selama tilawah tersinkron hanya ayat saat ini yang terlihat jelas dan ayat lain memudar. Pilihan Anda disimpan hanya di perangkat Anda.",
 };

@@ -226,7 +226,7 @@ export default {
   "translationUnavailable": "Hakuna tafsiri ya maana kwa lugha hii katika chanzo cha sasa cha AlQuran Cloud; Tafsir al-Muyassar inaonyeshwa kwa Kiarabu.",
   "translationArabicOriginal": "Maandishi ya Kiarabu ndiyo asili, hivyo tafsiri ya maana kwa Kiarabu haihitajiki.",
   "tafsirArabicOnly": "Tafsir al-Muyassar inapatikana kwa Kiarabu katika chanzo cha sasa.",
-  "ayahTapHint": "Gusa aya yoyote kuona Tafsir al-Muyassar na tafsiri ya maana yake, na kuhifadhi mahali unaposoma",
+  "ayahTapHint": "Gusa aya yoyote kufungua menyu yake: cheza, tafsiri, alamisho, nakili na shiriki",
   "retry": "Jaribu tena",
   "adhkarSearch": "Tafuta katika adhkar, kwa irabu au bila",
   "addFavorite": "Ongeza kwa vipendwa",
@@ -433,4 +433,9 @@ export default {
   "moveUp": "Hamisha juu",
   "moveDown": "Hamisha chini",
   "resetHomeCards": "Rejesha mpangilio wa awali",
+  "ayahMenu": "Menyu ya aya",
+  "copyAyah": "Nakili aya",
+  "shareAyah": "Shiriki aya",
+  "hideOtherAyahs": "Ficha aya nyingine wakati wa usomaji",
+  "hideOtherAyahsHint": "Wakati wa usomaji unaolingana, aya ya sasa pekee itaonekana wazi na nyingine zitafifia. Chaguo lako huhifadhiwa kwenye kifaa chako pekee.",
 };

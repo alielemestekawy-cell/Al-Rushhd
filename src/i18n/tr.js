@@ -226,7 +226,7 @@ export default {
   "translationUnavailable": "Geçerli AlQuran Cloud kaynağında bu dilde meâl çevirisi yok; Tefsîr-i Müyesser Arapça gösterilir.",
   "translationArabicOriginal": "Arapça metin asıldır; Arapça meâl çevirisine gerek yoktur.",
   "tafsirArabicOnly": "Tefsîr-i Müyesser geçerli kaynakta Arapçadır.",
-  "ayahTapHint": "Bir ayete dokunun: Tefsîr-i Müyesser’ini ve meâlini görün, okuma yerinizi kaydedin",
+  "ayahTapHint": "Menüsünü açmak için bir ayete dokunun: oynat, tefsir, yer işareti, kopyala ve paylaş",
   "retry": "Tekrar dene",
   "adhkarSearch": "Zikirlerde ara, harekeli ya da harekesiz",
   "addFavorite": "Favorilere ekle",
@@ -433,4 +433,9 @@ export default {
   "moveUp": "Yukarı taşı",
   "moveDown": "Aşağı taşı",
   "resetHomeCards": "Varsayılan sırayı geri yükle",
+  "ayahMenu": "Ayet menüsü",
+  "copyAyah": "Ayeti kopyala",
+  "shareAyah": "Ayeti paylaş",
+  "hideOtherAyahs": "Tilavet sırasında diğer ayetleri gizle",
+  "hideOtherAyahsHint": "Senkronize tilavet sırasında yalnızca geçerli ayet net görünür, diğerleri soluklaşır. Seçiminiz yalnızca cihazınızda saklanır.",
 };

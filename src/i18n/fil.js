@@ -226,7 +226,7 @@ export default {
   "translationUnavailable": "Walang salin ng kahulugan sa wikang ito sa kasalukuyang pinagmulang AlQuran Cloud; ipinapakita ang Tafsir al-Muyassar sa Arabik.",
   "translationArabicOriginal": "Ang tekstong Arabik ang orihinal, kaya hindi kailangan ng salin ng kahulugan sa Arabik.",
   "tafsirArabicOnly": "Ang Tafsir al-Muyassar ay nasa Arabik sa kasalukuyang pinagmulan.",
-  "ayahTapHint": "Pindutin ang anumang talata upang makita ang Tafsir al-Muyassar at salin ng kahulugan nito, at i-save ang iyong binabasa",
+  "ayahTapHint": "I-tap ang anumang ayah para buksan ang menu nito: i-play, tafsir, bookmark, kopyahin at ibahagi",
   "retry": "Subukan muli",
   "adhkarSearch": "Maghanap sa adhkar, mayroon o walang marka ng patinig",
   "addFavorite": "Idagdag sa mga paborito",
@@ -433,4 +433,9 @@ export default {
   "moveUp": "Ilipat pataas",
   "moveDown": "Ilipat pababa",
   "resetHomeCards": "Ibalik ang default na ayos",
+  "ayahMenu": "Menu ng ayah",
+  "copyAyah": "Kopyahin ang ayah",
+  "shareAyah": "Ibahagi ang ayah",
+  "hideOtherAyahs": "Itago ang ibang ayah habang nagbabasa",
+  "hideOtherAyahsHint": "Sa sabayang pagbasa, ang kasalukuyang ayah lang ang malinaw na makikita at maglalaho ang iba. Sa iyong device lang naka-save ang iyong pinili.",
 };

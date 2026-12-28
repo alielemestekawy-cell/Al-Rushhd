@@ -226,7 +226,7 @@ export default {
   "translationUnavailable": "No meaning translation in this language is available from the current AlQuran Cloud source; the Muyassar tafsir is shown in Arabic.",
   "translationArabicOriginal": "The Arabic text is the original, so no Arabic meaning translation is needed.",
   "tafsirArabicOnly": "Tafsir al-Muyassar is available in Arabic in the current source.",
-  "ayahTapHint": "Tap any ayah to see its Muyassar tafsir and meaning translation, and save your reading place",
+  "ayahTapHint": "Tap any ayah to open its menu: play, tafsir, bookmark, copy and share",
   "retry": "Try again",
   "adhkarSearch": "Search adhkar, with or without vowel marks",
   "addFavorite": "Add to favorites",
@@ -433,4 +433,9 @@ export default {
   "moveUp": "Move up",
   "moveDown": "Move down",
   "resetHomeCards": "Restore default order",
+  "ayahMenu": "Ayah menu",
+  "copyAyah": "Copy ayah",
+  "shareAyah": "Share ayah",
+  "hideOtherAyahs": "Hide other ayahs during recitation",
+  "hideOtherAyahsHint": "During synced recitation only the current ayah stays fully visible and the others fade. Your choice is saved on your device only.",
 };

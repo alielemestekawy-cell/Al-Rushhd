@@ -226,7 +226,7 @@ export default {
   "translationUnavailable": "Aucune traduction du sens dans cette langue n’est disponible dans la source AlQuran Cloud actuelle ; le Tafsir al-Muyassar est affiché en arabe.",
   "translationArabicOriginal": "Le texte arabe est l’original ; aucune traduction du sens en arabe n’est donc nécessaire.",
   "tafsirArabicOnly": "Le Tafsir al-Muyassar est disponible en arabe dans la source actuelle.",
-  "ayahTapHint": "Touchez un verset pour voir son Tafsir al-Muyassar et la traduction de son sens, et enregistrer votre lecture",
+  "ayahTapHint": "Touchez un verset pour ouvrir son menu : lecture, tafsir, signet, copie et partage",
   "retry": "Réessayer",
   "adhkarSearch": "Rechercher dans les adhkar, avec ou sans voyelles",
   "addFavorite": "Ajouter aux favoris",
@@ -433,4 +433,9 @@ export default {
   "moveUp": "Monter",
   "moveDown": "Descendre",
   "resetHomeCards": "Rétablir l’ordre par défaut",
+  "ayahMenu": "Menu du verset",
+  "copyAyah": "Copier le verset",
+  "shareAyah": "Partager le verset",
+  "hideOtherAyahs": "Masquer les autres versets pendant la récitation",
+  "hideOtherAyahsHint": "Pendant la récitation synchronisée, seul le verset en cours reste bien visible et les autres s’estompent. Votre choix est enregistré sur votre appareil uniquement.",
 };
