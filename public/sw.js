@@ -20,7 +20,7 @@
  *   No tracking or analytics here: this file only caches app files on-device.
  */
 
-const VERSION = "ar-rushd-v6";
+const VERSION = "ar-rushd-v7";
 const STATIC_CACHE = `${VERSION}-static`;
 const RUNTIME_CACHE = `${VERSION}-runtime`;
 
@@ -45,6 +45,22 @@ const PRECACHE_URLS = [
 // Hashed build assets are only discoverable from the built index.html,
 // so parse it instead of guessing names — without them the shell opens
 // offline but the app itself is missing.
+// كل قطع البناء (بما فيها الكسولة: الحصن والمحتوى واللغات) مذكورة في
+// asset-manifest.json الذي يولّده البناء؛ نخزّنها كلها عند التثبيت حتى
+// يعمل كل قسم دون إنترنت من أول زيارة، رغم أنها لا تُحلَّل إلا عند
+// الحاجة. All build chunks — including lazy Hisn/content/language
+// chunks — are listed in the build's asset-manifest.json; precache
+// every one so each section works offline from the first visit even
+// though it is only parsed when needed.
+function parseManifestAssetUrls(manifest) {
+  const urls = new Set();
+  for (const entry of Object.values(manifest || {})) {
+    if (!entry || typeof entry !== "object") continue;
+    if (typeof entry.file === "string") urls.add("/" + entry.file.replace(/^\//, ""));
+    for (const css of entry.css || []) urls.add("/" + String(css).replace(/^\//, ""));
+  }
+  return [...urls].filter((u) => /\.(?:js|css)$/i.test(u));
+}
 function parseAssetUrls(html) {
   const urls = new Set();
   const re = /(?:src|href)\s*=\s*["']([^"']+)["']/gi;
@@ -73,6 +89,10 @@ self.addEventListener("install", (event) => {
             await cache.put("/", index.clone());
           }
         } catch { /* precache below still runs */ }
+        try {
+          const manifest = await fetch("/asset-manifest.json", { cache: "reload" });
+          if (manifest.ok) assetUrls = [...new Set([...assetUrls, ...parseManifestAssetUrls(await manifest.json())])];
+        } catch { /* shell assets above are still precached */ }
         // كل ملف على حدة حتى لا يُفشل ملف واحد ناقص التثبيت كله
         // Cache individually so one missing file cannot fail the whole install
         const urls = [...new Set([...PRECACHE_URLS, ...assetUrls])];
