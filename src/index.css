@@ -472,3 +472,19 @@ input[type=time],input[type=date],input[type=text]{
 .adhkar-voice-btn{min-height:44px;border:1px solid var(--line-soft);border-radius:12px;background:transparent;color:var(--gold);padding:8px 12px;cursor:pointer;font:inherit}
 .adhkar-voice-btn.active{border-color:var(--gold);background:rgba(212,175,55,.12)}
 .adhkar-voice-btn:disabled{opacity:.45;cursor:not-allowed}
+
+/* Unified daily goal (second P1) */
+.daily-goal-head strong{color:var(--gold);font-size:22px}
+.daily-goal-done{color:var(--gold-bright);text-align:center;margin:8px 0 0}
+.daily-pillars{display:grid;gap:4px;margin:10px 0}
+.daily-pillar .row{margin:6px 0 4px}
+.daily-pillar .progress{height:8px}
+.daily-week{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 4px}
+.daily-week-dots{display:flex;gap:6px}
+.daily-dot{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:999px;border:1px solid var(--line-soft);color:var(--muted);font-size:15px}
+.daily-dot.done{background:linear-gradient(90deg,var(--accent),var(--gold));color:#081426;border-color:transparent;font-weight:700}
+.daily-dot.grace{border-color:var(--gold);color:var(--gold-bright)}
+.daily-dot.today{outline:2px solid var(--gold-bright);outline-offset:2px}
+.daily-goal-target{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:14.5px}
+.daily-goal-target button{min-width:36px;min-height:36px}
+.daily-counter-row{flex-wrap:wrap}

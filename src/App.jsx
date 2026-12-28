@@ -13,6 +13,7 @@ import * as quranApi from './lib/quranApi.js';
 import * as notifLib from './lib/notifications.js';
 import * as locationLib from './lib/location.js';
 import * as adhkarVoice from './lib/adhkarVoice.js';
+import * as dailyGoal from './lib/dailyGoal.js';
 import { LANGUAGES, STRINGS, t as translate, dirOf } from './i18n.js';
 import { TRUST } from './data/trust.js';
 import { ADHKAR_VIRTUES } from './data/adhkar-virtues.js';
@@ -241,36 +242,15 @@ function loadStore() {
       prayerAdjustments: prayerLib.normalizeAdjustments?.(parsed.prayerAdjustments) ?? { ...DEFAULT_STORE.prayerAdjustments },
       countryCode: typeof parsed.countryCode === 'string' && parsed.countryCode ? parsed.countryCode : (knownCity?.countryCode ?? ''),
     };
-    return { ...DEFAULT_STORE, ...parsed, ...prayerMigration, tasbih: { ...DEFAULT_STORE.tasbih, ...(parsed.tasbih ?? {}), custom: Array.isArray(parsed.tasbih?.custom) ? parsed.tasbih.custom.filter((x) => typeof x === 'string' && x.trim()) : [] }, todos: Array.isArray(parsed.todos) ? parsed.todos : [], bookmarks: normalizeBookmarks(parsed.bookmarks), lastRead: normalizeQuranPosition(parsed.lastRead), mushafBookmark: normalizeQuranPosition(parsed.mushafBookmark, { withText: true }), quranSearchHistory: Array.isArray(parsed.quranSearchHistory) ? [...new Set(parsed.quranSearchHistory.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim()))].slice(0, 8) : [], adhkarFavs: Array.isArray(parsed.adhkarFavs) ? [...new Set(parsed.adhkarFavs.map((x) => String(x)).filter(Boolean))] : [], autoCounterInterval: [1, 2, 3, 5, 10].includes(Number(parsed.autoCounterInterval)) ? Number(parsed.autoCounterInterval) : 2, adhkarVoiceRate: adhkarVoice.normalizeVoiceRate(parsed.adhkarVoiceRate), goals: { ...DEFAULT_STORE.goals, ...(parsed.goals ?? {}) }, notifications: notifLib.normalizeNotifications(parsed.notifications) };
+    return { ...DEFAULT_STORE, ...parsed, ...prayerMigration, tasbih: { ...DEFAULT_STORE.tasbih, ...(parsed.tasbih ?? {}), custom: Array.isArray(parsed.tasbih?.custom) ? parsed.tasbih.custom.filter((x) => typeof x === 'string' && x.trim()) : [] }, todos: Array.isArray(parsed.todos) ? parsed.todos : [], bookmarks: normalizeBookmarks(parsed.bookmarks), lastRead: normalizeQuranPosition(parsed.lastRead), mushafBookmark: normalizeQuranPosition(parsed.mushafBookmark, { withText: true }), quranSearchHistory: Array.isArray(parsed.quranSearchHistory) ? [...new Set(parsed.quranSearchHistory.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim()))].slice(0, 8) : [], adhkarFavs: Array.isArray(parsed.adhkarFavs) ? [...new Set(parsed.adhkarFavs.map((x) => String(x)).filter(Boolean))] : [], autoCounterInterval: [1, 2, 3, 5, 10].includes(Number(parsed.autoCounterInterval)) ? Number(parsed.autoCounterInterval) : 2, adhkarVoiceRate: adhkarVoice.normalizeVoiceRate(parsed.adhkarVoiceRate), goals: dailyGoal.normalizeGoals(parsed.goals), wird: dailyGoal.normalizeWird(parsed.wird), notifications: notifLib.normalizeNotifications(parsed.notifications) };
   } catch {
     return DEFAULT_STORE;
   }
 }
 
-const emptyWirdDay = () => ({ prayers: [false, false, false, false, false], sabah: false, masa: false, pages: 0, ayahs: 0 });
-function wirdPercent(day, goals) {
-  if (!day) return 0;
-  const parts = [
-    ...day.prayers.map((p) => (p ? 1 : 0)),
-    day.sabah ? 1 : 0,
-    day.masa ? 1 : 0,
-    Math.min(1, (day.pages ?? 0) / Math.max(1, goals.pages)),
-    Math.min(1, (day.ayahs ?? 0) / Math.max(1, goals.ayahs)),
-  ];
-  return Math.round((parts.reduce((a, b) => a + b, 0) / parts.length) * 100);
-}
-function calcStreak(wird, goals) {
-  let streak = 0;
-  const cursor = new Date();
-  // Today may still be in progress; don't break the streak for it.
-  if (wirdPercent(wird[todayKey(cursor)], goals) < 80) cursor.setDate(cursor.getDate() - 1);
-  while (wirdPercent(wird[todayKey(cursor)], goals) >= 80) {
-    streak += 1;
-    cursor.setDate(cursor.getDate() - 1);
-  }
-  return streak;
-}
-
+const emptyWirdDay = dailyGoal.emptyDay;
+// Unified daily goal: three equal pillars (prayers, adhkar, Qur'an)
+// with a forgiving streak — see src/lib/dailyGoal.js.
 /* ------------------------------------------------------------------ */
 /* Small building blocks                                               */
 /* ------------------------------------------------------------------ */
@@ -317,6 +297,37 @@ function ProgressBar({ value }) {
     <div className="progress" role="progressbar" aria-valuenow={Math.round(value)} aria-valuemin="0" aria-valuemax="100">
       <div className="progress-fill" style={{ width: `${Math.min(100, Math.max(0, value))}%` }} />
     </div>
+  );
+}
+/* Unified daily goal summary: three equal pillars (prayers, adhkar,
+   Qur'an) and the forgiving streak. Counts come from the wird record
+   stored on this device only. */
+function DailyGoalSummary({ tr, lang, day, goals, streak, onOpen }) {
+  const pillars = dailyGoal.pillarProgress(day, goals);
+  const percent = dailyGoal.dayPercent(day, goals);
+  const rows = [
+    ['prayers', pillars.prayers, `${fmtNum(lang, pillars.prayersDone)} / ${fmtNum(lang, 5)}`],
+    ['adhkar', pillars.adhkar, `${fmtNum(lang, pillars.adhkarDone)} / ${fmtNum(lang, 2)}`],
+    ['quran', pillars.quran, `${fmtNum(lang, pillars.pages)} / ${fmtNum(lang, goals.pages)} ${tr('pages')} · ${fmtNum(lang, pillars.ayahs)} / ${fmtNum(lang, goals.ayahs)} ${tr('ayahs')}`],
+  ];
+  return (
+    <>
+      <div className="row spread daily-goal-head">
+        <strong>{fmtNum(lang, percent)}%</strong>
+        <span>{tr('streak')}: {fmtNum(lang, streak.current)} {tr('days')} · {tr('bestStreak')}: {fmtNum(lang, streak.best)} {tr('days')}</span>
+      </div>
+      <ProgressBar value={percent} />
+      {streak.todayQualifies && <p className="daily-goal-done">✓ {tr('goalDoneToday')}</p>}
+      <div className="daily-pillars">
+        {rows.map(([label, fraction, count]) => (
+          <div key={label} className="daily-pillar">
+            <div className="row spread"><span>{tr(label)}</span><span dir="auto">{count}</span></div>
+            <ProgressBar value={fraction * 100} />
+          </div>
+        ))}
+      </div>
+      {onOpen && <button className="primary" onClick={onOpen}>{tr('dailyGoal')}</button>}
+    </>
   );
 }
 function SearchBox({ value, onChange, placeholder, onEnter }) {
@@ -720,6 +731,14 @@ export default function App() {
   }, [notifSettings, lang, store.lat, store.lng, effectiveMethod, effectiveMadhab, store.prayerAdjustments, store.tz, store.todos, dayStamp]);
 
   const day = store.wird[todayKey()] ?? emptyWirdDay();
+  const goalStreak = useMemo(
+    () => dailyGoal.streakInfo(store.wird, store.goals),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [store.wird, store.goals, todayKey()],
+  );
+  const setGoal = (field, value) => setStore((s) => ({
+    ...s, goals: dailyGoal.normalizeGoals({ ...s.goals, [field]: value }),
+  }));
   const setDay = (patch) => setStore((s) => ({ ...s, wird: { ...s.wird, [todayKey()]: { ...(s.wird[todayKey()] ?? emptyWirdDay()), ...patch } } }));
   // Completing a recurring task spawns its next occurrence (same text,
   // time, priority, repeat and reminder). spawnedNextId guards against
@@ -1456,14 +1475,25 @@ export default function App() {
             {personOpen && <p className="summary" lang="ar" dir="rtl">{pick(person, ['summary', 'bio', 'text'], '')}</p>}
             <button className="primary" onClick={() => { setOpenGreat(GREATS.indexOf(person)); setGreatsQuery(''); setTab('greats'); }}>{tr('greats')}</button>
           </section>}
-          <section className="card"><h2>{tr('wirdTitle')}</h2><ProgressBar value={wirdPercent(day, store.goals)} /><p>{fmtNum(lang, wirdPercent(day, store.goals))}% · {tr('streak')}: {fmtNum(lang, calcStreak(store.wird, store.goals))} {tr('days')}</p></section>
+          <section className="card"><h2>{tr('dailyGoal')}</h2><DailyGoalSummary tr={tr} lang={lang} day={day} goals={store.goals} streak={goalStreak} onOpen={() => setTab('wird')} /></section>
           <p className="notice">{tr('translationNotice')}</p>
           <p className="notice">{tr('noDonations')}</p>
         </>)}
         {tab === 'wird' && (<section className="card">
-          <h2>{tr('wirdTitle')}</h2>
-          <ProgressBar value={wirdPercent(day, store.goals)} />
-          <p>{tr('streak')}: {fmtNum(lang, calcStreak(store.wird, store.goals))} {tr('days')}</p>
+          <h2>{tr('dailyGoal')}</h2>
+          <DailyGoalSummary tr={tr} lang={lang} day={day} goals={store.goals} streak={goalStreak} />
+          <div className="daily-week" role="img" aria-label={tr('last7Days')}>
+            <span>{tr('last7Days')}</span>
+            <span className="daily-week-dots">
+              {goalStreak.last7.map((d) => (
+                <span key={d.key} title={`${d.key} · ${fmtNum(lang, d.percent)}%${d.grace ? ` · ${tr('graceDay')}` : ''}`}
+                  className={'daily-dot' + (d.qualifies ? ' done' : d.grace ? ' grace' : '') + (d.isToday ? ' today' : '')}>
+                  {d.qualifies ? '✓' : d.grace ? '◐' : '·'}
+                </span>
+              ))}
+            </span>
+          </div>
+          <p className="notice">{tr('dailyGoalNote')}</p>
           <h3>{tr('prayers')}</h3>
           {FIVE_PRAYERS.map((k, i) => (
             <label key={k} className="row"><input type="checkbox" checked={!!day.prayers[i]} onChange={(e) => { const p = [...day.prayers]; p[i] = e.target.checked; setDay({ prayers: p }); }} /> {tr(k)}</label>
@@ -1471,12 +1501,18 @@ export default function App() {
           <h3>{tr('adhkar')}</h3>
           <label className="row"><input type="checkbox" checked={!!day.sabah} onChange={(e) => setDay({ sabah: e.target.checked })} /> {tr('sabah')}</label>
           <label className="row"><input type="checkbox" checked={!!day.masa} onChange={(e) => setDay({ masa: e.target.checked })} /> {tr('masa')}</label>
+          <h3>{tr('quran')}</h3>
           {[['pages', 'readingGoal', 'pages'], ['ayahs', 'hifzGoal', 'ayahs']].map(([field, label, unit]) => (
-            <div key={field} className="row spread">
+            <div key={field} className="row spread daily-counter-row">
               <span>{tr(label)}: <span dir="ltr">{fmtNum(lang, day[field])} / {fmtNum(lang, store.goals[field])}</span> {tr(unit)}</span>
               <span>
-                <button onClick={() => setDay({ [field]: Math.max(0, day[field] - 1) })}>−</button>
-                <button onClick={() => setDay({ [field]: day[field] + 1 })}>+</button>
+                <button aria-label="-" onClick={() => setDay({ [field]: Math.max(0, day[field] - 1) })}>−</button>
+                <button aria-label="+" onClick={() => setDay({ [field]: day[field] + 1 })}>+</button>
+              </span>
+              <span className="daily-goal-target">
+                {tr('target')}: {fmtNum(lang, store.goals[field])} {tr(unit)}
+                <button aria-label={`${tr('target')} -`} onClick={() => setGoal(field, store.goals[field] - 1)}>−</button>
+                <button aria-label={`${tr('target')} +`} onClick={() => setGoal(field, store.goals[field] + 1)}>+</button>
               </span>
             </div>
           ))}
