@@ -879,3 +879,26 @@ const WIDGET_STRINGS = {
 for (const [code, extra] of Object.entries(WIDGET_STRINGS)) {
   if (STRINGS[code]) Object.assign(STRINGS[code], extra);
 }
+
+// Local-storage safety: shown only when the store could not be written
+// even after evicting disposable caches (src/lib/storage.js).
+const STORAGE_STRINGS = {
+  ar: { storageSaveFailed: 'تعذّر الحفظ على هذا الجهاز؛ قد تكون المساحة ممتلئة. تغييراتك باقية هنا الآن، حرّر بعض المساحة ثم عد إلى رشد ليُحفظ.' },
+  en: { storageSaveFailed: 'Could not save on this device; storage may be full. Your changes are kept here for now — free some space, then return to Rushd so they can save.' },
+  ur: { storageSaveFailed: 'اس آلے پر محفوظ نہیں ہو سکا؛ جگہ بھری ہو سکتی ہے۔ آپ کی تبدیلیاں فی الحال یہیں ہیں — کچھ جگہ خالی کر کے رشد پر واپس آئیں تاکہ محفوظ ہو جائیں۔' },
+  bn: { storageSaveFailed: 'এই ডিভাইসে সংরক্ষণ করা যায়নি; জায়গা ভরা থাকতে পারে। আপনার পরিবর্তন আপাতত এখানেই আছে — কিছু জায়গা খালি করে রুশদে ফিরে আসুন যাতে সংরক্ষিত হয়।' },
+  ml: { storageSaveFailed: 'ഈ ഉപകരണത്തിൽ സൂക്ഷിക്കാനായില്ല; സ്ഥലം നിറഞ്ഞിരിക്കാം. നിങ്ങളുടെ മാറ്റങ്ങൾ ഇപ്പോൾ ഇവിടെയുണ്ട് — കുറച്ച് സ്ഥലം ഒഴിവാക്കി റുഷ്ദിലേക്ക് മടങ്ങുക, അപ്പോൾ സൂക്ഷിക്കും.' },
+  hi: { storageSaveFailed: 'इस डिवाइस पर सहेजा नहीं जा सका; जगह भरी हो सकती है। आपके बदलाव अभी यहीं हैं — कुछ जगह खाली करके रुश्द पर लौटें ताकि वे सहेजे जा सकें।' },
+  fil: { storageSaveFailed: 'Hindi mai-save sa device na ito; maaaring puno ang storage. Nandito muna ang mga pagbabago mo — magbakante ng espasyo, saka bumalik sa Rushd para mai-save.' },
+  fr: { storageSaveFailed: 'Impossible d’enregistrer sur cet appareil ; le stockage est peut-être plein. Vos changements restent ici pour le moment — libérez de l’espace, puis revenez à Rushd pour les enregistrer.' },
+  es: { storageSaveFailed: 'No se pudo guardar en este dispositivo; el almacenamiento puede estar lleno. Tus cambios quedan aquí por ahora: libera espacio y vuelve a Rushd para guardarlos.' },
+  tr: { storageSaveFailed: 'Bu cihaza kaydedilemedi; depolama dolu olabilir. Değişiklikleriniz şimdilik burada — biraz yer açıp kaydedilmesi için Rüşd’e dönün.' },
+  fa: { storageSaveFailed: 'روی این دستگاه ذخیره نشد؛ شاید فضا پر باشد. تغییرات شما فعلاً همین‌جا می‌ماند — کمی فضا آزاد کنید و به رشد برگردید تا ذخیره شود.' },
+  id: { storageSaveFailed: 'Tidak dapat menyimpan di perangkat ini; penyimpanan mungkin penuh. Perubahan Anda tetap di sini untuk sekarang — kosongkan ruang, lalu kembali ke Rushd agar tersimpan.' },
+  ms: { storageSaveFailed: 'Tidak dapat menyimpan pada peranti ini; storan mungkin penuh. Perubahan anda kekal di sini buat masa ini — kosongkan ruang, kemudian kembali ke Rushd supaya ia disimpan.' },
+  sw: { storageSaveFailed: 'Haikuweza kuhifadhi kwenye kifaa hiki; hifadhi inaweza kuwa imejaa. Mabadiliko yako yamebaki hapa kwa sasa — tenda nafasi, kisha rudi Rushd ili yahifadhiwe.' },
+  ne: { storageSaveFailed: 'यस उपकरणमा सुरक्षित गर्न सकिएन; ठाउँ भरिएको हुन सक्छ। तपाईंका परिवर्तनहरू अहिले यहीँ छन् — केही ठाउँ खाली गरेर सुरक्षित हुन रुश्दमा फर्कनुहोस्।' },
+};
+for (const [code, extra] of Object.entries(STORAGE_STRINGS)) {
+  if (STRINGS[code]) Object.assign(STRINGS[code], extra);
+}

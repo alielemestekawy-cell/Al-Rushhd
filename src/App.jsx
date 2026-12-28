@@ -21,6 +21,7 @@ import * as transliterateLib from './lib/transliterate.js';
 import * as ramadanLib from './lib/ramadan.js';
 import * as familyLib from './lib/familyKhatmah.js';
 import * as widgetLib from './lib/widgetSnapshot.js';
+import * as storageLib from './lib/storage.js';
 import { LANGUAGES, STRINGS, t as translate, dirOf } from './i18n.js';
 import { TRUST } from './data/trust.js';
 import { ADHKAR_VIRTUES } from './data/adhkar-virtues.js';
@@ -197,7 +198,7 @@ function qiblaDegrees(lat, lng) {
 /* ------------------------------------------------------------------ */
 /* Storage (localStorage only — nothing ever leaves the device)        */
 /* ------------------------------------------------------------------ */
-const STORE_KEY = 'al-rushd-v1';
+const STORE_KEY = storageLib.STORE_KEY;
 const todayKey = (d = new Date()) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
@@ -239,11 +240,7 @@ const DEFAULT_STORE = {
   todos: [], // [{ id, text, date, time, priority:'high'|'normal'|'low', repeat:'once'|'daily'|'weekly'|'monthly', anchorDay, spawnedNextId, done, remind, createdAt }]
 };
 
-function loadStore() {
-  try {
-    const raw = localStorage.getItem(STORE_KEY);
-    if (!raw) return DEFAULT_STORE;
-    const parsed = JSON.parse(raw);
+function normalizeStore(parsed) {
     // Migration (2026-12-28): existing users keep exactly the method
     // and Asr calculation they already had — their stored method
     // becomes a manual choice and the madhab stays 'standard' — until
@@ -258,7 +255,24 @@ function loadStore() {
     };
     const wirdNorm = dailyGoal.normalizeWird(parsed.wird);
     return { ...DEFAULT_STORE, ...parsed, ...prayerMigration, prayerTracker: prayerTrackerLib.seedFromWird(parsed.prayerTracker, wirdNorm), tasbih: { ...DEFAULT_STORE.tasbih, ...(parsed.tasbih ?? {}), custom: Array.isArray(parsed.tasbih?.custom) ? parsed.tasbih.custom.filter((x) => typeof x === 'string' && x.trim()) : [] }, todos: Array.isArray(parsed.todos) ? parsed.todos : [], bookmarks: normalizeBookmarks(parsed.bookmarks), lastRead: normalizeQuranPosition(parsed.lastRead), mushafBookmark: normalizeQuranPosition(parsed.mushafBookmark, { withText: true }), quranSearchHistory: Array.isArray(parsed.quranSearchHistory) ? [...new Set(parsed.quranSearchHistory.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim()))].slice(0, 8) : [], adhkarFavs: Array.isArray(parsed.adhkarFavs) ? [...new Set(parsed.adhkarFavs.map((x) => String(x)).filter(Boolean))] : [], autoCounterInterval: [1, 2, 3, 5, 10].includes(Number(parsed.autoCounterInterval)) ? Number(parsed.autoCounterInterval) : 2, adhkarVoiceRate: adhkarVoice.normalizeVoiceRate(parsed.adhkarVoiceRate), showTranslit: typeof parsed.showTranslit === 'boolean' ? parsed.showTranslit : null, adhkarFontSize: transliterateLib.normalizeAdhkarFontSize(parsed.adhkarFontSize), goals: dailyGoal.normalizeGoals(parsed.goals), wird: wirdNorm, khatmah: khatmahLib.normalizeKhatmah(parsed.khatmah), familyKhatmahs: familyLib.normalizeFamilies(parsed.familyKhatmahs), fastingTracker: ramadanLib.normalizeFastingTracker(parsed.fastingTracker), imsakMinutes: ramadanLib.normalizeImsakMinutes(parsed.imsakMinutes), notifications: notifLib.normalizeNotifications(parsed.notifications) };
+}
+
+// Corrupt bytes are preserved under a backup key before the default
+// store can overwrite them (src/lib/storage.js); a store that parses
+// but cannot be normalized is treated the same way.
+function loadStore() {
+  let raw = null;
+  try { raw = localStorage.getItem(STORE_KEY); } catch { raw = null; }
+  const parsed = storageLib.parseStoredStore(raw);
+  if (parsed.status === 'empty') return DEFAULT_STORE;
+  if (parsed.status === 'corrupt') {
+    storageLib.preserveCorruptRaw(localStorage, raw);
+    return DEFAULT_STORE;
+  }
+  try {
+    return normalizeStore(parsed.value);
   } catch {
+    storageLib.preserveCorruptRaw(localStorage, raw);
     return DEFAULT_STORE;
   }
 }
@@ -991,7 +1005,23 @@ const ADHAN_URL = 'https://cdn.aladhan.com/audio/adhans/a1.mp3';
 const ADHAN_PLAYED_KEY = 'al-rushd-adhan-played'; // last adhan instance played, device only
 const ADHAN_WINDOW_MS = 60000; // fire at the prayer time, or within a minute after it — never before
 export default function App() {
-  const [store, setStore] = useState(loadStore);
+  // Cross-tab sync bookkeeping: the last state both tabs agreed on,
+  // this tab's current state, and the last raw value written/seen, so
+  // two tabs merge instead of overwriting each other (lib/storage.js).
+  const syncedStoreRef = useRef(null);
+  const storeRef = useRef(null);
+  const lastRawRef = useRef(null);
+  const [storageFailed, setStorageFailed] = useState(false);
+  const [store, setStore] = useState(() => {
+    const initial = loadStore();
+    syncedStoreRef.current = initial;
+    storeRef.current = initial;
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (raw && JSON.stringify(initial) === raw) lastRawRef.current = raw;
+    } catch { /* storage unavailable: the save effect will warn */ }
+    return initial;
+  });
   const [tab, setTab] = useState(() => {
     try {
       const wanted = new URLSearchParams(window.location.search).get('tab');
@@ -1084,7 +1114,63 @@ export default function App() {
       onFontSize={(value) => setStore((st) => ({ ...st, adhkarFontSize: value }))} />
   );
 
-  useEffect(() => { localStorage.setItem(STORE_KEY, JSON.stringify(store)); }, [store]);
+  useEffect(() => { storeRef.current = store; }, [store]);
+  useEffect(() => {
+    let raw = null;
+    try { raw = JSON.stringify(store); } catch { raw = null; }
+    if (raw && raw === lastRawRef.current) return;
+    const result = storageLib.writeStore(localStorage, store);
+    if (result.ok) {
+      syncedStoreRef.current = store;
+      lastRawRef.current = result.raw;
+      setStorageFailed(false);
+    } else {
+      // Quota full even after evicting disposable caches, or corrupt
+      // bytes that could not be preserved: keep the changes in memory
+      // and warn instead of crashing or pretending they saved.
+      setStorageFailed(true);
+    }
+  }, [store]);
+  useEffect(() => {
+    const onStorage = (e) => {
+      if (e.key !== STORE_KEY || !e.newValue || e.newValue === lastRawRef.current) return;
+      const parsed = storageLib.parseStoredStore(e.newValue);
+      if (parsed.status !== 'ok') {
+        // Another tab left corrupt bytes: preserve them, keep ours.
+        storageLib.preserveCorruptRaw(localStorage, e.newValue);
+        return;
+      }
+      let remote;
+      try { remote = normalizeStore(parsed.value); } catch {
+        storageLib.preserveCorruptRaw(localStorage, e.newValue);
+        return;
+      }
+      const merged = storageLib.mergeStores(syncedStoreRef.current, storeRef.current, remote);
+      syncedStoreRef.current = remote;
+      lastRawRef.current = e.newValue;
+      if (merged !== storeRef.current) setStore(merged);
+    };
+    const retrySave = () => {
+      if (!storeRef.current) return;
+      let raw = null;
+      try { raw = JSON.stringify(storeRef.current); } catch { raw = null; }
+      if (!raw || raw === lastRawRef.current) return;
+      const result = storageLib.writeStore(localStorage, storeRef.current);
+      if (result.ok) {
+        syncedStoreRef.current = storeRef.current;
+        lastRawRef.current = result.raw;
+        setStorageFailed(false);
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    window.addEventListener('focus', retrySave);
+    document.addEventListener('visibilitychange', retrySave);
+    return () => {
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener('focus', retrySave);
+      document.removeEventListener('visibilitychange', retrySave);
+    };
+  }, []);
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = dirOf(lang);
@@ -1283,7 +1369,7 @@ export default function App() {
         firedNotifs.current.add(e.key);
         const recent = [...firedNotifs.current].slice(-300);
         firedNotifs.current = new Set(recent);
-        localStorage.setItem('al-rushd-notif-fired', JSON.stringify(recent));
+        try { localStorage.setItem('al-rushd-notif-fired', JSON.stringify(recent)); } catch { /* quota: the notification still shows */ }
         notifLib.showNotification(e.title, e.body, e.key, e.url);
       }, Math.max(0, e.at - Date.now())));
     return () => timers.forEach(clearTimeout);
@@ -2116,6 +2202,7 @@ export default function App() {
         </div>
       )}
       <main>
+        {storageFailed && <p className="notice" role="alert">{tr('storageSaveFailed')}</p>}
         {tab === 'dedication' && (<section>
           <button className="back" onClick={() => setTab('home')}>← {tr('back')}</button>
           <section className="card hero" aria-label={tr('dedicationTitle')}>
