@@ -75,6 +75,54 @@ export async function searchVerses(query, lang, scope = 'all') {
 export const reciterSurahUrl = (reciter, surah) =>
   `${reciter.server}${String(surah).padStart(3, '0')}.mp3`;
 
+// Ayah tap ("لمسة آية", fifth P0): Tafsir al-Muyassar (edition
+// ar.muyassar) plus the meaning translation in the interface language,
+// both from the same documented open source as the mushaf text —
+// AlQuran Cloud (Islamic Network), keyless public API. The Muyassar
+// tafsir is Arabic-only in this source, and Filipino/Nepali have no
+// meaning translation there (EDITIONS above is null for them); the UI
+// discloses both instead of inventing a translation. Edition names
+// shown to the user come from the API response itself, so attribution
+// always matches the edition actually served. Only the tapped ayah is
+// fetched; results are cached on the device (latest 60) so re-tapping
+// works offline.
+export const TAFSIR_EDITION = 'ar.muyassar';
+const INSIGHT_STORE = 'al-rushd-ayah-insights-v1';
+function readInsightCache() { try { return JSON.parse(localStorage.getItem(INSIGHT_STORE)) ?? {}; } catch { return {}; } }
+export async function fetchAyahInsight(surah, ayah, lang) {
+  const s = Math.min(114, Math.max(1, Number(surah) || 0));
+  const a = Math.max(1, Number(ayah) || 0);
+  if (!s || !a) throw new Error('bad-ayah');
+  const key = `${s}:${a}:${lang}`;
+  const stored = readInsightCache();
+  if (stored[key]?.tafsir) return stored[key];
+  const ed = editionFor(lang);
+  const editions = ed ? `${TAFSIR_EDITION},${ed}` : TAFSIR_EDITION;
+  const j = await getJson(`https://api.alquran.cloud/v1/ayah/${s}:${a}/editions/${editions}`);
+  const rows = Array.isArray(j.data) ? j.data : [];
+  const byEdition = (id) => rows.find((r) => r?.edition?.identifier === id) ?? null;
+  const tafsirRow = byEdition(TAFSIR_EDITION) ?? rows[0] ?? null;
+  const translationRow = ed ? byEdition(ed) : null;
+  const insight = {
+    surah: s, ayah: a, lang,
+    tafsir: String(tafsirRow?.text ?? '').trim(),
+    tafsirEdition: tafsirRow?.edition?.identifier ?? TAFSIR_EDITION,
+    tafsirEditionName: tafsirRow?.edition?.name ?? tafsirRow?.edition?.englishName ?? '',
+    translation: String(translationRow?.text ?? '').trim(),
+    translationEdition: translationRow?.edition?.identifier ?? ed ?? '',
+    translationEditionName: translationRow?.edition?.englishName ?? translationRow?.edition?.name ?? '',
+    translationAvailable: Boolean(ed && translationRow?.text),
+  };
+  if (!insight.tafsir) throw new Error('no-tafsir');
+  try {
+    stored[key] = insight;
+    const keys = Object.keys(stored);
+    while (keys.length > 60) delete stored[keys.shift()];
+    localStorage.setItem(INSIGHT_STORE, JSON.stringify(stored));
+  } catch { /* storage full/unavailable: the panel still shows online */ }
+  return insight;
+}
+
 // Verse-synced recitation: per-ayah audio files from the AlQuran Cloud CDN,
 // addressed by the global ayah number (1-6236), so the player always knows
 // exactly which ayah is sounding — no invented timings. Only editions with
