@@ -14,6 +14,7 @@ import * as notifLib from './lib/notifications.js';
 import * as locationLib from './lib/location.js';
 import { LANGUAGES, STRINGS, t as translate, dirOf } from './i18n.js';
 import { TRUST } from './data/trust.js';
+import { ADHKAR_VIRTUES } from './data/adhkar-virtues.js';
 
 /* ------------------------------------------------------------------ */
 /* Defensive data normalization                                        */
@@ -202,7 +203,9 @@ const DEFAULT_STORE = {
   prayerAdjustments: { fajr: 0, sunrise: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 },
   countryCode: CITIES[0]?.countryCode ?? '',
   tz: CITIES[0]?.tz ?? 'Asia/Riyadh',
-  hisnFavs: [],
+  hisnFavs: [], // favorite Hisn chapter indexes
+  adhkarFavs: [], // favorite individual dhikr ids (string form), device only
+  autoCounterInterval: 2, // seconds per automatic count
   adhan: false,
   goals: { pages: 5, ayahs: 5 },
   wird: {}, // { 'YYYY-MM-DD': { prayers:[bool×5], sabah, masa, pages, ayahs } }
@@ -236,7 +239,7 @@ function loadStore() {
       prayerAdjustments: prayerLib.normalizeAdjustments?.(parsed.prayerAdjustments) ?? { ...DEFAULT_STORE.prayerAdjustments },
       countryCode: typeof parsed.countryCode === 'string' && parsed.countryCode ? parsed.countryCode : (knownCity?.countryCode ?? ''),
     };
-    return { ...DEFAULT_STORE, ...parsed, ...prayerMigration, tasbih: { ...DEFAULT_STORE.tasbih, ...(parsed.tasbih ?? {}), custom: Array.isArray(parsed.tasbih?.custom) ? parsed.tasbih.custom.filter((x) => typeof x === 'string' && x.trim()) : [] }, todos: Array.isArray(parsed.todos) ? parsed.todos : [], bookmarks: normalizeBookmarks(parsed.bookmarks), lastRead: normalizeQuranPosition(parsed.lastRead), mushafBookmark: normalizeQuranPosition(parsed.mushafBookmark, { withText: true }), quranSearchHistory: Array.isArray(parsed.quranSearchHistory) ? [...new Set(parsed.quranSearchHistory.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim()))].slice(0, 8) : [], goals: { ...DEFAULT_STORE.goals, ...(parsed.goals ?? {}) }, notifications: notifLib.normalizeNotifications(parsed.notifications) };
+    return { ...DEFAULT_STORE, ...parsed, ...prayerMigration, tasbih: { ...DEFAULT_STORE.tasbih, ...(parsed.tasbih ?? {}), custom: Array.isArray(parsed.tasbih?.custom) ? parsed.tasbih.custom.filter((x) => typeof x === 'string' && x.trim()) : [] }, todos: Array.isArray(parsed.todos) ? parsed.todos : [], bookmarks: normalizeBookmarks(parsed.bookmarks), lastRead: normalizeQuranPosition(parsed.lastRead), mushafBookmark: normalizeQuranPosition(parsed.mushafBookmark, { withText: true }), quranSearchHistory: Array.isArray(parsed.quranSearchHistory) ? [...new Set(parsed.quranSearchHistory.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim()))].slice(0, 8) : [], adhkarFavs: Array.isArray(parsed.adhkarFavs) ? [...new Set(parsed.adhkarFavs.map((x) => String(x)).filter(Boolean))] : [], autoCounterInterval: [1, 2, 3, 5, 10].includes(Number(parsed.autoCounterInterval)) ? Number(parsed.autoCounterInterval) : 2, goals: { ...DEFAULT_STORE.goals, ...(parsed.goals ?? {}) }, notifications: notifLib.normalizeNotifications(parsed.notifications) };
   } catch {
     return DEFAULT_STORE;
   }
@@ -371,8 +374,95 @@ function hijriDate(lang, date = new Date()) {
 }
 const dayOfYear = (d = new Date()) =>
   Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 86400000);
-const matches = (q, ...fields) =>
-  !q.trim() || fields.join(' ').toLowerCase().includes(q.trim().toLowerCase());
+// Search ignores Arabic vowel/Uthmani marks and common letter variants,
+// so a dhikr is found whether typed with tashkeel or without it.
+const normalizeSearchText = (value) => String(value ?? '')
+  .normalize('NFKD')
+  .replace(/[\u064B-\u065F\u0670\u0640\u06D6-\u06ED]/g, '')
+  .replace(/[إأآٱ]/g, 'ا')
+  .replace(/ى/g, 'ي')
+  .replace(/ة/g, 'ه')
+  .replace(/ؤ/g, 'و')
+  .replace(/ئ/g, 'ي')
+  .toLowerCase()
+  .replace(/\s+/g, ' ')
+  .trim();
+const matches = (q, ...fields) => {
+  const needle = normalizeSearchText(q);
+  return !needle || normalizeSearchText(fields.join(' ')).includes(needle);
+};
+const virtueOf = (item) => ADHKAR_VIRTUES[item?.id] ?? null;
+const dhikrSearchFields = (item) => {
+  const virtue = virtueOf(item);
+  return [textOf(item), item?.meaningEn ?? '', item?.translitEn ?? '', item?.source ?? '',
+    virtue?.ar ?? '', virtue?.en ?? '', virtue?.source ?? '', virtue?.sourceEn ?? ''];
+};
+
+/* Documented virtue + source for one dhikr. A virtue appears only where
+   adhkar-virtues.js records a checked hadith text and its source; the
+   dhikr's own source is always shown when present. */
+function VirtueSource({ item, tr, lang }) {
+  const virtue = virtueOf(item);
+  const ownSource = cleanSource(item?.source);
+  if (!virtue && !item?.virtue && !ownSource) return null;
+  const showOwn = ownSource && !(virtue && ownSource.includes('كفتاه'));
+  return (
+    <div className="adhkar-virtue-source">
+      {(virtue || item?.virtue) && (
+        <p className="adhkar-virtue">
+          <strong>{tr('virtue')}: </strong>
+          <span {...(lang === 'ar' || !virtue ? { lang: 'ar', dir: 'rtl' } : { lang: 'en', dir: 'ltr' })}>
+            {virtue ? (lang === 'ar' ? virtue.ar : virtue.en) : item.virtue}
+          </span>
+        </p>
+      )}
+      {virtue && (
+        <p className="adhkar-source">
+          <strong>{tr('sourceLabel')}: </strong>
+          <span {...(lang === 'ar' ? { lang: 'ar', dir: 'rtl' } : { lang: 'en', dir: 'ltr' })}>
+            {lang === 'ar' ? virtue.source : virtue.sourceEn}
+          </span>
+        </p>
+      )}
+      {showOwn && (
+        <p className="adhkar-source">
+          {!virtue && <strong>{tr('sourceLabel')}: </strong>}
+          <span lang="ar" dir="rtl">{ownSource}</span>
+        </p>
+      )}
+    </div>
+  );
+}
+function FavoriteStar({ active, tr, onToggle }) {
+  return (
+    <button type="button" className={'adhkar-fav-btn' + (active ? ' active' : '')}
+      aria-pressed={active} aria-label={active ? tr('removeFavorite') : tr('addFavorite')}
+      title={active ? tr('removeFavorite') : tr('addFavorite')} onClick={onToggle}>
+      {active ? '★' : '☆'}
+    </button>
+  );
+}
+/* Timed auto counter controls. It counts at the chosen interval while
+   the user recites; it does not listen to or verify recitation. */
+function AutoCounterControls({ tr, lang, running, intervalSec, onInterval, onToggle, disabled }) {
+  return (
+    <div className="adhkar-auto">
+      <span className="adhkar-auto-label">{tr('autoCounter')}</span>
+      <label className="adhkar-auto-interval">
+        <span>{tr('autoInterval')}</span>
+        <select value={intervalSec} onChange={(e) => onInterval(Number(e.target.value))} aria-label={tr('autoInterval')}>
+          {[1, 2, 3, 5, 10].map((sec) => (
+            <option key={sec} value={sec}>{fmtNum(lang, sec)} {tr('secondsUnit')}</option>
+          ))}
+        </select>
+      </label>
+      <button type="button" className={'adhkar-auto-btn' + (running ? ' running' : '')}
+        aria-pressed={running} disabled={disabled} onClick={onToggle}>
+        {running ? `⏸ ${tr('stopAutoCounter')}` : `▶ ${tr('startAutoCounter')}`}
+      </button>
+    </div>
+  );
+}
 
 function Countdown({ target, label }) {
   const [now, setNow] = useState(() => new Date());
@@ -410,7 +500,11 @@ export default function App() {
   const [verseQueryUsed, setVerseQueryUsed] = useState(''); // spelling that matched, for highlighting
   const [reciterIdx, setReciterIdx] = useState(0);
   const [adhkarQuery, setAdhkarQuery] = useState('');
+  const [adhkarFavsOnly, setAdhkarFavsOnly] = useState(false);
   const [hisnFavsOnly, setHisnFavsOnly] = useState(false);
+  const [hisnItemQuery, setHisnItemQuery] = useState('');
+  const [autoAdhkar, setAutoAdhkar] = useState(null); // { kind, index } | null
+  const [autoHisn, setAutoHisn] = useState(null); // { chapter, index } | null
   const [gpsError, setGpsError] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
   const [searched, setSearched] = useState(false);
@@ -884,6 +978,129 @@ export default function App() {
     setStore((s) => ({ ...s, adhkar: { ...s.adhkar, [todayKey()]: { ...(s.adhkar[todayKey()] ?? {}), [adhkarKind]: nextCounts } } }));
     if (adhkarList.every((a, j) => (nextCounts[j] ?? 0) >= numOf(a.count ?? a.repeat, 1))) setDay({ [adhkarKind]: true });
   };
+  const resetAdhkar = (i) => {
+    const nextCounts = { ...adhkarCounts, [i]: 0 };
+    setStore((s) => ({ ...s, adhkar: { ...s.adhkar, [todayKey()]: { ...(s.adhkar[todayKey()] ?? {}), [adhkarKind]: nextCounts } } }));
+    setDay({ [adhkarKind]: false });
+  };
+  const bumpHisn = (chapter, i, target) => {
+    const key = `${chapter}:${i}`;
+    setStore((s) => {
+      const cur = s.hisnCounts[key] ?? 0;
+      if (cur >= target) return s;
+      return { ...s, hisnCounts: { ...s.hisnCounts, [key]: cur + 1 } };
+    });
+  };
+  const resetHisn = (chapter, i) => {
+    const key = `${chapter}:${i}`;
+    setStore((s) => ({ ...s, hisnCounts: { ...s.hisnCounts, [key]: 0 } }));
+  };
+
+  /* Individual-dhikr favorites, by dhikr id, stored only on this device.
+     The same dhikr in morning/evening/Hisn shares one favorite. */
+  const adhkarFavSet = new Set((store.adhkarFavs ?? []).map(String));
+  const toggleAdhkarFav = (item) => {
+    if (item?.id == null) return;
+    const id = String(item.id);
+    setStore((s) => {
+      const favs = (s.adhkarFavs ?? []).map(String);
+      return { ...s, adhkarFavs: favs.includes(id) ? favs.filter((x) => x !== id) : [...favs, id] };
+    });
+  };
+  const favoriteDhikrEntries = (() => {
+    const seen = new Set();
+    const out = [];
+    HISN_CHAPTERS.forEach((chapter, chapterIdx) => {
+      (chapter.adhkar ?? []).forEach((item, itemIdx) => {
+        const id = String(item.id);
+        if (adhkarFavSet.has(id) && !seen.has(id)) {
+          seen.add(id);
+          out.push({ item, chapter, chapterIdx, itemIdx });
+        }
+      });
+    });
+    // Morning/evening additions that are not Hisn items (x*/y* ids).
+    [...ADHKAR_SABAH, ...ADHKAR_MASA].forEach((item) => {
+      const id = String(item.id);
+      if (adhkarFavSet.has(id) && !seen.has(id)) {
+        seen.add(id);
+        out.push({ item, chapter: null, chapterIdx: null, itemIdx: null });
+      }
+    });
+    return out;
+  })();
+  const visibleAdhkar = adhkarList
+    .map((item, index) => ({ item, index }))
+    .filter(({ item }) => matches(adhkarQuery, ...dhikrSearchFields(item)))
+    .filter(({ item }) => !adhkarFavsOnly || adhkarFavSet.has(String(item.id)));
+  const visibleHisnChapters = HISN_CHAPTERS
+    .map((chapter, index) => ({ chapter, index }))
+    .filter(({ chapter, index }) => (!hisnFavsOnly || (store.hisnFavs ?? []).includes(index))
+      && (matches(hisnQuery, chapter.title, chapter.titleEn ?? '')
+        || (chapter.adhkar ?? []).some((item) => matches(hisnQuery, ...dhikrSearchFields(item)))));
+  const currentHisnItems = hisnChapter === null ? [] : (HISN_CHAPTERS[hisnChapter].adhkar ?? [])
+    .map((item, index) => ({ item, index }))
+    .filter(({ item }) => matches(hisnItemQuery, ...dhikrSearchFields(item)));
+
+  /* Auto counter: counts one step per chosen interval for one dhikr,
+     stops at its target, then moves to the next unfinished dhikr in
+     the same list/chapter. Leaving the tab or switching list/chapter
+     stops it. It never listens to recitation. */
+  const autoIntervalMs = ([1, 2, 3, 5, 10].includes(Number(store.autoCounterInterval))
+    ? Number(store.autoCounterInterval) : 2) * 1000;
+  const setAutoInterval = (sec) => setStore((s) => ({ ...s, autoCounterInterval: sec }));
+  useEffect(() => { if (tab !== 'adhkar') setAutoAdhkar(null); }, [tab]);
+  useEffect(() => { if (tab !== 'hisn') setAutoHisn(null); }, [tab]);
+  useEffect(() => {
+    if (!autoAdhkar) return undefined;
+    if (autoAdhkar.kind !== adhkarKind) { setAutoAdhkar(null); return undefined; }
+    const list = autoAdhkar.kind === 'sabah' ? ADHKAR_SABAH : ADHKAR_MASA;
+    const item = list[autoAdhkar.index];
+    if (!item) { setAutoAdhkar(null); return undefined; }
+    const target = numOf(item.count ?? item.repeat, 1);
+    const cur = store.adhkar[todayKey()]?.[autoAdhkar.kind]?.[autoAdhkar.index] ?? 0;
+    if (cur >= target) {
+      const counts = store.adhkar[todayKey()]?.[autoAdhkar.kind] ?? {};
+      const nextIndex = list.findIndex((a, j) => j > autoAdhkar.index
+        && (counts[j] ?? 0) < numOf(a.count ?? a.repeat, 1));
+      const id = setTimeout(() => {
+        if (nextIndex === -1) { setAutoAdhkar(null); return; }
+        setAdhkarQuery('');
+        setAdhkarFavsOnly(false);
+        setAutoAdhkar({ kind: autoAdhkar.kind, index: nextIndex });
+        setTimeout(() => document.getElementById(`adhkar-${autoAdhkar.kind}-${nextIndex}`)
+          ?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
+      }, 700);
+      return () => clearTimeout(id);
+    }
+    if (target === 1) return undefined; // single-count dhikr: wait for the user's tap
+    const id = setInterval(() => bumpAdhkar(autoAdhkar.index, target), autoIntervalMs);
+    return () => clearInterval(id);
+  }, [autoAdhkar, adhkarKind, store.adhkar, autoIntervalMs]);
+  useEffect(() => {
+    if (!autoHisn) return undefined;
+    if (autoHisn.chapter !== hisnChapter) { setAutoHisn(null); return undefined; }
+    const list = HISN_CHAPTERS[autoHisn.chapter]?.adhkar ?? [];
+    const item = list[autoHisn.index];
+    if (!item) { setAutoHisn(null); return undefined; }
+    const target = numOf(item.count, 1);
+    const cur = store.hisnCounts[`${autoHisn.chapter}:${autoHisn.index}`] ?? 0;
+    if (cur >= target) {
+      const nextIndex = list.findIndex((a, j) => j > autoHisn.index
+        && (store.hisnCounts[`${autoHisn.chapter}:${j}`] ?? 0) < numOf(a.count, 1));
+      const id = setTimeout(() => {
+        if (nextIndex === -1) { setAutoHisn(null); return; }
+        setHisnItemQuery('');
+        setAutoHisn({ chapter: autoHisn.chapter, index: nextIndex });
+        setTimeout(() => document.getElementById(`hisn-${autoHisn.chapter}-${nextIndex}`)
+          ?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
+      }, 700);
+      return () => clearTimeout(id);
+    }
+    if (target === 1) return undefined; // single-count dhikr: wait for the user's tap
+    const id = setInterval(() => bumpHisn(autoHisn.chapter, autoHisn.index, target), autoIntervalMs);
+    return () => clearInterval(id);
+  }, [autoHisn, hisnChapter, store.hisnCounts, autoIntervalMs]);
 
   const tasbih = store.tasbih;
   const tasbihCustom = Array.isArray(tasbih.custom) ? tasbih.custom : [];
@@ -1205,33 +1422,78 @@ export default function App() {
         </section>)}
         {tab === 'adhkar' && (<section>
           <div className="segmented">
-            <button className={adhkarKind === 'sabah' ? 'active' : ''} onClick={() => setAdhkarKind('sabah')}>{tr('sabah')}</button>
-            <button className={adhkarKind === 'masa' ? 'active' : ''} onClick={() => setAdhkarKind('masa')}>{tr('masa')}</button>
+            <button className={adhkarKind === 'sabah' ? 'active' : ''} onClick={() => { setAutoAdhkar(null); setAdhkarKind('sabah'); }}>{tr('sabah')}</button>
+            <button className={adhkarKind === 'masa' ? 'active' : ''} onClick={() => { setAutoAdhkar(null); setAdhkarKind('masa'); }}>{tr('masa')}</button>
           </div>
-          <SearchBox value={adhkarQuery} onChange={setAdhkarQuery} placeholder={tr('search')} />
-          {adhkarList.map((a, i) => {
-            if (!matches(adhkarQuery, textOf(a), a.meaningEn ?? '')) return null;
+          <SearchBox value={adhkarQuery} onChange={setAdhkarQuery} placeholder={tr('adhkarSearch')} />
+          <div className="adhkar-tools">
+            <button className={adhkarFavsOnly ? 'primary' : 'back'} aria-pressed={adhkarFavsOnly}
+              onClick={() => setAdhkarFavsOnly(!adhkarFavsOnly)}>★ {tr('favoriteAdhkar')}</button>
+          </div>
+          <p className="notice">{tr('autoCounterHint')}</p>
+          <p className="notice">{tr('virtueNote')}</p>
+          {visibleAdhkar.length === 0 && <Empty text={adhkarFavsOnly && !adhkarQuery ? tr('noFavoriteAdhkar') : tr('noResults')} />}
+          {visibleAdhkar.map(({ item: a, index: i }) => {
             const target = numOf(a.count ?? a.repeat, 1); const cur = adhkarCounts[i] ?? 0;
+            const running = autoAdhkar?.kind === adhkarKind && autoAdhkar?.index === i;
             return (
-              <article key={i} className="card dhikr">
-                <p className="arabic" lang="ar">{textOf(a)}</p>
+              <article key={`${adhkarKind}-${a.id}-${i}`} id={`adhkar-${adhkarKind}-${i}`} className={'card dhikr' + (running ? ' auto-running' : '')}>
+                <div className="dhikr-head">
+                  <FavoriteStar active={adhkarFavSet.has(String(a.id))} tr={tr} onToggle={() => toggleAdhkarFav(a)} />
+                </div>
+                <p className="arabic" lang="ar" dir="rtl">{textOf(a)}</p>
                 {lang !== 'ar' && a.meaningEn && <p lang="en" dir="ltr">{a.meaningEn}</p>}
                 {lang !== 'ar' && a.translitEn && <p className="source" lang="en" dir="ltr">{a.translitEn}</p>}
-                {a.virtue && <p className="source">{a.virtue}</p>}
-                {a.source && <p className="source">{cleanSource(a.source)}</p>}
+                <VirtueSource item={a} tr={tr} lang={lang} />
                 <button className="counter" disabled={cur >= target} onClick={() => bumpAdhkar(i, target)}>
                   {cur >= target ? tr('completed') : <span dir="ltr">{fmtNum(lang, cur)} / {fmtNum(lang, target)}</span>}
                 </button>
+                {target > 1 && (
+                  <AutoCounterControls tr={tr} lang={lang} running={running}
+                    intervalSec={Number(store.autoCounterInterval) || 2}
+                    onInterval={setAutoInterval}
+                    disabled={cur >= target && !running}
+                    onToggle={() => setAutoAdhkar(running ? null : { kind: adhkarKind, index: i })} />
+                )}
+                {cur > 0 && (
+                  <button type="button" className="adhkar-reset" onClick={() => { if (running) setAutoAdhkar(null); resetAdhkar(i); }}>
+                    ↺ {tr('resetCount')}
+                  </button>
+                )}
               </article>
             );
           })}
         </section>)}
         {tab === 'hisn' && (hisnChapter === null ? (<section>
-          <SearchBox value={hisnQuery} onChange={setHisnQuery} placeholder={tr('search')} />
+          <SearchBox value={hisnQuery} onChange={setHisnQuery} placeholder={tr('adhkarSearch')} />
           <button className={hisnFavsOnly ? 'primary' : 'back'} aria-pressed={hisnFavsOnly} onClick={() => setHisnFavsOnly(!hisnFavsOnly)}>★ {tr('favorites')}</button>
-          {HISN_CHAPTERS.map((c, i) => matches(hisnQuery, c.title, c.titleEn ?? '') && (!hisnFavsOnly || (store.hisnFavs ?? []).includes(i)) && (
+          {hisnFavsOnly && (<>
+            <h3>{tr('favoriteAdhkar')}</h3>
+            {favoriteDhikrEntries.length === 0 && <Empty text={tr('noFavoriteAdhkar')} />}
+            {favoriteDhikrEntries.map(({ item, chapter, chapterIdx, itemIdx }) => (
+              <article key={`fav-${item.id}`} className="card dhikr">
+                <div className="dhikr-head">
+                  <FavoriteStar active tr={tr} onToggle={() => toggleAdhkarFav(item)} />
+                  {chapter && <span className="source">{lang === 'en' && chapter.titleEn ? chapter.titleEn : chapter.title}</span>}
+                </div>
+                <p className="arabic" lang="ar" dir="rtl">{textOf(item)}</p>
+                {lang !== 'ar' && item.meaningEn && <p lang="en" dir="ltr">{item.meaningEn}</p>}
+                <VirtueSource item={item} tr={tr} lang={lang} />
+                {chapterIdx !== null && (
+                  <button className="primary" onClick={() => {
+                    setHisnItemQuery('');
+                    setHisnChapter(chapterIdx);
+                    setTimeout(() => document.getElementById(`hisn-${chapterIdx}-${itemIdx}`)
+                      ?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
+                  }}>{lang === 'en' && chapter.titleEn ? chapter.titleEn : chapter.title}</button>
+                )}
+              </article>
+            ))}
+          </>)}
+          {visibleHisnChapters.length === 0 && <Empty text={tr('noResults')} />}
+          {visibleHisnChapters.map(({ chapter: c, index: i }) => (
             <div key={i} className="row hisnrow">
-              <button className="listitem grow" onClick={() => setHisnChapter(i)}>{fmtNum(lang, c.id ?? i + 1)}. {lang === 'en' && c.titleEn ? c.titleEn : c.title}</button>
+              <button className="listitem grow" onClick={() => { setAutoHisn(null); setHisnItemQuery(hisnQuery); setHisnChapter(i); }}>{fmtNum(lang, c.id ?? i + 1)}. {lang === 'en' && c.titleEn ? c.titleEn : c.title}</button>
               <button className="favbtn" aria-label={tr('favorites')} aria-pressed={(store.hisnFavs ?? []).includes(i)}
                 onClick={() => setStore((s) => ({ ...s, hisnFavs: (s.hisnFavs ?? []).includes(i) ? s.hisnFavs.filter((x) => x !== i) : [...(s.hisnFavs ?? []), i] }))}>
                 {(store.hisnFavs ?? []).includes(i) ? '★' : '☆'}
@@ -1239,19 +1501,39 @@ export default function App() {
             </div>
           ))}
         </section>) : (<section>
-          <button className="back" onClick={() => setHisnChapter(null)}>← {tr('back')}</button>
+          <button className="back" onClick={() => { setAutoHisn(null); setHisnChapter(null); }}>← {tr('back')}</button>
           <h2>{lang === 'en' && HISN_CHAPTERS[hisnChapter].titleEn ? HISN_CHAPTERS[hisnChapter].titleEn : HISN_CHAPTERS[hisnChapter].title}</h2>
-          {(HISN_CHAPTERS[hisnChapter].adhkar ?? []).map((a, i) => {
+          <SearchBox value={hisnItemQuery} onChange={setHisnItemQuery} placeholder={tr('searchInChapter')} />
+          <p className="notice">{tr('autoCounterHint')}</p>
+          <p className="notice">{tr('virtueNote')}</p>
+          {currentHisnItems.length === 0 && <Empty text={tr('noResults')} />}
+          {currentHisnItems.map(({ item: a, index: i }) => {
             const key = `${hisnChapter}:${i}`; const target = numOf(a.count, 1); const cur = store.hisnCounts[key] ?? 0;
+            const running = autoHisn?.chapter === hisnChapter && autoHisn?.index === i;
             return (
-              <article key={i} className="card dhikr">
-                <p className="arabic" lang="ar">{textOf(a)}</p>
+              <article key={`${hisnChapter}-${a.id}-${i}`} id={`hisn-${hisnChapter}-${i}`} className={'card dhikr' + (running ? ' auto-running' : '')}>
+                <div className="dhikr-head">
+                  <FavoriteStar active={adhkarFavSet.has(String(a.id))} tr={tr} onToggle={() => toggleAdhkarFav(a)} />
+                </div>
+                <p className="arabic" lang="ar" dir="rtl">{textOf(a)}</p>
                 {lang !== 'ar' && a.meaningEn && <p lang="en" dir="ltr">{a.meaningEn}</p>}
                 {lang !== 'ar' && a.translitEn && <p className="source" lang="en" dir="ltr">{a.translitEn}</p>}
-                {a.source && <p className="source">{cleanSource(a.source)}</p>}
-                <button className="counter" disabled={cur >= target} onClick={() => setStore((s) => ({ ...s, hisnCounts: { ...s.hisnCounts, [key]: cur + 1 } }))}>
+                <VirtueSource item={a} tr={tr} lang={lang} />
+                <button className="counter" disabled={cur >= target} onClick={() => bumpHisn(hisnChapter, i, target)}>
                   {cur >= target ? tr('completed') : <span dir="ltr">{fmtNum(lang, cur)} / {fmtNum(lang, target)}</span>}
                 </button>
+                {target > 1 && (
+                  <AutoCounterControls tr={tr} lang={lang} running={running}
+                    intervalSec={Number(store.autoCounterInterval) || 2}
+                    onInterval={setAutoInterval}
+                    disabled={cur >= target && !running}
+                    onToggle={() => setAutoHisn(running ? null : { chapter: hisnChapter, index: i })} />
+                )}
+                {cur > 0 && (
+                  <button type="button" className="adhkar-reset" onClick={() => { if (running) setAutoHisn(null); resetHisn(hisnChapter, i); }}>
+                    ↺ {tr('resetCount')}
+                  </button>
+                )}
               </article>
             );
           })}

@@ -443,3 +443,22 @@ input[type=time],input[type=date],input[type=text]{
 .insight-tafsir{font-family:var(--serif);font-size:19px;line-height:2.05;text-align:justify;margin:6px 0}
 .ayah-insight .source{margin:4px 0 0}
 .ayah-insight button{min-height:44px}
+
+/* Adhkar search, favorites, virtue/source, auto counter (sixth P0, 2026-12-28) */
+.adhkar-tools{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.dhikr-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.adhkar-fav-btn{min-width:44px;min-height:44px;border:1px solid var(--line-soft);border-radius:12px;background:transparent;color:var(--muted);font-size:22px;line-height:1;cursor:pointer}
+.adhkar-fav-btn.active{color:var(--gold);border-color:var(--gold)}
+.adhkar-virtue-source{border-top:1px solid var(--line-soft);margin-top:10px;padding-top:8px}
+.adhkar-virtue{margin:4px 0;line-height:1.9}
+.adhkar-virtue strong,.adhkar-source strong{color:var(--gold)}
+.adhkar-source{margin:4px 0;color:var(--muted);font-size:14.5px;line-height:1.85}
+.adhkar-auto{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
+.adhkar-auto-label{color:var(--gold);font-weight:700}
+.adhkar-auto-interval{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:14px}
+.adhkar-auto-interval select{min-height:44px}
+.adhkar-auto-btn{min-height:44px;border:1px solid var(--gold);border-radius:12px;background:transparent;color:var(--gold-bright);padding:8px 14px;cursor:pointer}
+.adhkar-auto-btn.running{background:var(--gold);color:#1b1607;font-weight:700}
+.adhkar-auto-btn:disabled{opacity:.45;cursor:not-allowed}
+.dhikr.auto-running{outline:2px solid var(--gold);outline-offset:2px}
+.adhkar-reset{display:block;margin:10px auto 0;min-height:44px;border:0;background:transparent;color:var(--muted);cursor:pointer}
