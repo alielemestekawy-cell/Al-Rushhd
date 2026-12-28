@@ -425,4 +425,7 @@ export default {
   "vibration": "Vibración al contar",
   "vibrationHint": "Una vibración ligera con cada cuenta y una más clara al llegar al objetivo, donde tu dispositivo y navegador lo admitan. Desactívala aquí; también se detiene automáticamente con la preferencia de movimiento reducido.",
   "tapAnywhereToCount": "Toca en cualquier parte de aquí para contar",
+  "nowPlaying": "Reproduciendo ahora",
+  "playbackSpeed": "Velocidad de reproducción",
+  "seekPosition": "Posición de reproducción",
 };

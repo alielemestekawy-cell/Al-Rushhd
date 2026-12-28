@@ -425,4 +425,7 @@ export default {
   "vibration": "Sayma titreşimi",
   "vibrationHint": "Her sayımda hafif, hedefe ulaşınca daha belirgin bir titreşim; cihazınız ve tarayıcınız desteklediğinde. Buradan kapatın; azaltılmış hareket tercihiyle de kendiliğinden durur.",
   "tapAnywhereToCount": "Saymak için burada herhangi bir yere dokunun",
+  "nowPlaying": "Şimdi çalıyor",
+  "playbackSpeed": "Oynatma hızı",
+  "seekPosition": "Oynatma konumu",
 };

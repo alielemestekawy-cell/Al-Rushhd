@@ -425,4 +425,7 @@ export default {
   "vibration": "Counting vibration",
   "vibrationHint": "A light vibration with each count and a clearer one at the target, where your device and browser support it. Turn it off here; it also stops automatically with the reduced-motion preference.",
   "tapAnywhereToCount": "Tap anywhere here to count",
+  "nowPlaying": "Now playing",
+  "playbackSpeed": "Playback speed",
+  "seekPosition": "Playback position",
 };

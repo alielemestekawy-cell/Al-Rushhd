@@ -425,4 +425,7 @@ export default {
   "vibration": "Getaran hitungan",
   "vibrationHint": "Getaran ringan pada setiap hitungan dan getaran lebih jelas saat mencapai target, di tempat perangkat dan peramban Anda mendukungnya. Matikan di sini; getaran juga berhenti otomatis dengan preferensi kurangi gerakan.",
   "tapAnywhereToCount": "Ketuk di mana saja di sini untuk menghitung",
+  "nowPlaying": "Sedang diputar",
+  "playbackSpeed": "Kecepatan putar",
+  "seekPosition": "Posisi putar",
 };

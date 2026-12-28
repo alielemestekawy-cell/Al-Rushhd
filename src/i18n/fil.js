@@ -425,4 +425,7 @@ export default {
   "vibration": "Vibration sa pagbilang",
   "vibrationHint": "Mahinang vibration sa bawat bilang at mas malinaw pagdating sa target, kung sinusuportahan ito ng iyong device at browser. I-off ito rito; kusang humihinto rin ito kapag naka-reduced motion.",
   "tapAnywhereToCount": "Pindutin kahit saan dito upang magbilang",
+  "nowPlaying": "Kasalukuyang pinapatugtog",
+  "playbackSpeed": "Bilis ng playback",
+  "seekPosition": "Posisyon ng playback",
 };

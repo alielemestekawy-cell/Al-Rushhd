@@ -425,4 +425,7 @@ export default {
   "vibration": "Vibration du compteur",
   "vibrationHint": "Une légère vibration à chaque compte et une plus nette à l’objectif, lorsque votre appareil et votre navigateur le permettent. Désactivez-la ici ; elle s’arrête aussi automatiquement avec la préférence de mouvement réduit.",
   "tapAnywhereToCount": "Appuyez n’importe où ici pour compter",
+  "nowPlaying": "Lecture en cours",
+  "playbackSpeed": "Vitesse de lecture",
+  "seekPosition": "Position de lecture",
 };

@@ -425,4 +425,7 @@ export default {
   "vibration": "Getaran kiraan",
   "vibrationHint": "Getaran ringan pada setiap kiraan dan getaran lebih jelas apabila mencapai sasaran, di tempat peranti dan pelayar anda menyokongnya. Matikannya di sini; ia juga berhenti secara automatik dengan pilihan kurangkan gerakan.",
   "tapAnywhereToCount": "Ketik di mana-mana di sini untuk mengira",
+  "nowPlaying": "Sedang dimainkan",
+  "playbackSpeed": "Kelajuan main balik",
+  "seekPosition": "Kedudukan main balik",
 };

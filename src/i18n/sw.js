@@ -425,4 +425,7 @@ export default {
   "vibration": "Mtetemo wa kuhesabu",
   "vibrationHint": "Mtetemo mwepesi kwa kila hesabu na ulio wazi zaidi unapofikia lengo, pale kifaa na kivinjari chako vinapouunga mkono. Uizime hapa; pia husimama wenyewe ukiwa na upendeleo wa kupunguza mwendo.",
   "tapAnywhereToCount": "Bonyeza popote hapa kuhesabu",
+  "nowPlaying": "Inachezwa sasa",
+  "playbackSpeed": "Kasi ya uchezaji",
+  "seekPosition": "Nafasi ya uchezaji",
 };
