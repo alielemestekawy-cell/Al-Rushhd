@@ -406,4 +406,9 @@ export default {
   "globalSearch": "Search for a section, dhikr, or verse…",
   "globalSearchHint": "One search reaches any section, dhikr, or verse. Verse search needs internet unless already saved.",
   "searchSections": "Sections",
+  "appearance": "Appearance",
+  "themeDark": "Dark",
+  "themeLight": "Light",
+  "uiFontSize": "Interface text size",
+  "sizeExtraLarge": "Extra large",
 };

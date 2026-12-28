@@ -406,4 +406,9 @@ export default {
   "globalSearch": "Cari bagian, dzikir, atau ayat…",
   "globalSearchHint": "Satu pencarian menjangkau bagian, dzikir, atau ayat apa pun. Pencarian ayat memerlukan internet kecuali sudah tersimpan.",
   "searchSections": "Bagian",
+  "appearance": "Tampilan",
+  "themeDark": "Gelap",
+  "themeLight": "Terang",
+  "uiFontSize": "Ukuran huruf antarmuka",
+  "sizeExtraLarge": "Sangat besar",
 };

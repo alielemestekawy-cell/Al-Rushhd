@@ -406,4 +406,9 @@ export default {
   "globalSearch": "বিভাগ, যিকর বা আয়াত খুঁজুন…",
   "globalSearchHint": "এক খোঁজেই যেকোনো বিভাগ, যিকর বা আয়াতে পৌঁছান। সংরক্ষিত না থাকলে আয়াত খুঁজতে ইন্টারনেট লাগবে।",
   "searchSections": "বিভাগ",
+  "appearance": "রূপ",
+  "themeDark": "গাঢ়",
+  "themeLight": "হালকা",
+  "uiFontSize": "ইন্টারফেসের হরফের আকার",
+  "sizeExtraLarge": "অতিরিক্ত বড়",
 };

@@ -406,4 +406,9 @@ export default {
   "globalSearch": "ابحث عن قسم أو ذكر أو آية…",
   "globalSearchHint": "بحث واحد يصل إلى أي قسم أو ذكر أو آية. بحث الآيات يحتاج إنترنت ما لم تكن محفوظة.",
   "searchSections": "الأقسام",
+  "appearance": "المظهر",
+  "themeDark": "الوضع الداكن",
+  "themeLight": "الوضع الفاتح",
+  "uiFontSize": "حجم خط الواجهة",
+  "sizeExtraLarge": "كبير جدًا",
 };

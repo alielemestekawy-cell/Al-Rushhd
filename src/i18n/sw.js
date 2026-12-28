@@ -406,4 +406,9 @@ export default {
   "globalSearch": "Tafuta sehemu, dhikr au aya…",
   "globalSearchHint": "Utafutaji mmoja hufikia sehemu, dhikr au aya yoyote. Utafutaji wa aya huhitaji intaneti isipokuwa zimehifadhiwa.",
   "searchSections": "Sehemu",
+  "appearance": "Mwonekano",
+  "themeDark": "Hali ya giza",
+  "themeLight": "Hali ya mwanga",
+  "uiFontSize": "Ukubwa wa herufi za kiolesura",
+  "sizeExtraLarge": "Kubwa sana",
 };

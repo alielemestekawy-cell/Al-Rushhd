@@ -406,4 +406,9 @@ export default {
   "globalSearch": "खण्ड, जिक्र वा आयत खोज्नुहोस्…",
   "globalSearchHint": "एउटै खोजले कुनै पनि खण्ड, जिक्र वा आयतमा पुग्नुहोस्। सुरक्षित नभए आयत खोज्न इन्टरनेट चाहिन्छ।",
   "searchSections": "खण्डहरू",
+  "appearance": "रूप",
+  "themeDark": "गाढा",
+  "themeLight": "हल्का",
+  "uiFontSize": "इन्टरफेस फन्ट आकार",
+  "sizeExtraLarge": "धेरै ठूलो",
 };

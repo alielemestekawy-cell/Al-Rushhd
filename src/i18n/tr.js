@@ -406,4 +406,9 @@ export default {
   "globalSearch": "Bir bölüm, zikir veya ayet arayın…",
   "globalSearchHint": "Tek aramayla her bölüme, zikre veya ayete ulaşın. Kayıtlı değilse ayet araması internet ister.",
   "searchSections": "Bölümler",
+  "appearance": "Görünüm",
+  "themeDark": "Koyu",
+  "themeLight": "Açık",
+  "uiFontSize": "Arayüz yazı boyutu",
+  "sizeExtraLarge": "Çok büyük",
 };

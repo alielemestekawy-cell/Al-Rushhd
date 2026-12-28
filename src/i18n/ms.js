@@ -406,4 +406,9 @@ export default {
   "globalSearch": "Cari bahagian, zikir atau ayat…",
   "globalSearchHint": "Satu carian menjangkau mana-mana bahagian, zikir atau ayat. Carian ayat memerlukan internet kecuali sudah disimpan.",
   "searchSections": "Bahagian",
+  "appearance": "Penampilan",
+  "themeDark": "Gelap",
+  "themeLight": "Cerah",
+  "uiFontSize": "Saiz fon antara muka",
+  "sizeExtraLarge": "Sangat besar",
 };

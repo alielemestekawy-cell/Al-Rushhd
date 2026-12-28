@@ -406,4 +406,9 @@ export default {
   "globalSearch": "بخش، ذکر یا آیه‌ای را جستجو کنید…",
   "globalSearchHint": "با یک جستجو به هر بخش، ذکر یا آیه برسید. جستجوی آیات، اگر ذخیره نشده باشند، به اینترنت نیاز دارد.",
   "searchSections": "بخش‌ها",
+  "appearance": "ظاهر",
+  "themeDark": "تیره",
+  "themeLight": "روشن",
+  "uiFontSize": "اندازه قلم رابط کاربری",
+  "sizeExtraLarge": "بسیار بزرگ",
 };

@@ -406,4 +406,9 @@ export default {
   "globalSearch": "Maghanap ng seksyon, dhikr, o talata…",
   "globalSearchHint": "Isang paghahanap para sa anumang seksyon, dhikr, o talata. Kailangan ng internet sa paghahanap ng talata maliban kung naka-save na.",
   "searchSections": "Mga Seksyon",
+  "appearance": "Hitsura",
+  "themeDark": "Madilim",
+  "themeLight": "Maliwanag",
+  "uiFontSize": "Laki ng titik ng interface",
+  "sizeExtraLarge": "Napakalaki",
 };

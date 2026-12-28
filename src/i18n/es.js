@@ -406,4 +406,9 @@ export default {
   "globalSearch": "Busca una sección, un dhikr o un versículo…",
   "globalSearchHint": "Una búsqueda llega a cualquier sección, dhikr o versículo. Buscar versículos necesita internet salvo que ya estén guardados.",
   "searchSections": "Secciones",
+  "appearance": "Apariencia",
+  "themeDark": "Oscuro",
+  "themeLight": "Claro",
+  "uiFontSize": "Tamaño del texto de la interfaz",
+  "sizeExtraLarge": "Muy grande",
 };

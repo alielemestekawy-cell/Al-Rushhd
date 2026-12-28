@@ -406,4 +406,9 @@ export default {
   "globalSearch": "कोई अनुभाग, ज़िक्र या आयत खोजें…",
   "globalSearchHint": "एक खोज से किसी भी अनुभाग, ज़िक्र या आयत तक पहुँचें। सहेजी न हों तो आयत खोज के लिए इंटरनेट चाहिए।",
   "searchSections": "अनुभाग",
+  "appearance": "रूप",
+  "themeDark": "गहरा",
+  "themeLight": "हल्का",
+  "uiFontSize": "इंटरफ़ेस फ़ॉन्ट आकार",
+  "sizeExtraLarge": "बहुत बड़ा",
 };

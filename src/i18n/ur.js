@@ -406,4 +406,9 @@ export default {
   "globalSearch": "کسی حصے، ذکر یا آیت کو تلاش کریں…",
   "globalSearchHint": "ایک تلاش سے کسی بھی حصے، ذکر یا آیت تک پہنچیں۔ آیات کی تلاش کے لیے انٹرنیٹ چاہیے جب تک محفوظ نہ ہوں۔",
   "searchSections": "حصے",
+  "appearance": "ظاہری شکل",
+  "themeDark": "گہرا",
+  "themeLight": "روشن",
+  "uiFontSize": "انٹرفیس کے حرف کا سائز",
+  "sizeExtraLarge": "بہت بڑا",
 };
