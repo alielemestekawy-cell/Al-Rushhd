@@ -33,6 +33,7 @@ import * as ayahMenuLib from './lib/ayahMenu.js';
 import * as feedbackLib from './lib/feedbackStates.js';
 import * as mushafThemeLib from './lib/mushafTheme.js';
 import * as feelingsLib from './lib/feelings.js';
+import * as qiblaVoiceLib from './lib/qiblaVoice.js';
 import { LANGUAGES, dirOf, loadStringBundle, translateFrom } from './i18n.js';
 import { loadContentLocale } from './data/content-i18n/index.js';
 
@@ -1241,6 +1242,17 @@ export default function App({ initialStrings = null } = {}) {
   const [speakingDhikr, setSpeakingDhikr] = useState(null); // surface-specific dhikr key | null
   const [countAnnounce, setCountAnnounce] = useState(''); // screen-reader completion announcement
   const [adhkarVoiceAvailable, setAdhkarVoiceAvailable] = useState(() => adhkarVoice.hasLocalArabicVoice());
+  // Spoken qibla guidance (UI/UX P2-3): live session only — heading
+  // is never stored, and only a local device voice ever speaks.
+  const [qiblaGuidanceOn, setQiblaGuidanceOn] = useState(false);
+  const [qiblaHeading, setQiblaHeading] = useState(null);
+  const [qiblaCompassMissing, setQiblaCompassMissing] = useState(false);
+  const [qiblaVoiceAvailable, setQiblaVoiceAvailable] = useState(false);
+  const qiblaHandlerRef = useRef(null);
+  const qiblaTimerRef = useRef(null);
+  const qiblaSpokenRef = useRef(null);
+  const qiblaHeadingRef = useRef(null);
+  const qiblaAbsoluteRef = useRef(false);
   const [gpsError, setGpsError] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
   const [searched, setSearched] = useState(false);
@@ -2648,6 +2660,94 @@ export default function App({ initialStrings = null } = {}) {
     if (tab !== 'adhkar' && tab !== 'hisn') stopSpeakingDhikr();
   }, [tab]);
   useEffect(() => () => adhkarVoice.stopDhikrVoice(), []);
+
+  /* Spoken qibla guidance: one-shot direction plus live turn
+     guidance from the device compass, spoken only by a local voice
+     in the interface language (lib/qiblaVoice). Heading lives in
+     memory for the session only. */
+  const qiblaBearing = qiblaDegrees(store.lat, store.lng);
+  const qiblaBearingText = () => tr('qiblaBearing')
+    .replace('{deg}', fmtNum(lang, Math.round(qiblaBearing)))
+    .replace('{dir}', tr(qiblaVoiceLib.cardinalKey(qiblaBearing)));
+  const qiblaGuidanceText = (guidance) => {
+    if (!guidance) return '';
+    if (guidance.status === 'aligned') return tr('qiblaFacing');
+    const deg = Math.max(5, Math.round(guidance.degrees / 5) * 5);
+    return tr(guidance.status === 'right' ? 'qiblaTurnRight' : 'qiblaTurnLeft')
+      .replace('{deg}', fmtNum(lang, deg));
+  };
+  const stopQiblaGuidance = () => {
+    if (qiblaHandlerRef.current) {
+      window.removeEventListener('deviceorientationabsolute', qiblaHandlerRef.current);
+      window.removeEventListener('deviceorientation', qiblaHandlerRef.current);
+      qiblaHandlerRef.current = null;
+    }
+    if (qiblaTimerRef.current) { clearTimeout(qiblaTimerRef.current); qiblaTimerRef.current = null; }
+    if (qiblaHandlerRef.current || qiblaGuidanceOn) qiblaVoiceLib.stopQiblaVoice();
+    qiblaSpokenRef.current = null;
+    qiblaHeadingRef.current = null;
+    qiblaAbsoluteRef.current = false;
+    setQiblaGuidanceOn(false);
+    setQiblaHeading(null);
+    setQiblaCompassMissing(false);
+  };
+  const speakQiblaDirection = () => {
+    stopSpeakingDhikr();
+    setQiblaVoiceAvailable(qiblaVoiceLib.speakQibla(qiblaBearingText(), lang));
+  };
+  const startQiblaGuidance = async () => {
+    stopSpeakingDhikr();
+    if (!qiblaVoiceLib.hasLocalVoice(lang)) { setQiblaVoiceAvailable(false); return; }
+    try {
+      const request = window.DeviceOrientationEvent?.requestPermission;
+      if (typeof request === 'function' && await request.call(window.DeviceOrientationEvent) !== 'granted') {
+        setQiblaCompassMissing(true);
+        qiblaVoiceLib.speakQibla(`${tr('qiblaCompassUnavailable')} ${qiblaBearingText()}`, lang);
+        return;
+      }
+    } catch { /* fall through: the missing-compass timer reports honestly */ }
+    setQiblaGuidanceOn(true);
+    setQiblaCompassMissing(false);
+    qiblaVoiceLib.speakQibla(qiblaBearingText(), lang);
+    const handler = (event) => {
+      if (event.type === 'deviceorientationabsolute') qiblaAbsoluteRef.current = true;
+      else if (qiblaAbsoluteRef.current && event.webkitCompassHeading == null) return;
+      const heading = qiblaVoiceLib.headingFromEvent(event);
+      if (heading === null) return;
+      qiblaHeadingRef.current = heading;
+      setQiblaHeading(heading);
+      setQiblaCompassMissing(false);
+      if (qiblaTimerRef.current) { clearTimeout(qiblaTimerRef.current); qiblaTimerRef.current = null; }
+    };
+    qiblaHandlerRef.current = handler;
+    window.addEventListener('deviceorientationabsolute', handler);
+    window.addEventListener('deviceorientation', handler);
+    qiblaTimerRef.current = setTimeout(() => {
+      if (qiblaHeadingRef.current !== null) return;
+      setQiblaCompassMissing(true);
+      qiblaVoiceLib.speakQibla(tr('qiblaCompassUnavailable'), lang);
+    }, 4000);
+  };
+  useEffect(() => {
+    const synth = globalThis.speechSynthesis;
+    if (!synth) { setQiblaVoiceAvailable(false); return undefined; }
+    const refresh = () => setQiblaVoiceAvailable(qiblaVoiceLib.hasLocalVoice(lang, synth));
+    refresh();
+    synth.addEventListener?.('voiceschanged', refresh);
+    return () => synth.removeEventListener?.('voiceschanged', refresh);
+  }, [lang]);
+  useEffect(() => {
+    if (!qiblaGuidanceOn || qiblaHeading === null) return;
+    const guidance = qiblaVoiceLib.turnGuidance(qiblaBearing, qiblaHeading);
+    if (!qiblaVoiceLib.shouldSpeakGuidance(qiblaSpokenRef.current, guidance, Date.now())) return;
+    if (qiblaVoiceLib.speakQibla(qiblaGuidanceText(guidance), lang)) {
+      qiblaSpokenRef.current = { guidance, at: Date.now() };
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [qiblaGuidanceOn, qiblaHeading, qiblaBearing, lang]);
+  useEffect(() => { if (tab !== 'qibla' && qiblaGuidanceOn) stopQiblaGuidance(); }, [tab]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { stopQiblaGuidance(); }, [lang]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => stopQiblaGuidance(), []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (tab !== 'adhkar') setAutoAdhkar(null); }, [tab]);
   useEffect(() => { if (tab !== 'hisn') setAutoHisn(null); }, [tab]);
   useEffect(() => {
@@ -4415,12 +4515,31 @@ export default function App({ initialStrings = null } = {}) {
         {tab === 'qibla' && (<section className="card center">
           <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
           <h2>{tr('qibla')}</h2>
-          <div className="compassdial" role="img" aria-label={`${tr('qibla')} ${Math.round(qiblaDegrees(store.lat, store.lng))}°`}>
+          <div className="compassdial" role="img"
+            aria-label={`${tr('qibla')} ${Math.round(qiblaBearing)}°${qiblaHeading !== null ? ` · ${qiblaGuidanceText(qiblaVoiceLib.turnGuidance(qiblaBearing, qiblaHeading))}` : ''}`}
+            style={qiblaHeading !== null ? { transform: `rotate(${-qiblaHeading}deg)` } : undefined}>
             <span className="dir n">N</span><span className="dir e">E</span><span className="dir s">S</span><span className="dir w">W</span>
-            <div className="compass" style={{ transform: `rotate(${qiblaDegrees(store.lat, store.lng)}deg)` }}>↑</div>
+            <div className="compass" style={{ transform: `rotate(${qiblaBearing}deg)` }}>↑</div>
           </div>
-          <p><span dir="ltr">{fmtNum(lang, Math.round(qiblaDegrees(store.lat, store.lng)))}°</span> · {cityDisplay}</p>
+          <p><span dir="ltr">{fmtNum(lang, Math.round(qiblaBearing))}°</span> · {cityDisplay}</p>
           <p className="notice">{tr('qiblaHint')}</p>
+          <div className="qibla-voice">
+            <h3>{tr('qiblaSpoken')}</h3>
+            <div className="row center qibla-voice-actions">
+              <button type="button" disabled={!qiblaVoiceAvailable} onClick={speakQiblaDirection}>{tr('qiblaSpeakDirection')}</button>
+              <button type="button" className={qiblaGuidanceOn ? 'primary' : ''} aria-pressed={qiblaGuidanceOn}
+                disabled={!qiblaVoiceAvailable && !qiblaGuidanceOn}
+                onClick={() => (qiblaGuidanceOn ? stopQiblaGuidance() : startQiblaGuidance())}>
+                {qiblaGuidanceOn ? tr('qiblaStopGuidance') : tr('qiblaStartGuidance')}
+              </button>
+            </div>
+            <p className="qibla-guidance" aria-live="polite">
+              {qiblaGuidanceOn && qiblaHeading !== null
+                ? qiblaGuidanceText(qiblaVoiceLib.turnGuidance(qiblaBearing, qiblaHeading))
+                : qiblaCompassMissing ? tr('qiblaCompassUnavailable') : ''}
+            </p>
+            <p className="notice">{qiblaVoiceAvailable ? tr('qiblaVoiceNote') : tr('qiblaVoiceUnavailable')}</p>
+          </div>
           {locationPicker}
         </section>)}
         {tab === 'library' && (lazyGate('content') ?? (<section className="library-page">
