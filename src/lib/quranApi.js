@@ -1,5 +1,8 @@
 // Qur'an text/search via AlQuran Cloud (public API, no key, no tracking).
 // Recitation audio streams from MP3Quran CDN URLs in data/quran.js.
+// When the user downloaded the offline Qur'an pack (lib/offline.js),
+// surahs are read from IndexedDB first and work with no internet.
+import { readQuranPackSurah } from './offline.js';
 const EDITIONS = { ar: null, en: 'en.sahih', ur: 'ur.jalandhry', bn: 'bn.bengali', ml: 'ml.abdulhameed', hi: 'hi.farooq', fr: 'fr.hamidullah', es: 'es.cortes', tr: 'tr.diyanet', fa: 'fa.ayati', id: 'id.indonesian', ms: 'ms.basmeih', sw: 'sw.barwani', fil: null, ne: null };
 export const editionFor = (lang) => EDITIONS[lang] ?? null;
 const cache = new Map();
@@ -14,6 +17,8 @@ async function getJson(url) {
 const SURAH_STORE = 'al-rushd-surahs-v3'; // v3: ayahs also carry the global number (1-6236) for per-ayah audio
 function readSurahCache() { try { return JSON.parse(localStorage.getItem(SURAH_STORE)) ?? {}; } catch { return {}; } }
 export async function fetchSurah(number, lang) {
+  const packed = await readQuranPackSurah(number, lang, editionFor(lang)).catch(() => null);
+  if (packed) return packed;
   const key = `${number}:${lang}`;
   const stored = readSurahCache();
   if (Array.isArray(stored[key]) && stored[key].length) return stored[key];

@@ -1,0 +1,334 @@
+// Offline packs (fifth P1, 2026-12-28): PWA core pack + full Qur'an
+// text pack, stored on the device only. No accounts, no tracking.
+//
+// Two packs, honestly scoped:
+// 1. Core pack — the app shell and everything bundled inside it:
+//    adhkar, Hisn al-Muslim, tasbih, prayer/qibla calculation, Greats,
+//    Hourly Light, the Amiri Quran font and icons. Cached through the
+//    Cache Storage API into the same versioned cache the service
+//    worker (public/sw.js) precaches on install, so the two agree.
+// 2. Qur'an text pack — all 114 surahs (6,236 ayahs) of the Uthmani
+//    text plus the meaning translation of the interface language when
+//    the source has one, from AlQuran Cloud (the same documented
+//    source as the mushaf reader). Stored in IndexedDB because
+//    localStorage quotas cannot hold the full text reliably.
+//
+// Honest limits (also shown in the UI): recitation/adhan audio is
+// streamed and is NOT in any pack; verse search, ayah tafsir and city
+// search need the internet unless already cached by use; the browser
+// may evict stored data under storage pressure, especially on iOS —
+// requesting persistent storage helps but is the browser's decision.
+
+export const OFFLINE_VERSION = 'ar-rushd-v6';
+export const STATIC_CACHE = `${OFFLINE_VERSION}-static`;
+export const RUNTIME_CACHE = `${OFFLINE_VERSION}-runtime`;
+
+export const CORE_URLS = [
+  '/',
+  '/index.html',
+  '/manifest.webmanifest',
+  '/privacy/',
+  '/favicon.svg',
+  '/fonts/AmiriQuran-Regular.woff2',
+  '/og-image.png',
+  '/icons/icon-192.png',
+  '/icons/icon-512.png',
+  '/icons/maskable-512.png',
+  '/icons/apple-touch-icon.png',
+];
+
+// Hashed build assets (assets/index-*.js|css) are only discoverable
+// from the built index.html, so both the service worker install and
+// the core-pack download parse it instead of guessing file names.
+export function parseAssetUrls(html, base = '/') {
+  const urls = new Set();
+  const re = /(?:src|href)\s*=\s*["']([^"']+)["']/gi;
+  let m;
+  while ((m = re.exec(String(html ?? ''))) !== null) {
+    const raw = m[1].trim();
+    if (!raw || raw.startsWith('data:') || raw.startsWith('#')) continue;
+    let url;
+    try { url = new URL(raw, new URL(base, 'https://offline.invalid')); } catch { continue; }
+    if (url.origin !== 'https://offline.invalid') continue; // same-origin only
+    if (/\.(?:js|css|woff2|png|svg|webmanifest)$/i.test(url.pathname)) urls.add(url.pathname);
+  }
+  return [...urls];
+}
+
+const hasCaches = () => typeof caches !== 'undefined';
+
+async function cacheUrls(cache, urls, fetchImpl) {
+  let cached = 0;
+  const failed = [];
+  for (const url of urls) {
+    try {
+      const response = await fetchImpl(url, { cache: 'reload' });
+      if (!response || !response.ok) throw new Error(`HTTP ${response?.status ?? '?'}`);
+      await cache.put(url, response.clone ? response.clone() : response);
+      cached += 1;
+    } catch {
+      failed.push(url);
+    }
+  }
+  return { cached, failed };
+}
+
+// Download/refresh the core pack. Returns counts; throws only when
+// Cache Storage itself is unavailable.
+export async function downloadCorePack({ fetchImpl = fetch, cachesImpl = hasCaches() ? caches : null } = {}) {
+  if (!cachesImpl) throw new Error('no-cache-storage');
+  const cache = await cachesImpl.open(STATIC_CACHE);
+  let assetUrls = [];
+  let shellCached = 0;
+  try {
+    const index = await fetchImpl('/index.html', { cache: 'reload' });
+    if (index?.ok) {
+      const html = await index.clone().text();
+      assetUrls = parseAssetUrls(html);
+      await cache.put('/index.html', index.clone());
+      await cache.put('/', index.clone());
+      shellCached = 2;
+    }
+  } catch { /* core urls below are still attempted */ }
+  const urls = [...new Set([...CORE_URLS, ...assetUrls])];
+  const { cached, failed } = await cacheUrls(cache, urls.filter((u) => u !== '/' && u !== '/index.html'), fetchImpl);
+  return {
+    total: urls.length,
+    cached: cached + shellCached,
+    failed: shellCached ? failed : ['/index.html', ...failed],
+    downloadedAt: Date.now(),
+  };
+}
+
+export async function corePackStatus({ cachesImpl = hasCaches() ? caches : null } = {}) {
+  if (!cachesImpl) return { supported: false, ready: false, entries: 0 };
+  try {
+    const names = await cachesImpl.keys();
+    let entries = 0;
+    let hasShell = false;
+    let hasBundle = false;
+    for (const name of names.filter((n) => n.startsWith('ar-rushd-'))) {
+      const cache = await cachesImpl.open(name);
+      const keys = await cache.keys();
+      entries += keys.length;
+      for (const req of keys) {
+        const path = new URL(req.url).pathname;
+        if (path === '/' || path === '/index.html') hasShell = true;
+        if (/\/assets\/.+\.js$/i.test(path)) hasBundle = true;
+      }
+    }
+    return { supported: true, ready: hasShell && hasBundle, entries };
+  } catch {
+    return { supported: false, ready: false, entries: 0 };
+  }
+}
+
+export async function deleteCorePack({ cachesImpl = hasCaches() ? caches : null } = {}) {
+  if (!cachesImpl) return false;
+  const names = await cachesImpl.keys();
+  await Promise.all(names.filter((n) => n.startsWith('ar-rushd-')).map((n) => cachesImpl.delete(n)));
+  return true;
+}
+
+/* ------------------------------------------------------------------ */
+/* Qur'an text pack (IndexedDB)                                        */
+/* ------------------------------------------------------------------ */
+const QURAN_DB = 'al-rushd-offline';
+const QURAN_KEY = 'quran-pack-v1';
+export const QURAN_API = 'https://api.alquran.cloud/v1';
+
+function idbOpen(indexedDBImpl) {
+  return new Promise((resolve, reject) => {
+    const req = indexedDBImpl.open(QURAN_DB, 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('kv');
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function idbGet(indexedDBImpl, key) {
+  const db = await idbOpen(indexedDBImpl);
+  return new Promise((resolve, reject) => {
+    const req = db.transaction('kv').objectStore('kv').get(key);
+    req.onsuccess = () => resolve(req.result ?? null);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function idbPut(indexedDBImpl, key, value) {
+  const db = await idbOpen(indexedDBImpl);
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('kv', 'readwrite');
+    tx.objectStore('kv').put(value, key);
+    tx.oncomplete = () => resolve(true);
+    tx.onerror = () => reject(tx.error);
+  });
+}
+async function idbDelete(indexedDBImpl, key) {
+  const db = await idbOpen(indexedDBImpl);
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('kv', 'readwrite');
+    tx.objectStore('kv').delete(key);
+    tx.oncomplete = () => resolve(true);
+    tx.onerror = () => reject(tx.error);
+  });
+}
+const defaultIdb = () => (typeof indexedDB !== 'undefined' ? indexedDB : null);
+
+// Merge the Arabic edition with an optional translation edition into
+// the exact ayah shape the mushaf reader already consumes.
+export function buildQuranPack(arabicData, translationData, { lang, edition } = {}) {
+  const arSurahs = arabicData?.surahs;
+  if (!Array.isArray(arSurahs) || arSurahs.length !== 114) throw new Error('bad-quran-data');
+  const trSurahs = Array.isArray(translationData?.surahs) ? translationData.surahs : [];
+  const surahs = {};
+  let ayahCount = 0;
+  for (const s of arSurahs) {
+    const number = Number(s?.number);
+    if (!Number.isInteger(number) || number < 1 || number > 114 || !Array.isArray(s.ayahs)) {
+      throw new Error('bad-quran-data');
+    }
+    const trAyahs = trSurahs.find((x) => Number(x?.number) === number)?.ayahs ?? [];
+    surahs[number] = s.ayahs.map((a, i) => ({
+      n: Number(a.numberInSurah),
+      global: Number(a.number),
+      text: String(a.text ?? ''),
+      page: a.page ?? null,
+      juz: a.juz ?? null,
+      translation: String(trAyahs[i]?.text ?? ''),
+    }));
+    ayahCount += surahs[number].length;
+  }
+  if (ayahCount !== 6236) throw new Error('bad-quran-data');
+  return {
+    version: 1,
+    lang: lang ?? 'ar',
+    edition: edition ?? null,
+    downloadedAt: Date.now(),
+    surahCount: 114,
+    ayahCount,
+    surahs,
+  };
+}
+
+export const quranPackMeta = (pack) => (pack ? {
+  lang: pack.lang,
+  edition: pack.edition ?? null,
+  downloadedAt: pack.downloadedAt ?? null,
+  surahCount: pack.surahCount ?? 114,
+  ayahCount: pack.ayahCount ?? 6236,
+  bytes: pack.bytes ?? null,
+} : null);
+
+// Download the full text. `edition` is the meaning-translation
+// edition for the interface language (null for Arabic/Filipino/
+// Nepali in this source — disclosed in the UI, never invented).
+export async function downloadQuranPack({ lang = 'ar', edition = null, onProgress, fetchImpl = fetch, indexedDBImpl = defaultIdb() } = {}) {
+  if (!indexedDBImpl) throw new Error('no-indexeddb');
+  const getEdition = async (id) => {
+    const r = await fetchImpl(`${QURAN_API}/quran/${id}`);
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const j = await r.json();
+    return j.data;
+  };
+  onProgress?.('arabic');
+  const arabic = await getEdition('quran-uthmani');
+  let translation = null;
+  if (edition) {
+    onProgress?.('translation');
+    translation = await getEdition(edition);
+  }
+  onProgress?.('saving');
+  const pack = buildQuranPack(arabic, translation, { lang, edition });
+  pack.bytes = new Blob([JSON.stringify(pack)]).size;
+  await idbPut(indexedDBImpl, QURAN_KEY, pack);
+  return quranPackMeta(pack);
+}
+
+export async function getQuranPack({ indexedDBImpl = defaultIdb() } = {}) {
+  if (!indexedDBImpl) return null;
+  try {
+    const pack = await idbGet(indexedDBImpl, QURAN_KEY);
+    return pack && pack.surahs ? pack : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function getQuranPackMeta(options = {}) {
+  return quranPackMeta(await getQuranPack(options));
+}
+
+// A pack serves a request when it carries that language's
+// translation, or when Arabic alone is what was asked for.
+export function packServes(pack, lang, edition) {
+  if (!pack) return false;
+  if (lang === 'ar') return true;
+  return Boolean(edition) && pack.edition === edition;
+}
+
+export async function readQuranPackSurah(number, lang, edition, options = {}) {
+  const pack = await getQuranPack(options);
+  if (!packServes(pack, lang, edition)) return null;
+  const ayahs = pack.surahs?.[Number(number)];
+  return Array.isArray(ayahs) && ayahs.length ? ayahs : null;
+}
+
+export async function deleteQuranPack({ indexedDBImpl = defaultIdb() } = {}) {
+  if (!indexedDBImpl) return false;
+  await idbDelete(indexedDBImpl, QURAN_KEY);
+  return true;
+}
+
+/* ------------------------------------------------------------------ */
+/* Device storage / install state                                      */
+/* ------------------------------------------------------------------ */
+export async function storageStatus() {
+  const out = { supported: false, usage: null, quota: null, persisted: null };
+  try {
+    if (navigator?.storage?.estimate) {
+      const est = await navigator.storage.estimate();
+      out.supported = true;
+      out.usage = est.usage ?? null;
+      out.quota = est.quota ?? null;
+    }
+    if (navigator?.storage?.persisted) out.persisted = await navigator.storage.persisted();
+  } catch { /* status stays unsupported */ }
+  return out;
+}
+
+export async function requestPersistentStorage() {
+  try {
+    if (!navigator?.storage?.persist) return false;
+    return await navigator.storage.persist();
+  } catch {
+    return false;
+  }
+}
+
+export const isStandalone = () => {
+  try {
+    return Boolean(
+      window.matchMedia?.('(display-mode: standalone)')?.matches
+      || window.navigator?.standalone,
+    );
+  } catch {
+    return false;
+  }
+};
+
+export async function serviceWorkerStatus() {
+  try {
+    if (!('serviceWorker' in navigator)) return { supported: false, active: false };
+    const reg = await navigator.serviceWorker.getRegistration();
+    return { supported: true, active: Boolean(reg?.active), scope: reg?.scope ?? null };
+  } catch {
+    return { supported: false, active: false };
+  }
+}
+
+export const formatBytes = (bytes) => {
+  const n = Number(bytes);
+  if (!Number.isFinite(n) || n < 0) return null;
+  if (n < 1024) return `${Math.round(n)} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+  return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+};
