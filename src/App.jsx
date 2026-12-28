@@ -19,6 +19,7 @@ import * as khatmahLib from './lib/khatmah.js';
 import * as offlineLib from './lib/offline.js';
 import * as transliterateLib from './lib/transliterate.js';
 import * as ramadanLib from './lib/ramadan.js';
+import * as familyLib from './lib/familyKhatmah.js';
 import { LANGUAGES, STRINGS, t as translate, dirOf } from './i18n.js';
 import { TRUST } from './data/trust.js';
 import { ADHKAR_VIRTUES } from './data/adhkar-virtues.js';
@@ -222,6 +223,7 @@ const DEFAULT_STORE = {
   prayerTracker: prayerTrackerLib.emptyTracker(), // { days:{date:{prayer:status}}, qadaBase, qadaDone } — device only
   khatmah: null, // adaptive khatmah plan { startDate, targetDays, startPage, currentPage, log, completions } — device only
   fastingTracker: ramadanLib.emptyFastingTracker(), // { days:{date:status}, qadaBase, qadaDone } — device only
+  familyKhatmahs: [], // family khatmahs shared by code; no accounts/server — device only
   imsakMinutes: 10, // precaution minutes before Fajr in the imsakia, device only
   adhkar: {}, // { 'YYYY-MM-DD': { sabah:{i:count}, masa:{i:count} } }
   hisnCounts: {}, // { 'chapterIdx:itemIdx': count }
@@ -254,7 +256,7 @@ function loadStore() {
       countryCode: typeof parsed.countryCode === 'string' && parsed.countryCode ? parsed.countryCode : (knownCity?.countryCode ?? ''),
     };
     const wirdNorm = dailyGoal.normalizeWird(parsed.wird);
-    return { ...DEFAULT_STORE, ...parsed, ...prayerMigration, prayerTracker: prayerTrackerLib.seedFromWird(parsed.prayerTracker, wirdNorm), tasbih: { ...DEFAULT_STORE.tasbih, ...(parsed.tasbih ?? {}), custom: Array.isArray(parsed.tasbih?.custom) ? parsed.tasbih.custom.filter((x) => typeof x === 'string' && x.trim()) : [] }, todos: Array.isArray(parsed.todos) ? parsed.todos : [], bookmarks: normalizeBookmarks(parsed.bookmarks), lastRead: normalizeQuranPosition(parsed.lastRead), mushafBookmark: normalizeQuranPosition(parsed.mushafBookmark, { withText: true }), quranSearchHistory: Array.isArray(parsed.quranSearchHistory) ? [...new Set(parsed.quranSearchHistory.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim()))].slice(0, 8) : [], adhkarFavs: Array.isArray(parsed.adhkarFavs) ? [...new Set(parsed.adhkarFavs.map((x) => String(x)).filter(Boolean))] : [], autoCounterInterval: [1, 2, 3, 5, 10].includes(Number(parsed.autoCounterInterval)) ? Number(parsed.autoCounterInterval) : 2, adhkarVoiceRate: adhkarVoice.normalizeVoiceRate(parsed.adhkarVoiceRate), showTranslit: typeof parsed.showTranslit === 'boolean' ? parsed.showTranslit : null, adhkarFontSize: transliterateLib.normalizeAdhkarFontSize(parsed.adhkarFontSize), goals: dailyGoal.normalizeGoals(parsed.goals), wird: wirdNorm, khatmah: khatmahLib.normalizeKhatmah(parsed.khatmah), fastingTracker: ramadanLib.normalizeFastingTracker(parsed.fastingTracker), imsakMinutes: ramadanLib.normalizeImsakMinutes(parsed.imsakMinutes), notifications: notifLib.normalizeNotifications(parsed.notifications) };
+    return { ...DEFAULT_STORE, ...parsed, ...prayerMigration, prayerTracker: prayerTrackerLib.seedFromWird(parsed.prayerTracker, wirdNorm), tasbih: { ...DEFAULT_STORE.tasbih, ...(parsed.tasbih ?? {}), custom: Array.isArray(parsed.tasbih?.custom) ? parsed.tasbih.custom.filter((x) => typeof x === 'string' && x.trim()) : [] }, todos: Array.isArray(parsed.todos) ? parsed.todos : [], bookmarks: normalizeBookmarks(parsed.bookmarks), lastRead: normalizeQuranPosition(parsed.lastRead), mushafBookmark: normalizeQuranPosition(parsed.mushafBookmark, { withText: true }), quranSearchHistory: Array.isArray(parsed.quranSearchHistory) ? [...new Set(parsed.quranSearchHistory.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim()))].slice(0, 8) : [], adhkarFavs: Array.isArray(parsed.adhkarFavs) ? [...new Set(parsed.adhkarFavs.map((x) => String(x)).filter(Boolean))] : [], autoCounterInterval: [1, 2, 3, 5, 10].includes(Number(parsed.autoCounterInterval)) ? Number(parsed.autoCounterInterval) : 2, adhkarVoiceRate: adhkarVoice.normalizeVoiceRate(parsed.adhkarVoiceRate), showTranslit: typeof parsed.showTranslit === 'boolean' ? parsed.showTranslit : null, adhkarFontSize: transliterateLib.normalizeAdhkarFontSize(parsed.adhkarFontSize), goals: dailyGoal.normalizeGoals(parsed.goals), wird: wirdNorm, khatmah: khatmahLib.normalizeKhatmah(parsed.khatmah), familyKhatmahs: familyLib.normalizeFamilies(parsed.familyKhatmahs), fastingTracker: ramadanLib.normalizeFastingTracker(parsed.fastingTracker), imsakMinutes: ramadanLib.normalizeImsakMinutes(parsed.imsakMinutes), notifications: notifLib.normalizeNotifications(parsed.notifications) };
   } catch {
     return DEFAULT_STORE;
   }
@@ -298,6 +300,7 @@ const ICONS = {
   download: 'M12 3v12M6.5 10.5 12 16l5.5-5.5M4 20h16',
   moon: 'M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 1 0 10.5 10.5z',
   heartHand: 'M12 8.2c-.9-1.7-3-2.4-4.6-1.5C5.7 7.6 5.2 9.8 6.3 11.6c1 1.7 3.2 3.2 5.7 4.7 2.5-1.5 4.7-3 5.7-4.7 1.1-1.8.6-4-1.1-4.9-1.6-.9-3.7-.2-4.6 1.5zM3.5 17.5c2.8 2 5.6 3 8.5 3s5.7-1 8.5-3',
+  family: 'M8 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5M16 11.5a3 3 0 1 0-1.5-5.6M17.5 15.3c2 .4 3.5 2 4 4.7',
 };
 function Icon({ name, size = 22 }) {
   return (
@@ -462,6 +465,247 @@ function KhatmahCard({ tr, lang, plan, lastReadPage, onCreate, onLog, onUndo, on
         )}
       </div>
       <p className="notice">{tr('khatmahNote')}</p>
+    </>
+  );
+}
+/* Family khatmah by code (second P2, 2026-12-28): 30 ajza' shared
+   between relatives through one copyable code — no accounts, no
+   server, no live sync. Importing a relative's updated code merges
+   their progress here (src/lib/familyKhatmah.js). */
+function FamilyKhatmahCard({ tr, lang, families, onChange, onOpenJuz }) {
+  const [selectedId, setSelectedId] = useState(() => families[0]?.id ?? null);
+  const [selectedJuz, setSelectedJuz] = useState(1);
+  const [createTitle, setCreateTitle] = useState('');
+  const [createName, setCreateName] = useState('');
+  const [importText, setImportText] = useState('');
+  const [joinName, setJoinName] = useState('');
+  const [message, setMessage] = useState('');
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const family = families.find((f) => f.id === selectedId) ?? families[0] ?? null;
+  const summary = family ? familyLib.familySummary(family) : null;
+  const code = useMemo(() => (family ? familyLib.encodeFamilyCode(family) : ''), [family]);
+  useEffect(() => {
+    if (family && family.id !== selectedId) setSelectedId(family.id);
+  }, [family, selectedId]);
+  const update = (next) => { if (next) onChange(familyLib.replaceFamily(families, next)); };
+  const create = () => {
+    const created = familyLib.createFamily({
+      title: createTitle.trim() || tr('familyKhatmah'),
+      name: createName,
+    });
+    if (!created) return;
+    onChange([created, ...families].slice(0, familyLib.MAX_FAMILIES));
+    setSelectedId(created.id);
+    setCreateTitle(''); setCreateName(''); setMessage('');
+  };
+  const importCode = () => {
+    const incoming = familyLib.decodeFamilyCode(importText);
+    if (!incoming) { setMessage(tr('familyInvalidCode')); return; }
+    const merged = familyLib.mergeFamily(families, incoming);
+    onChange(merged.list);
+    setSelectedId(merged.family.id);
+    setImportText('');
+    setMessage(tr('familyImported'));
+  };
+  const copyText = async (text, doneMessage) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setMessage(doneMessage);
+    } catch {
+      setMessage(text);
+    }
+  };
+  const shareCode = async () => {
+    const text = `${tr('familyShareText')}\n${code}`;
+    try {
+      if (navigator.share) { await navigator.share({ title: family?.title || tr('familyKhatmah'), text }); return; }
+      throw new Error('no-share');
+    } catch (e) {
+      if (e?.name === 'AbortError') return;
+      await copyText(text, tr('familyCodeCopied'));
+    }
+  };
+  const juzInfo = summary?.ajza[selectedJuz - 1] ?? null;
+  const mine = family?.participants.find((p) => p.id === family.selfId) ?? null;
+  const myClaimed = Boolean(mine?.claimed.includes(selectedJuz));
+  const myDone = Boolean(mine?.done.includes(selectedJuz));
+  const names = (people) => people.map((p) => p.name).join('، ');
+  return (
+    <>
+      <p className="notice">{tr('familyKhatmahNote')}</p>
+      {message && <p className="notice family-message" role="status">{message}</p>}
+      {families.length > 1 && (
+        <div className="family-switch" role="group" aria-label={tr('familyKhatmah')}>
+          {families.map((f) => (
+            <button key={f.id} className={family?.id === f.id ? 'primary' : 'back'}
+              aria-pressed={family?.id === f.id}
+              onClick={() => { setSelectedId(f.id); setConfirmDelete(false); }}>
+              {f.title || tr('familyKhatmah')}
+            </button>
+          ))}
+        </div>
+      )}
+      {family && summary && (
+        <section className="family-detail">
+          <h3>{family.title || tr('familyKhatmah')}</h3>
+          <div className="row spread daily-goal-head">
+            <strong>{fmtNum(lang, summary.percent)}%</strong>
+            <span dir="ltr">{fmtNum(lang, summary.doneCount)} / {fmtNum(lang, familyLib.TOTAL_AJZA)}</span>
+          </div>
+          <ProgressBar value={summary.percent} />
+          {summary.complete && <p className="daily-goal-done">✓ {tr('familyComplete')}</p>}
+          <div className="khatmah-stats">
+            <span>{tr('familyDoneAjza')}: {fmtNum(lang, summary.doneCount)}</span>
+            <span>{tr('familyClaimedAjza')}: {fmtNum(lang, summary.claimedCount)}</span>
+            <span>{tr('familyRemainingAjza')}: {fmtNum(lang, summary.remainingCount)}</span>
+            <span>{tr('familyParticipants')}: {fmtNum(lang, family.participants.length)}</span>
+          </div>
+          {summary.conflicts.length > 0 && (
+            <p className="notice family-conflict" role="alert">
+              {tr('familyConflict').replace('{list}', summary.conflicts.map((j) => fmtNum(lang, j)).join('، '))}
+            </p>
+          )}
+          {!mine && (
+            <div className="family-join">
+              <h4>{tr('familyJoinAs')}</h4>
+              <p className="notice">{tr('familyNoSelf')}</p>
+              <div className="row family-actions">
+                {family.participants.map((p) => (
+                  <button key={p.id} onClick={() => update(familyLib.setSelf(family, p.id))}>
+                    {p.name} · {tr('familyThisIsMe')}
+                  </button>
+                ))}
+              </div>
+              <div className="row family-form">
+                <label>{tr('yourName')}
+                  <input type="text" value={joinName} maxLength={60}
+                    onChange={(e) => setJoinName(e.target.value)} />
+                </label>
+                <button className="primary" disabled={!joinName.trim()}
+                  onClick={() => { update(familyLib.addParticipant(family, joinName)); setJoinName(''); }}>
+                  {tr('familyAddMe')}
+                </button>
+              </div>
+            </div>
+          )}
+          <h4>{tr('ajza')}</h4>
+          <div className="family-grid" role="group" aria-label={tr('ajza')}>
+            {summary.ajza.map((a) => {
+              const state = a.done ? 'done' : a.claimed ? 'claimed' : 'available';
+              const owner = a.doneBy[0] ?? a.claimedBy[0] ?? null;
+              const label = `${tr('juz')} ${fmtNum(lang, a.juz)} · ${a.done
+                ? tr('familyJuzDoneBy').replace('{name}', names(a.doneBy))
+                : a.claimed
+                  ? tr('familyJuzClaimedBy').replace('{name}', names(a.claimedBy))
+                  : tr('familyJuzAvailable')}`;
+              return (
+                <button key={a.juz} type="button"
+                  className={`family-juz ${state}${selectedJuz === a.juz ? ' selected' : ''}${owner?.id === family.selfId ? ' mine' : ''}`}
+                  aria-pressed={selectedJuz === a.juz} aria-label={label} title={label}
+                  onClick={() => setSelectedJuz(a.juz)}>
+                  <strong>{a.done ? '✓ ' : ''}{fmtNum(lang, a.juz)}</strong>
+                  {owner && <small>{owner.name}</small>}
+                </button>
+              );
+            })}
+          </div>
+          {juzInfo && (
+            <div className="family-juz-detail">
+              <strong>{tr('juz')} {fmtNum(lang, selectedJuz)}</strong>
+              <span>{juzInfo.done
+                ? tr('familyJuzDoneBy').replace('{name}', names(juzInfo.doneBy))
+                : juzInfo.claimed
+                  ? tr('familyJuzClaimedBy').replace('{name}', names(juzInfo.claimedBy))
+                  : tr('familyJuzAvailable')}</span>
+              <div className="row family-actions">
+                <button onClick={() => onOpenJuz(selectedJuz)}>
+                  <Icon name="book" size={18} /> {tr('familyOpenJuz')}
+                </button>
+                {mine && !myClaimed && (
+                  <button className="primary" onClick={() => update(familyLib.claimJuz(family, selectedJuz))}>
+                    {tr('familyClaimJuz')}
+                  </button>
+                )}
+                {mine && myClaimed && !myDone && (
+                  <>
+                    <button className="primary" onClick={() => update(familyLib.setJuzDone(family, selectedJuz, true))}>
+                      ✓ {tr('familyMarkDone')}
+                    </button>
+                    <button onClick={() => update(familyLib.releaseJuz(family, selectedJuz))}>
+                      {tr('familyReleaseJuz')}
+                    </button>
+                  </>
+                )}
+                {mine && myDone && (
+                  <button onClick={() => update(familyLib.setJuzDone(family, selectedJuz, false))}>
+                    ↺ {tr('familyUndoDone')}
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+          <h4>{tr('familyParticipants')}</h4>
+          <ul className="family-participants">
+            {family.participants.map((p) => (
+              <li key={p.id}>
+                <strong>{p.name}{p.id === family.selfId ? ` (${tr('familyMine')})` : ''}</strong>
+                <span>{tr('familyDoneAjza')}: {fmtNum(lang, p.done.length)} · {tr('familyClaimedAjza')}: {fmtNum(lang, p.claimed.length - p.done.length)}</span>
+              </li>
+            ))}
+          </ul>
+          <h4>{tr('familyShareCode')}</h4>
+          <p className="notice">{tr('familyShareNote')}</p>
+          <textarea className="family-code" dir="ltr" readOnly rows={4} value={code}
+            aria-label={tr('familyShareCode')} onFocus={(e) => e.target.select()} />
+          <div className="row family-actions">
+            <button className="primary" onClick={shareCode}>
+              <Icon name="share" size={18} /> {tr('share')}
+            </button>
+            <button onClick={() => copyText(code, tr('familyCodeCopied'))}>{tr('familyCopyCode')}</button>
+          </div>
+          <div className="row family-actions">
+            {confirmDelete ? (
+              <>
+                <button onClick={() => {
+                  onChange(familyLib.removeFamily(families, family.id));
+                  setConfirmDelete(false); setSelectedId(null);
+                }}>{tr('familyDeleteConfirm')}</button>
+                <button onClick={() => setConfirmDelete(false)}>{tr('cancel')}</button>
+              </>
+            ) : (
+              <button onClick={() => setConfirmDelete(true)}>{tr('familyDelete')}</button>
+            )}
+          </div>
+        </section>
+      )}
+      <section className="family-create">
+        <h3>{tr('familyCreate')}</h3>
+        <div className="family-form">
+          <label>{tr('familyTitle')}
+            <input type="text" value={createTitle} maxLength={90}
+              placeholder={tr('familyTitlePlaceholder')}
+              onChange={(e) => setCreateTitle(e.target.value)} />
+          </label>
+          <label>{tr('yourName')}
+            <input type="text" value={createName} maxLength={60}
+              onChange={(e) => setCreateName(e.target.value)} />
+          </label>
+          <button className="primary" disabled={!createName.trim()} onClick={create}>
+            {tr('familyCreateButton')}
+          </button>
+        </div>
+      </section>
+      <section className="family-import">
+        <h3>{tr('familyImport')}</h3>
+        <textarea className="family-code" dir="ltr" rows={4} value={importText}
+          placeholder={tr('familyImportPlaceholder')} aria-label={tr('familyImport')}
+          onChange={(e) => setImportText(e.target.value)} />
+        <div className="row family-actions">
+          <button className="primary" disabled={!importText.trim()} onClick={importCode}>
+            {tr('familyImportButton')}
+          </button>
+        </div>
+      </section>
     </>
   );
 }
@@ -1100,6 +1344,13 @@ export default function App() {
     setTab('quran');
     if (start) openStart(start);
   };
+  // Family khatmah by code (second P2): state lives on this device;
+  // relatives exchange snapshot codes and imports merge them.
+  const openFamilyJuz = (juz) => {
+    const start = quranApi.JUZ_STARTS[Math.min(30, Math.max(1, juz)) - 1];
+    setTab('quran');
+    if (start) openStart(start);
+  };
   // Completing a recurring task spawns its next occurrence (same text,
   // time, priority, repeat and reminder). spawnedNextId guards against
   // duplicates if the task is unchecked and completed again; unchecking
@@ -1573,7 +1824,7 @@ export default function App() {
   const tasbihTarget = tasbih.targets[tasbihName] ?? 33;
 
   const nav = [['home', 'navHome', 'home'], ['wird', 'navWird', 'wird'], ['adhkar', 'navAdhkar', 'adhkar'], ['hisn', 'navHisn', 'hisn'], ['more', 'navMore', 'more']];
-  const moreItems = [['quran', 'quranWird', 'book'], ['khatmah', 'khatmahPlan', 'pages'], ['tracker', 'prayerTracker', 'tracker'], ['ramadan', 'ramadanCalendar', 'moon'], ['audio', 'audioLibrary', 'headphones'], ['todos', 'todos', 'todo'], ['tasbih', 'tasbih', 'beads'], ['qibla', 'qibla', 'compass'], ['library', 'library', 'library'], ['greats', 'greats', 'star'], ['notifications', 'notifications', 'bell'], ['offline', 'offlinePacks', 'download'], ['trust', 'trustSources', 'hisn'], ['settings', 'settings', 'gear']];
+  const moreItems = [['quran', 'quranWird', 'book'], ['khatmah', 'khatmahPlan', 'pages'], ['family', 'familyKhatmah', 'family'], ['tracker', 'prayerTracker', 'tracker'], ['ramadan', 'ramadanCalendar', 'moon'], ['audio', 'audioLibrary', 'headphones'], ['todos', 'todos', 'todo'], ['tasbih', 'tasbih', 'beads'], ['qibla', 'qibla', 'compass'], ['library', 'library', 'library'], ['greats', 'greats', 'star'], ['notifications', 'notifications', 'bell'], ['offline', 'offlinePacks', 'download'], ['trust', 'trustSources', 'hisn'], ['settings', 'settings', 'gear']];
   const trust = TRUST[lang] ?? TRUST.en;
 
   /* Mushaf as an app-in-the-app (Ali's screenshot, 2026-12-27): top bar
@@ -2221,6 +2472,13 @@ export default function App() {
             onExtend={(d) => setStore((s) => ({ ...s, khatmah: khatmahLib.extendPlan(s.khatmah, d) }))}
             onDelete={() => setStore((s) => ({ ...s, khatmah: null }))}
             onOpenPage={openKhatmahPage} />
+        </section>)}
+        {tab === 'family' && (<section className="card">
+          <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
+          <h2>{tr('familyKhatmah')}</h2>
+          <FamilyKhatmahCard tr={tr} lang={lang} families={store.familyKhatmahs}
+            onChange={(familyKhatmahs) => setStore((s) => ({ ...s, familyKhatmahs }))}
+            onOpenJuz={openFamilyJuz} />
         </section>)}
         {tab === 'tracker' && (<section className="card">
           <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
