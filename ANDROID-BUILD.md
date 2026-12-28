@@ -15,12 +15,19 @@
 عند الدفع (push) إلى فرع `main`، أو عند تشغيل يدوي من تبويب **Actions**،
 يعمل ملف `.github/workflows/android-build.yml` ويقوم بالآتي:
 
-1. يثبّت Node.js 20 والحزم (`npm ci`).
+1. يثبّت Node.js 20 والحزم (`npm ci`) ويشغّل الاختبارات (`npm test`).
 2. يبني نسخة الويب (`npm run build`) داخل مجلد `dist`.
 3. يولّد مشروع الأندرويد إن لم يكن موجودًا (`npx cap add android`)
-   ثم يزامنه (`npx cap sync android`).
-4. يثبّت JDK 17 ويبني ملف AAB (`./gradlew bundleRelease`).
+   ثم يزامنه (`npx cap sync android`)، ويثبّت الودجات وإعلان
+   المنبهات الدقيقة للإشعارات الأصلية (انظر `ANDROID-NOTIFICATIONS.md`).
+4. يثبّت JDK 21 ويشغّل اختبارات أندرويد
+   (`./gradlew testReleaseUnitTest`) ثم يبني ملف AAB
+   (`./gradlew bundleRelease`).
 5. يرفع ملف AAB كـ **Artifact** تقدر تنزّله من صفحة التشغيل.
+
+ويعمل البناء أيضًا على Pull Requests حتى تنكشف أخطاء Java والموارد
+والإضافات قبل الدمج؛ و`.github/workflows/ci.yml` يشغّل فحوص الويب
+السريعة (اختبارات، بناء، تكافؤ اللغات، إتاحة، ميزانية حزمة).
 
 معرّف التطبيق: `com.alielmestekawy.alrushd`، واسم التطبيق: **رشد**.
 رقم الإصدار الظاهر (`versionName`) يأتي من `package.json`، ورقم البناء
@@ -47,7 +54,7 @@
 نفسه، فإذا ضاع المفتاح صعب جدًا تحديث التطبيق على المتجر. أنشئه مرة
 واحدة واحفظه جيدًا.
 
-تحتاج برنامج **JDK 17** على جهازك (فيه أداة اسمها `keytool`).
+تحتاج برنامج **JDK 21** على جهازك (فيه أداة اسمها `keytool`).
 افتح الطرفية (Terminal) في مجلد آمن **خارج مجلد المشروع**، ونفّذ:
 
 ```bash
@@ -157,13 +164,13 @@ base64 -i al-rushd-release.keystore
 - **الإصدارات:** كل رفع جديد للمتجر يحتاج `versionCode` أكبر من السابق؛
   هذا يحدث تلقائيًا برقم تشغيل الـworkflow. إذا رفعت ملفًا من بناء آخر
   خارج GitHub، تأكد أن الرقم التالي من GitHub ما زال أكبر.
-- **الإصدارات المستخدمة:** Capacitor 7.6.11 مع Node.js 20 وJDK 17،
+- **الإصدارات المستخدمة:** Capacitor 7.6.11 مع Node.js 20 وJDK 21،
   وهي تركيبة مستقرة ومتوافقة. إصدارات Capacitor الأحدث تشترط Node
   أحدث، فلا تُحدّث Capacitor وحده دون تحديث Node في الـworkflow معه.
 
 ## 6) بناء محلي على جهازك (اختياري)
 
-إذا أردت التجربة على جهازك، تحتاج Node.js 20 وJDK 17 وAndroid SDK
+إذا أردت التجربة على جهازك، تحتاج Node.js 20 وJDK 21 وAndroid SDK
 (يأتي مع Android Studio):
 
 ```bash
@@ -171,8 +178,10 @@ npm ci
 npm run build
 npx cap add android      # مرة واحدة فقط
 npx cap sync android
+node scripts/install-android-widgets.mjs
+node scripts/install-android-notifications.mjs
 cd android
-./gradlew bundleRelease
+./gradlew testReleaseUnitTest bundleRelease
 ```
 
 من دون إعداد توقيع محلي سيخرج الملف غير موقّع. البناء الموقّع الرسمي

@@ -8,11 +8,15 @@
     "build": "vite build",
     "dev": "vite",
     "preview": "vite preview",
-    "android:widgets": "node scripts/install-android-widgets.mjs"
+    "android:widgets": "node scripts/install-android-widgets.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "check:ci": "node scripts/check-ci.mjs",
+    "android:notifications": "node scripts/install-android-notifications.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^7.6.11",
     "@capacitor/core": "^7.6.11",
+    "@capacitor/local-notifications": "^7.0.7",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
