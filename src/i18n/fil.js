@@ -393,5 +393,6 @@ export default {
   "familyNoSelf": "Piliin muna kung sino ka para makakuha at makapagmarka ng ajza'.",
   "familyMine": "Ako",
   "widgetOpenApp": "Buksan ang Rushd para i-refresh",
+  "familyLimitReached": "Naabot mo na ang limit na 20 family khatmah sa device na ito. Burahin muna ang isa; hindi kami magbubura ng khatmah para sa iyo.",
   "storageSaveFailed": "Hindi mai-save sa device na ito; maaaring puno ang storage. Nandito muna ang mga pagbabago mo — magbakante ng espasyo, saka bumalik sa Rushd para mai-save."
 };

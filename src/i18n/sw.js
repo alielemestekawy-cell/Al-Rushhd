@@ -393,5 +393,6 @@ export default {
   "familyNoSelf": "Chagua kwanza wewe ni nani ili kuchukua na kuweka alama juzuu.",
   "familyMine": "Mimi",
   "widgetOpenApp": "Fungua Rushd kusasisha",
+  "familyLimitReached": "Umefika kikomo cha khatma 20 za familia kwenye kifaa hiki. Futa moja kwanza; hatutafuta khatma yoyote kwa niaba yako.",
   "storageSaveFailed": "Haikuweza kuhifadhi kwenye kifaa hiki; hifadhi inaweza kuwa imejaa. Mabadiliko yako yamebaki hapa kwa sasa — tenda nafasi, kisha rudi Rushd ili yahifadhiwe."
 };

@@ -393,5 +393,6 @@ export default {
   "familyNoSelf": "Pilih dahulu siapa anda untuk mengambil dan menanda juzuk.",
   "familyMine": "Saya",
   "widgetOpenApp": "Buka Rushd untuk menyegar semula",
+  "familyLimitReached": "Anda telah mencapai had 20 khatam keluarga pada peranti ini. Padam satu dahulu; kami tidak akan memadam sebarang khatam untuk anda.",
   "storageSaveFailed": "Tidak dapat menyimpan pada peranti ini; storan mungkin penuh. Perubahan anda kekal di sini buat masa ini — kosongkan ruang, kemudian kembali ke Rushd supaya ia disimpan."
 };

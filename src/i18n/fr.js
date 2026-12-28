@@ -393,5 +393,6 @@ export default {
   "familyNoSelf": "Choisissez d'abord qui vous êtes pour prendre et marquer des ajza'.",
   "familyMine": "Moi",
   "widgetOpenApp": "Ouvrez Rushd pour actualiser",
+  "familyLimitReached": "Vous avez atteint la limite de 20 khatmah familiales sur cet appareil. Supprimez-en une d’abord ; nous n’en supprimerons aucune à votre place.",
   "storageSaveFailed": "Impossible d’enregistrer sur cet appareil ; le stockage est peut-être plein. Vos changements restent ici pour le moment — libérez de l’espace, puis revenez à Rushd pour les enregistrer."
 };

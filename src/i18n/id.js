@@ -393,5 +393,6 @@ export default {
   "familyNoSelf": "Pilih dulu siapa Anda agar dapat mengambil dan menandai juz.",
   "familyMine": "Saya",
   "widgetOpenApp": "Buka Rushd untuk menyegarkan",
+  "familyLimitReached": "Anda telah mencapai batas 20 khatmah keluarga di perangkat ini. Hapus satu dulu; kami tidak akan menghapus khatmah apa pun untuk Anda.",
   "storageSaveFailed": "Tidak dapat menyimpan di perangkat ini; penyimpanan mungkin penuh. Perubahan Anda tetap di sini untuk sekarang — kosongkan ruang, lalu kembali ke Rushd agar tersimpan."
 };

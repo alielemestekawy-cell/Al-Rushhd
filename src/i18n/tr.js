@@ -393,5 +393,6 @@ export default {
   "familyNoSelf": "Cüz almak ve işaretlemek için önce kim olduğunuzu seçin.",
   "familyMine": "Ben",
   "widgetOpenApp": "Yenilemek için Rushd’u açın",
+  "familyLimitReached": "Bu cihazda 20 aile hatmi sınırına ulaştınız. Önce birini silin; sizin yerinize hiçbir hatmi silmeyeceğiz.",
   "storageSaveFailed": "Bu cihaza kaydedilemedi; depolama dolu olabilir. Değişiklikleriniz şimdilik burada — biraz yer açıp kaydedilmesi için Rüşd’e dönün."
 };

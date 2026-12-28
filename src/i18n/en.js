@@ -393,5 +393,6 @@ export default {
   "familyNoSelf": "Choose who you are first so you can claim and mark ajza'.",
   "familyMine": "Me",
   "widgetOpenApp": "Open Rushd to refresh",
+  "familyLimitReached": "You have reached the limit of 20 family khatmahs on this device. Delete one first; we will not delete any khatmah for you.",
   "storageSaveFailed": "Could not save on this device; storage may be full. Your changes are kept here for now — free some space, then return to Rushd so they can save."
 };
