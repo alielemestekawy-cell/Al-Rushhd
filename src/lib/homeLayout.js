@@ -28,6 +28,69 @@ export function toggleHomeCard(homeOpen, key, fallback) {
   return { ...normalizeHomeOpen(homeOpen), [key]: !homeCardOpen(homeOpen, key, fallback) };
 }
 
+// Home-card customization (UI/UX P1-2, 2026-12-28): the user may
+// show/hide and reorder the secondary home sections. The prayer
+// hero is never customizable — it always stays first — and the
+// default below is exactly the calm-home order existing users
+// already have, so nobody's home changes until they choose.
+export const HOME_CUSTOM_KEYS = ['quick', 'goal', 'ramadan', 'wisdom', 'person'];
+
+export function defaultHomeCards() {
+  return { order: [...HOME_CUSTOM_KEYS], hidden: [] };
+}
+
+/** Keep only known keys, each once; missing keys return in their
+ *  default place at the end, so a damaged or older store can never
+ *  lose a card forever or invent one. */
+export function normalizeHomeCards(value) {
+  const out = defaultHomeCards();
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return out;
+  const seen = new Set();
+  const order = [];
+  for (const key of Array.isArray(value.order) ? value.order : []) {
+    if (HOME_CUSTOM_KEYS.includes(key) && !seen.has(key)) { seen.add(key); order.push(key); }
+  }
+  for (const key of HOME_CUSTOM_KEYS) if (!seen.has(key)) order.push(key);
+  const hidden = [...new Set((Array.isArray(value.hidden) ? value.hidden : [])
+    .filter((key) => HOME_CUSTOM_KEYS.includes(key)))];
+  return { order, hidden };
+}
+
+/** The sections to render, in the user's order, hidden ones out. */
+export function visibleHomeCards(value) {
+  const { order, hidden } = normalizeHomeCards(value);
+  return order.filter((key) => !hidden.includes(key));
+}
+
+export function toggleHomeCardVisibility(value, key) {
+  const cards = normalizeHomeCards(value);
+  if (!HOME_CUSTOM_KEYS.includes(key)) return cards;
+  return {
+    ...cards,
+    hidden: cards.hidden.includes(key)
+      ? cards.hidden.filter((k) => k !== key)
+      : [...cards.hidden, key],
+  };
+}
+
+/** Move one section one step up (-1) or down (+1); at either end,
+ *  or for an unknown key, the order is returned unchanged. */
+export function moveHomeCard(value, key, direction) {
+  const cards = normalizeHomeCards(value);
+  const from = cards.order.indexOf(key);
+  const to = from + (direction < 0 ? -1 : 1);
+  if (from < 0 || to < 0 || to >= cards.order.length) return cards;
+  const order = [...cards.order];
+  [order[from], order[to]] = [order[to], order[from]];
+  return { ...cards, order };
+}
+
+export function isDefaultHomeCards(value) {
+  const cards = normalizeHomeCards(value);
+  return cards.hidden.length === 0
+    && cards.order.every((key, i) => key === HOME_CUSTOM_KEYS[i]);
+}
+
 /** The full header shows on the first open only; every later
  *  open uses the compact header. Only an explicit true counts, so a
  *  damaged store shows the full header once rather than forever. */
