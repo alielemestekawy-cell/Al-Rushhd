@@ -511,3 +511,15 @@ input[type=time],input[type=date],input[type=text]{
 .tracker-qada-actions{display:inline-flex;gap:6px;margin-inline-start:auto}
 .tracker-qada-actions button{min-height:40px}
 .tracker-qada-actions button:disabled{opacity:.45}
+/* Adaptive khatmah plan (fourth P1) */
+.khatmah-durations{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.khatmah-durations button{min-height:42px}
+.khatmah-form{flex-wrap:wrap}
+.khatmah-form label{display:inline-flex;align-items:center;gap:8px}
+.khatmah-form input{width:90px;min-height:42px}
+.khatmah-quota{font-size:18px;line-height:1.8;margin:12px 0 6px}
+.khatmah-quota strong{color:var(--gold-bright)}
+.khatmah-stats{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;color:var(--muted);margin:10px 0;line-height:1.7}
+.khatmah-actions{flex-wrap:wrap}
+.khatmah-actions button{min-height:42px}
+@media(max-width:480px){.khatmah-stats{grid-template-columns:1fr}}

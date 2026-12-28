@@ -15,6 +15,7 @@ import * as locationLib from './lib/location.js';
 import * as adhkarVoice from './lib/adhkarVoice.js';
 import * as dailyGoal from './lib/dailyGoal.js';
 import * as prayerTrackerLib from './lib/prayerTracker.js';
+import * as khatmahLib from './lib/khatmah.js';
 import { LANGUAGES, STRINGS, t as translate, dirOf } from './i18n.js';
 import { TRUST } from './data/trust.js';
 import { ADHKAR_VIRTUES } from './data/adhkar-virtues.js';
@@ -214,6 +215,7 @@ const DEFAULT_STORE = {
   goals: { pages: 5, ayahs: 5 },
   wird: {}, // { 'YYYY-MM-DD': { prayers:[bool×5], sabah, masa, pages, ayahs } }
   prayerTracker: prayerTrackerLib.emptyTracker(), // { days:{date:{prayer:status}}, qadaBase, qadaDone } — device only
+  khatmah: null, // adaptive khatmah plan { startDate, targetDays, startPage, currentPage, log, completions } — device only
   adhkar: {}, // { 'YYYY-MM-DD': { sabah:{i:count}, masa:{i:count} } }
   hisnCounts: {}, // { 'chapterIdx:itemIdx': count }
   tasbih: { idx: 0, counts: {}, targets: {}, total: 0, date: '', custom: [] }, // custom: user-added adhkar, device only
@@ -245,7 +247,7 @@ function loadStore() {
       countryCode: typeof parsed.countryCode === 'string' && parsed.countryCode ? parsed.countryCode : (knownCity?.countryCode ?? ''),
     };
     const wirdNorm = dailyGoal.normalizeWird(parsed.wird);
-    return { ...DEFAULT_STORE, ...parsed, ...prayerMigration, prayerTracker: prayerTrackerLib.seedFromWird(parsed.prayerTracker, wirdNorm), tasbih: { ...DEFAULT_STORE.tasbih, ...(parsed.tasbih ?? {}), custom: Array.isArray(parsed.tasbih?.custom) ? parsed.tasbih.custom.filter((x) => typeof x === 'string' && x.trim()) : [] }, todos: Array.isArray(parsed.todos) ? parsed.todos : [], bookmarks: normalizeBookmarks(parsed.bookmarks), lastRead: normalizeQuranPosition(parsed.lastRead), mushafBookmark: normalizeQuranPosition(parsed.mushafBookmark, { withText: true }), quranSearchHistory: Array.isArray(parsed.quranSearchHistory) ? [...new Set(parsed.quranSearchHistory.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim()))].slice(0, 8) : [], adhkarFavs: Array.isArray(parsed.adhkarFavs) ? [...new Set(parsed.adhkarFavs.map((x) => String(x)).filter(Boolean))] : [], autoCounterInterval: [1, 2, 3, 5, 10].includes(Number(parsed.autoCounterInterval)) ? Number(parsed.autoCounterInterval) : 2, adhkarVoiceRate: adhkarVoice.normalizeVoiceRate(parsed.adhkarVoiceRate), goals: dailyGoal.normalizeGoals(parsed.goals), wird: wirdNorm, notifications: notifLib.normalizeNotifications(parsed.notifications) };
+    return { ...DEFAULT_STORE, ...parsed, ...prayerMigration, prayerTracker: prayerTrackerLib.seedFromWird(parsed.prayerTracker, wirdNorm), tasbih: { ...DEFAULT_STORE.tasbih, ...(parsed.tasbih ?? {}), custom: Array.isArray(parsed.tasbih?.custom) ? parsed.tasbih.custom.filter((x) => typeof x === 'string' && x.trim()) : [] }, todos: Array.isArray(parsed.todos) ? parsed.todos : [], bookmarks: normalizeBookmarks(parsed.bookmarks), lastRead: normalizeQuranPosition(parsed.lastRead), mushafBookmark: normalizeQuranPosition(parsed.mushafBookmark, { withText: true }), quranSearchHistory: Array.isArray(parsed.quranSearchHistory) ? [...new Set(parsed.quranSearchHistory.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim()))].slice(0, 8) : [], adhkarFavs: Array.isArray(parsed.adhkarFavs) ? [...new Set(parsed.adhkarFavs.map((x) => String(x)).filter(Boolean))] : [], autoCounterInterval: [1, 2, 3, 5, 10].includes(Number(parsed.autoCounterInterval)) ? Number(parsed.autoCounterInterval) : 2, adhkarVoiceRate: adhkarVoice.normalizeVoiceRate(parsed.adhkarVoiceRate), goals: dailyGoal.normalizeGoals(parsed.goals), wird: wirdNorm, khatmah: khatmahLib.normalizeKhatmah(parsed.khatmah), notifications: notifLib.normalizeNotifications(parsed.notifications) };
   } catch {
     return DEFAULT_STORE;
   }
@@ -331,6 +333,126 @@ function DailyGoalSummary({ tr, lang, day, goals, streak, onOpen }) {
         ))}
       </div>
       {onOpen && <button className="primary" onClick={onOpen}>{tr('dailyGoal')}</button>}
+    </>
+  );
+}
+/* Adaptive khatmah plan (fourth P1, 2026-12-28): duration in days and
+   mushaf pages; today's quota is recomputed daily from the pages left
+   over the days left, so it rises gently when behind and falls when
+   ahead. Stored on this device only (src/lib/khatmah.js). */
+function KhatmahCard({ tr, lang, plan, lastReadPage, onCreate, onLog, onUndo, onExtend, onDelete, onOpenPage }) {
+  const info = khatmahLib.planInfo(plan);
+  const [duration, setDuration] = useState(30);
+  const [customDays, setCustomDays] = useState('');
+  const [startPage, setStartPage] = useState(() => lastReadPage ?? 1);
+  const [logCount, setLogCount] = useState(0);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  useEffect(() => { setLogCount(info?.quota ?? 0); }, [plan?.currentPage, plan?.targetDays]); // eslint-disable-line react-hooks/exhaustive-deps
+  const fmtDate = (key) => {
+    if (!key) return '';
+    const [y, m, d] = key.split('-').map(Number);
+    try {
+      return new Intl.DateTimeFormat(lang === 'ar' ? 'ar-SA-u-nu-latn' : lang,
+        { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(y, m - 1, d));
+    } catch { return key; }
+  };
+  if (!info || info.complete) {
+    const completions = info?.plan.completions ?? 0;
+    return (
+      <>
+        {info?.complete && <p className="daily-goal-done">✓ {tr('khatmahComplete')}</p>}
+        {completions > 0 && (
+          <p className="notice">{tr('khatmahCompletions')}: {fmtNum(lang, completions)}</p>
+        )}
+        <p className="notice">{tr('khatmahNote')}</p>
+        <h3>{tr('khatmahDuration')}</h3>
+        <div className="khatmah-durations" role="group" aria-label={tr('khatmahDuration')}>
+          {khatmahLib.DURATION_PRESETS.map((d) => (
+            <button key={d} className={duration === d && !customDays ? 'primary' : 'back'}
+              aria-pressed={duration === d && !customDays}
+              onClick={() => { setDuration(d); setCustomDays(''); }}>
+              {fmtNum(lang, d)} {tr('days')}
+            </button>
+          ))}
+        </div>
+        <div className="row spread khatmah-form">
+          <label>{tr('khatmahCustom')} ({tr('days')})
+            <input type="number" min="1" max="365" dir="ltr" value={customDays}
+              onChange={(e) => setCustomDays(e.target.value)} />
+          </label>
+          <label>{tr('khatmahStartPage')} (1–{fmtNum(lang, khatmahLib.TOTAL_PAGES)})
+            <input type="number" min="1" max={khatmahLib.TOTAL_PAGES} dir="ltr" value={startPage}
+              onChange={(e) => setStartPage(e.target.value)} />
+          </label>
+        </div>
+        <p className="notice">
+          {tr('khatmahTodayQuota')}: {fmtNum(lang, Math.ceil(
+            (khatmahLib.TOTAL_PAGES + 1 - Math.min(khatmahLib.TOTAL_PAGES, Math.max(1, Number(startPage) || 1)))
+            / Math.max(1, Number(customDays) || duration),
+          ))} {tr('pages')}
+        </p>
+        <button className="primary" onClick={() => onCreate({
+          targetDays: Number(customDays) || duration,
+          startPage: Number(startPage) || 1,
+          completions,
+        })}>{info?.complete ? tr('khatmahNew') : tr('khatmahStart')}</button>
+      </>
+    );
+  }
+  const statusLabel = {
+    ahead: tr('khatmahAhead'), behind: tr('khatmahBehind'),
+    onTrack: tr('khatmahOnTrack'), overdue: tr('khatmahOverdue'),
+  }[info.status];
+  return (
+    <>
+      <div className="row spread daily-goal-head">
+        <strong>{fmtNum(lang, info.percent)}%</strong>
+        <span>{fmtNum(lang, info.done)} / {fmtNum(lang, info.total)} {tr('pages')}</span>
+      </div>
+      <ProgressBar value={info.percent} />
+      <p className="khatmah-quota">
+        {tr('khatmahTodayQuota')}: <strong>{fmtNum(lang, info.quota)} {tr('pages')}</strong>
+        {' '}({tr('page')} {fmtNum(lang, info.quotaFrom)}–{fmtNum(lang, info.quotaTo)})
+        {info.todayLogged > 0 && <> · {tr('today')}: {fmtNum(lang, info.todayLogged)} {tr('pages')}</>}
+      </p>
+      <div className="khatmah-stats">
+        <span>{tr('remaining')}: {fmtNum(lang, info.remaining)} {tr('pages')}</span>
+        <span>{tr('khatmahDaysLeft')}: {fmtNum(lang, info.daysLeft)} {tr('days')}</span>
+        <span>{statusLabel}{info.diff !== 0 && !info.overdue ? ` (${info.diff > 0 ? '+' : ''}${fmtNum(lang, info.diff)})` : ''}</span>
+        <span>{tr('khatmahTargetDate')}: {fmtDate(info.targetDate)}</span>
+        <span>{tr('khatmahProjected')}: {fmtDate(info.projectedDate)}</span>
+        {info.plan.completions > 0 && (
+          <span>{tr('khatmahCompletions')}: {fmtNum(lang, info.plan.completions)}</span>
+        )}
+      </div>
+      <div className="row khatmah-actions">
+        <button className="primary" onClick={() => onOpenPage(info.plan.currentPage)}>
+          <Icon name="book" size={18} /> {tr('khatmahOpen')} · {tr('page')} {fmtNum(lang, info.plan.currentPage)}
+        </button>
+      </div>
+      <div className="row spread khatmah-form">
+        <label>{tr('pages')}
+          <input type="number" min="1" max={info.remaining} dir="ltr" value={logCount}
+            onChange={(e) => setLogCount(e.target.value)} />
+        </label>
+        <button className="primary" disabled={!(Number(logCount) > 0)}
+          onClick={() => onLog(Number(logCount) || 0)}>{tr('khatmahLog')}</button>
+      </div>
+      <div className="row khatmah-actions">
+        {info.plan.log.length > 0 && (
+          <button onClick={onUndo}>↺ {tr('khatmahUndo')}</button>
+        )}
+        <button onClick={() => onExtend(7)}>{tr('khatmahExtend')}</button>
+        {confirmDelete ? (
+          <>
+            <button onClick={() => { setConfirmDelete(false); onDelete(); }}>{tr('khatmahDelete')}؟</button>
+            <button onClick={() => setConfirmDelete(false)}>{tr('cancel')}</button>
+          </>
+        ) : (
+          <button onClick={() => setConfirmDelete(true)}>{tr('khatmahDelete')}</button>
+        )}
+      </div>
+      <p className="notice">{tr('khatmahNote')}</p>
     </>
   );
 }
@@ -769,6 +891,33 @@ export default function App() {
   const trackerSummary = prayerTrackerLib.daySummary(prayerTracker, trackerDate);
   const trackerDateObj = (() => { const [y, m, d] = trackerDate.split('-').map(Number); return new Date(y, m - 1, d, 12); })();
   const trackerTimes = prayerTimesFor({ ...prayerArgs, date: trackerDateObj });
+  // Adaptive khatmah plan (fourth P1): stored on this device only.
+  // Logging reading mirrors the applied pages into today's wird page
+  // counter, and undoing today's log mirrors them back, so the daily
+  // goal and the plan never disagree.
+  const createKhatmah = ({ targetDays, startPage, completions }) => setStore((s) => ({
+    ...s,
+    khatmah: khatmahLib.createPlan({ startDate: todayKey(), targetDays, startPage, completions }),
+  }));
+  const logKhatmah = (pages) => setStore((s) => {
+    const { plan, applied } = khatmahLib.logPages(s.khatmah, pages, todayKey());
+    if (!applied) return s;
+    const wirdDay = { ...emptyWirdDay(), ...(s.wird[todayKey()] ?? {}) };
+    wirdDay.pages = Math.max(0, (wirdDay.pages ?? 0) + applied);
+    return { ...s, khatmah: plan, wird: { ...s.wird, [todayKey()]: wirdDay } };
+  });
+  const undoKhatmah = () => setStore((s) => {
+    const { plan, undone, date } = khatmahLib.undoLastLog(s.khatmah);
+    if (!undone || date !== todayKey()) return { ...s, khatmah: plan };
+    const wirdDay = { ...emptyWirdDay(), ...(s.wird[todayKey()] ?? {}) };
+    wirdDay.pages = Math.max(0, (wirdDay.pages ?? 0) - undone);
+    return { ...s, khatmah: plan, wird: { ...s.wird, [todayKey()]: wirdDay } };
+  });
+  const openKhatmahPage = (page) => {
+    const start = quranApi.PAGE_STARTS[Math.min(khatmahLib.TOTAL_PAGES, Math.max(1, page)) - 1];
+    setTab('quran');
+    if (start) openStart(start);
+  };
   // Completing a recurring task spawns its next occurrence (same text,
   // time, priority, repeat and reminder). spawnedNextId guards against
   // duplicates if the task is unchecked and completed again; unchecking
@@ -1240,7 +1389,7 @@ export default function App() {
   const tasbihTarget = tasbih.targets[tasbihName] ?? 33;
 
   const nav = [['home', 'navHome', 'home'], ['wird', 'navWird', 'wird'], ['adhkar', 'navAdhkar', 'adhkar'], ['hisn', 'navHisn', 'hisn'], ['more', 'navMore', 'more']];
-  const moreItems = [['quran', 'quranWird', 'book'], ['tracker', 'prayerTracker', 'tracker'], ['audio', 'audioLibrary', 'headphones'], ['todos', 'todos', 'todo'], ['tasbih', 'tasbih', 'beads'], ['qibla', 'qibla', 'compass'], ['library', 'library', 'library'], ['greats', 'greats', 'star'], ['notifications', 'notifications', 'bell'], ['trust', 'trustSources', 'hisn'], ['settings', 'settings', 'gear']];
+  const moreItems = [['quran', 'quranWird', 'book'], ['khatmah', 'khatmahPlan', 'pages'], ['tracker', 'prayerTracker', 'tracker'], ['audio', 'audioLibrary', 'headphones'], ['todos', 'todos', 'todo'], ['tasbih', 'tasbih', 'beads'], ['qibla', 'qibla', 'compass'], ['library', 'library', 'library'], ['greats', 'greats', 'star'], ['notifications', 'notifications', 'bell'], ['trust', 'trustSources', 'hisn'], ['settings', 'settings', 'gear']];
   const trust = TRUST[lang] ?? TRUST.en;
 
   /* Mushaf as an app-in-the-app (Ali's screenshot, 2026-12-27): top bar
@@ -1546,6 +1695,7 @@ export default function App() {
               </span>
             </div>
           ))}
+          <button className="primary" onClick={() => setTab('khatmah')}>{tr('khatmahPlan')}</button>
         </section>)}
         {tab === 'adhkar' && (<section>
           <div className="segmented">
@@ -1847,6 +1997,16 @@ export default function App() {
               );
             })()}
           </>)}
+        </section>)}
+        {tab === 'khatmah' && (<section className="card">
+          <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
+          <h2>{tr('khatmahPlan')}</h2>
+          <KhatmahCard tr={tr} lang={lang} plan={store.khatmah}
+            lastReadPage={store.lastRead?.page ?? null}
+            onCreate={createKhatmah} onLog={logKhatmah} onUndo={undoKhatmah}
+            onExtend={(d) => setStore((s) => ({ ...s, khatmah: khatmahLib.extendPlan(s.khatmah, d) }))}
+            onDelete={() => setStore((s) => ({ ...s, khatmah: null }))}
+            onOpenPage={openKhatmahPage} />
         </section>)}
         {tab === 'tracker' && (<section className="card">
           <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
