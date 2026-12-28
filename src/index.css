@@ -412,3 +412,26 @@ input[type=time],input[type=date],input[type=text]{
 .prayer-notif-row select{flex:none;min-width:118px}
 .prayer-notif-row.disabled .prayer-notif-name{color:var(--muted)}
 .prayer-notif-row select:disabled{opacity:.55}
+
+/* Qur'an search, bookmarks and resume reading (fourth P0, 2026-12-28) */
+.resume-card{display:flex;align-items:center;justify-content:space-between;gap:14px;text-align:start}
+.resume-card .primary{flex:none}
+.resume-label{margin:0;color:var(--gold);font-weight:700}
+.resume-place{margin:4px 0;font-size:19px;line-height:1.8}
+.resume-meta{margin:0;color:var(--muted);font-size:14px}
+@media(max-width:480px){.resume-card{align-items:flex-start;flex-direction:column}}
+.search-hint{text-align:start;padding:0;margin:0 0 4px}
+.search-scope{margin:4px 0 10px}
+.search-scope button:disabled{opacity:.45;cursor:not-allowed}
+.search-history{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:8px 0;color:var(--muted);font-size:14px}
+.chip{border:1px solid var(--line-soft);border-radius:999px;background:var(--card);color:var(--ink);padding:7px 12px;min-height:38px;cursor:pointer}
+.chip.clear{color:var(--gold-bright)}
+.verse-result{display:flex;align-items:stretch;gap:8px}
+.verse-result .grow{flex:1;min-width:0;margin:8px 0}
+.verse-result .favbtn{margin:8px 0;min-width:52px;display:flex;align-items:center;justify-content:center;gap:2px}
+.verse-result mark{background:rgba(217,180,91,.45);color:inherit;border-radius:4px;padding:0 2px}
+.panel-title{margin:0;color:var(--gold)}
+.bookmark-date{display:block;color:var(--muted);margin-top:2px}
+.bookmark-snippet{display:block;color:var(--muted);font-family:var(--quran);line-height:1.9;margin-top:4px}
+.mushaf-page .mushaf-ayah.bookmarked{box-shadow:inset 0 -3px 0 rgba(138,109,47,.75)}
+.mushaf-page .mushaf-ayah.bookmarked .ayahnum{color:#8a6d2f}

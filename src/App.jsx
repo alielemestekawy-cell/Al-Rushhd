@@ -64,6 +64,39 @@ const SURAHS = Array.from({ length: 114 }, (_, i) => {
   };
 });
 const RECITERS = asArray(quranData.RECITERS);
+
+// A saved Qur'an position (last read / bookmark) is only trusted when it
+// points at a real surah and ayah; anything else from an older or damaged
+// store is dropped instead of breaking the reader. Page/juz/timestamps
+// and a short text snippet ride along when known.
+const normalizeQuranPosition = (p, { withText = false } = {}) => {
+  const surah = Number(p?.surah);
+  const ayah = Number(p?.ayah);
+  if (!Number.isInteger(surah) || surah < 1 || surah > 114) return null;
+  const maxAyah = Number(SURAHS[surah - 1]?.ayahs) || 0;
+  if (!Number.isInteger(ayah) || ayah < 1 || (maxAyah && ayah > maxAyah)) return null;
+  const out = { surah, ayah };
+  const page = Number(p?.page);
+  if (Number.isInteger(page) && page >= 1 && page <= 604) out.page = page;
+  const juz = Number(p?.juz);
+  if (Number.isInteger(juz) && juz >= 1 && juz <= 30) out.juz = juz;
+  const stamp = Number(p?.updatedAt ?? p?.createdAt);
+  if (Number.isFinite(stamp) && stamp > 0) out[withText ? 'createdAt' : 'updatedAt'] = stamp;
+  if (withText && typeof p?.text === 'string' && p.text.trim()) out.text = p.text.trim().slice(0, 180);
+  return out;
+};
+const normalizeBookmarks = (list) => {
+  const seen = new Set();
+  return (Array.isArray(list) ? list : [])
+    .map((b) => normalizeQuranPosition(b, { withText: true }))
+    .filter((b) => {
+      if (!b) return false;
+      const key = `${b.surah}:${b.ayah}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+};
 const BAHTIMI = quranData.BAHTIMI ?? {};
 const BAHTIMI_TRACKS = asArray(
   Array.isArray(BAHTIMI) ? BAHTIMI : BAHTIMI.tracks ?? BAHTIMI.items ?? BAHTIMI.surahs ?? BAHTIMI.recitations,
@@ -177,8 +210,9 @@ const DEFAULT_STORE = {
   hisnCounts: {}, // { 'chapterIdx:itemIdx': count }
   tasbih: { idx: 0, counts: {}, targets: {}, total: 0, date: '', custom: [] }, // custom: user-added adhkar, device only
   notifications: notifLib.normalizeNotifications(),
-  bookmarks: [], // [{ surah, ayah, text }]
-  lastRead: null, // { surah, ayah }
+  bookmarks: [], // [{ surah, ayah, text?, page?, juz?, createdAt? }] — many, device only
+  lastRead: null, // { surah, ayah, page?, juz?, updatedAt? } — resume point, device only
+  quranSearchHistory: [], // recent verse searches, device only, newest first
   quranFont: 26, // Mushaf reader font size (px)
   quranBrightness: 100, // Mushaf page brightness % (page only, not device)
   mushafBookmark: null, // { surah, ayah } — the screenshot's save/go-to bookmark
@@ -202,7 +236,7 @@ function loadStore() {
       prayerAdjustments: prayerLib.normalizeAdjustments?.(parsed.prayerAdjustments) ?? { ...DEFAULT_STORE.prayerAdjustments },
       countryCode: typeof parsed.countryCode === 'string' && parsed.countryCode ? parsed.countryCode : (knownCity?.countryCode ?? ''),
     };
-    return { ...DEFAULT_STORE, ...parsed, ...prayerMigration, tasbih: { ...DEFAULT_STORE.tasbih, ...(parsed.tasbih ?? {}), custom: Array.isArray(parsed.tasbih?.custom) ? parsed.tasbih.custom.filter((x) => typeof x === 'string' && x.trim()) : [] }, todos: Array.isArray(parsed.todos) ? parsed.todos : [], bookmarks: Array.isArray(parsed.bookmarks) ? parsed.bookmarks : [], goals: { ...DEFAULT_STORE.goals, ...(parsed.goals ?? {}) }, notifications: notifLib.normalizeNotifications(parsed.notifications) };
+    return { ...DEFAULT_STORE, ...parsed, ...prayerMigration, tasbih: { ...DEFAULT_STORE.tasbih, ...(parsed.tasbih ?? {}), custom: Array.isArray(parsed.tasbih?.custom) ? parsed.tasbih.custom.filter((x) => typeof x === 'string' && x.trim()) : [] }, todos: Array.isArray(parsed.todos) ? parsed.todos : [], bookmarks: normalizeBookmarks(parsed.bookmarks), lastRead: normalizeQuranPosition(parsed.lastRead), mushafBookmark: normalizeQuranPosition(parsed.mushafBookmark, { withText: true }), quranSearchHistory: Array.isArray(parsed.quranSearchHistory) ? [...new Set(parsed.quranSearchHistory.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim()))].slice(0, 8) : [], goals: { ...DEFAULT_STORE.goals, ...(parsed.goals ?? {}) }, notifications: notifLib.normalizeNotifications(parsed.notifications) };
   } catch {
     return DEFAULT_STORE;
   }
@@ -280,13 +314,32 @@ function ProgressBar({ value }) {
     </div>
   );
 }
-function SearchBox({ value, onChange, placeholder }) {
+function SearchBox({ value, onChange, placeholder, onEnter }) {
   return (
     <label className="searchbox">
       <Icon name="search" size={18} />
-      <input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} type="search" />
+      <input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} type="search"
+        onKeyDown={onEnter ? (e) => { if (e.key === 'Enter') { e.preventDefault(); onEnter(); } } : undefined} />
     </label>
   );
+}
+// Highlight the matched words inside a search result, as plain React
+// text (never HTML), case-insensitively for translation searches.
+function HighlightedText({ text, query }) {
+  const q = String(query ?? '').trim();
+  if (!q) return text;
+  const lower = String(text).toLowerCase();
+  const needle = q.toLowerCase();
+  const parts = [];
+  let from = 0;
+  for (;;) {
+    const at = lower.indexOf(needle, from);
+    if (at === -1) { parts.push(String(text).slice(from)); break; }
+    if (at > from) parts.push(String(text).slice(from, at));
+    parts.push(<mark key={at}>{String(text).slice(at, at + needle.length)}</mark>);
+    from = at + needle.length;
+  }
+  return parts;
 }
 const Empty = ({ text }) => <p className="empty">{text}</p>;
 const fmtNum = (lang, n) => Number(n ?? 0).toLocaleString(lang === 'ar' ? 'ar-SA-u-nu-latn' : lang);
@@ -302,6 +355,12 @@ const fmtMinuteDuration = (lang, minutes) => {
   }
 };
 const ayahWord = (lang, n, fallback) => (lang === 'ar' ? (n >= 3 && n <= 10 ? 'آيات' : 'آية') : fallback);
+const fmtSavedDate = (lang, stamp) => {
+  if (!stamp) return '';
+  try {
+    return new Intl.DateTimeFormat(lang === 'ar' ? 'ar-SA-u-nu-latn' : lang, { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(stamp));
+  } catch { return ''; }
+};
 function hijriDate(lang, date = new Date()) {
   for (const loc of [`${lang}-u-ca-islamic-umalqura`, 'ar-SA-u-ca-islamic-umalqura', 'en-u-ca-islamic-umalqura']) {
     try {
@@ -345,6 +404,10 @@ export default function App() {
   const [quranState, setQuranState] = useState('');
   const [verseQuery, setVerseQuery] = useState('');
   const [verseResults, setVerseResults] = useState([]);
+  const [verseSearchTotal, setVerseSearchTotal] = useState(0);
+  const [verseSearchState, setVerseSearchState] = useState(''); // '' | 'loading' | 'error' — separate from surah loading
+  const [verseSearchScope, setVerseSearchScope] = useState('all'); // 'all' | 'surah'
+  const [verseQueryUsed, setVerseQueryUsed] = useState(''); // spelling that matched, for highlighting
   const [reciterIdx, setReciterIdx] = useState(0);
   const [adhkarQuery, setAdhkarQuery] = useState('');
   const [hisnFavsOnly, setHisnFavsOnly] = useState(false);
@@ -621,13 +684,20 @@ export default function App() {
 
   const MUSHAF_GROUP_SIZE = 15;
   const groupOfAyah = (n) => Math.floor((Math.max(1, n) - 1) / MUSHAF_GROUP_SIZE);
+  // Resume point: saved locally with page/juz and time whenever the
+  // reader actually lands on an ayah (open, flip, tap, go-to, recite).
+  const saveLastRead = (surahNum, ayahNum, list = ayahs) => {
+    const meta = list.find((a) => a.n === ayahNum);
+    const pos = normalizeQuranPosition({ surah: surahNum, ayah: ayahNum, page: meta?.page, juz: meta?.juz, updatedAt: Date.now() });
+    if (pos) setStore((st) => ({ ...st, lastRead: pos }));
+  };
   const goToGroup = (g, { scroll = true } = {}) => {
     const total = Math.max(1, Math.ceil(ayahs.length / MUSHAF_GROUP_SIZE));
     const next = Math.max(0, Math.min(total - 1, g));
     const first = next * MUSHAF_GROUP_SIZE + 1;
     setPageTurn(next > mushafGroup ? 'next' : next < mushafGroup ? 'prev' : '');
     setMushafGroup(next); setTargetAyah(first);
-    setStore((st) => ({ ...st, lastRead: { surah, ayah: first } }));
+    saveLastRead(surah, first);
     if (scroll) setTimeout(() => document.getElementById('mushaf-article')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
   };
   // Finger swipe on the mushaf page (Ali's request): drag horizontally and
@@ -690,17 +760,33 @@ export default function App() {
     },
   };
   async function openSurah(n, ayah = 1) {
+    const maxAyah = Number(SURAHS[n - 1]?.ayahs) || ayah;
+    const target = Math.max(1, Math.min(maxAyah, Number(ayah) || 1));
     stopSync();
-    setSurah(n); setTargetAyah(ayah); setMushafGroup(groupOfAyah(ayah)); setPageTurn(''); setQuranState('loading'); setAyahs([]);
-    setStore((s) => ({ ...s, lastRead: { surah: n, ayah } }));
-    try { setAyahs(await quranApi.fetchSurah(n, lang)); setQuranState(''); }
-    catch { setQuranState('error'); }
+    setSurah(n); setTargetAyah(target); setMushafGroup(groupOfAyah(target)); setPageTurn(''); setQuranState('loading'); setAyahs([]);
+    try {
+      const list = await quranApi.fetchSurah(n, lang);
+      setAyahs(list); setQuranState('');
+      // Only a surah that actually loaded becomes the resume point; a
+      // failed open never overwrites where the reader left off.
+      saveLastRead(n, target, list);
+    } catch { setQuranState('error'); }
   }
-  async function doVerseSearch() {
-    if (!verseQuery.trim()) return;
-    setQuranState('loading'); setSearched(false);
-    try { setVerseResults(await quranApi.searchVerses(verseQuery.trim(), lang)); setQuranState(''); setSearched(true); }
-    catch { setQuranState('error'); }
+  async function doVerseSearch(queryOverride) {
+    const q = String(queryOverride ?? verseQuery).trim();
+    if (!q || verseSearchState === 'loading') return;
+    if (queryOverride !== undefined) setVerseQuery(q);
+    setVerseSearchState('loading'); setSearched(false);
+    try {
+      const scope = verseSearchScope === 'surah' && surah !== null ? surah : 'all';
+      const { results, total, queryUsed } = await quranApi.searchVerses(q, lang, scope);
+      setVerseResults(results); setVerseSearchTotal(total); setVerseQueryUsed(queryUsed);
+      setVerseSearchState(''); setSearched(true);
+      setStore((st) => ({
+        ...st,
+        quranSearchHistory: [q, ...(st.quranSearchHistory ?? []).filter((x) => x.toLowerCase() !== q.toLowerCase())].slice(0, 8),
+      }));
+    } catch { setVerseSearchState('error'); }
   }
   useEffect(() => {
     if (surah !== null && ayahs.length && targetAyah > 1 && groupOfAyah(targetAyah) === mushafGroup) {
@@ -708,11 +794,24 @@ export default function App() {
       return () => clearTimeout(id);
     }
   }, [surah, ayahs, targetAyah, mushafGroup]);
-  const toggleBookmark = (b) => setStore((s) => ({
+  const isBookmarked = (surahNum, ayahNum) =>
+    store.bookmarks.some((x) => x.surah === surahNum && x.ayah === ayahNum);
+  const toggleBookmark = (b) => setStore((s) => {
+    const exists = s.bookmarks.some((x) => x.surah === b.surah && x.ayah === b.ayah);
+    if (exists) {
+      return {
+        ...s,
+        bookmarks: s.bookmarks.filter((x) => !(x.surah === b.surah && x.ayah === b.ayah)),
+        mushafBookmark: s.mushafBookmark?.surah === b.surah && s.mushafBookmark?.ayah === b.ayah ? null : s.mushafBookmark,
+      };
+    }
+    const entry = normalizeQuranPosition({ ...b, createdAt: Date.now() }, { withText: true });
+    return entry ? { ...s, bookmarks: [...s.bookmarks, entry], mushafBookmark: entry } : s;
+  });
+  const deleteBookmark = (b) => setStore((s) => ({
     ...s,
-    bookmarks: s.bookmarks.some((x) => x.surah === b.surah && x.ayah === b.ayah)
-      ? s.bookmarks.filter((x) => !(x.surah === b.surah && x.ayah === b.ayah))
-      : [...s.bookmarks, b],
+    bookmarks: s.bookmarks.filter((x) => !(x.surah === b.surah && x.ayah === b.ayah)),
+    mushafBookmark: s.mushafBookmark?.surah === b.surah && s.mushafBookmark?.ayah === b.ayah ? null : s.mushafBookmark,
   }));
 
   // Verse-synced recitation: per-ayah audio files (see quranApi.js), so the
@@ -731,7 +830,7 @@ export default function App() {
     el.src = quranApi.ayahAudioUrl(edition, a.global);
     el.play().catch(() => {});
     setPlayingAyah(n); setSyncPaused(false); setTargetAyah(n); if (groupOfAyah(n) !== mushafGroup) setPageTurn(groupOfAyah(n) > mushafGroup ? 'next' : 'prev'); setMushafGroup(groupOfAyah(n));
-    setStore((st) => ({ ...st, lastRead: { surah: surahNum, ayah: n } }));
+    saveLastRead(surahNum, n, list);
     setTimeout(() => document.getElementById(`ayah-${n}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
     const nextA = list.find((x) => x.n === n + 1); // preload the next ayah for a gapless step
     if (nextA?.global) { const pre = new Audio(); pre.preload = 'auto'; pre.src = quranApi.ayahAudioUrl(edition, nextA.global); }
@@ -807,15 +906,24 @@ export default function App() {
   const openStart = ([sn, an]) => { setMushafPanel(null); openSurah(sn, an); };
   const saveMushafBookmark = () => {
     if (surah === null) return;
-    const b = { surah, ayah: targetAyah };
-    setStore((st) => ({ ...st, mushafBookmark: b, bookmarks: st.bookmarks.some((x) => x.surah === b.surah && x.ayah === b.ayah) ? st.bookmarks : [...st.bookmarks, b] }));
+    const a = ayahs.find((x) => x.n === targetAyah);
+    const b = normalizeQuranPosition(
+      { surah, ayah: targetAyah, text: a?.text, page: a?.page, juz: a?.juz, createdAt: Date.now() },
+      { withText: true },
+    );
+    if (!b) return;
+    // Saving an already-bookmarked ayah refreshes its snippet/date and
+    // moves it to the top of the list instead of duplicating it.
+    setStore((st) => ({
+      ...st,
+      mushafBookmark: b,
+      bookmarks: [...st.bookmarks.filter((x) => !(x.surah === b.surah && x.ayah === b.ayah)), b],
+    }));
     setShareMsg(tr('bookmarkSaved'));
   };
-  const goMushafBookmark = () => {
-    const b = store.mushafBookmark ?? store.bookmarks[store.bookmarks.length - 1] ?? null;
-    if (b) { setMushafPanel(null); openSurah(b.surah, b.ayah); }
-    else setShareMsg(tr('noBookmark'));
-  };
+  const sortedBookmarks = store.bookmarks
+    .map((b, i) => ({ ...b, _order: i }))
+    .sort((x, y) => (y.createdAt ?? 0) - (x.createdAt ?? 0) || y._order - x._order);
   const shareMushaf = async () => {
     const a = ayahs.find((x) => x.n === targetAyah);
     const title = surah !== null ? `${SURAHS[surah - 1]?.name} · ${tr('verse')} ${targetAyah}` : tr('quranWird');
@@ -842,7 +950,7 @@ export default function App() {
       <div className="mushaf-toolbar" role="toolbar" aria-label={tr('mushafTools')}>
         <button aria-pressed={mushafPanel === 'search'} onClick={() => togglePanel('search')}><Icon name="search" size={20} />{tr('search')}</button>
         <button disabled={surah === null} onClick={saveMushafBookmark}><Icon name="bookmark" size={20} />{tr('saveBookmark')}</button>
-        <button onClick={goMushafBookmark}><Icon name="bookmark" size={20} />{tr('goToBookmark')}</button>
+        <button aria-pressed={mushafPanel === 'bookmarks'} onClick={() => togglePanel('bookmarks')}><Icon name="bookmark" size={20} />{tr('bookmarks')}{store.bookmarks.length ? ` (${fmtNum(lang, store.bookmarks.length)})` : ''}</button>
         <button aria-pressed={mushafPanel === 'index'} onClick={() => togglePanel('index')}><Icon name="list" size={20} />{tr('mushafIndex')}</button>
         <button aria-pressed={mushafPanel === 'juz'} onClick={() => togglePanel('juz')}><Icon name="book" size={20} />{tr('ajza')}</button>
         <button aria-pressed={mushafPanel === 'pages'} onClick={() => togglePanel('pages')}><Icon name="pages" size={20} />{tr('mushafPages')}</button>
@@ -885,14 +993,71 @@ export default function App() {
       )}
       {mushafPanel === 'search' && (
         <div className="mushaf-panel">
+          <p className="notice search-hint">{tr('searchTextHint')}</p>
           <div className="row">
-            <SearchBox value={verseQuery} onChange={setVerseQuery} placeholder={tr('verseSearch')} />
-            <button className="primary" onClick={doVerseSearch}>{tr('search')}</button>
+            <SearchBox value={verseQuery} onChange={(v) => { setVerseQuery(v); setSearched(false); setVerseResults([]); setVerseSearchTotal(0); }} placeholder={tr('verseSearch')} onEnter={() => doVerseSearch()} />
+            <button className="primary" disabled={!verseQuery.trim() || verseSearchState === 'loading'} onClick={() => doVerseSearch()}>{tr('search')}</button>
           </div>
-          {searched && verseResults.length === 0 && <p className="notice">{tr('noResults')}</p>}
+          <div className="segmented search-scope" role="group" aria-label={tr('verseSearch')}>
+            <button aria-pressed={verseSearchScope === 'all'} className={verseSearchScope === 'all' ? 'active' : ''} onClick={() => { setVerseSearchScope('all'); setSearched(false); setVerseResults([]); }}>{tr('searchAllQuran')}</button>
+            <button aria-pressed={verseSearchScope === 'surah'} className={verseSearchScope === 'surah' ? 'active' : ''} disabled={surah === null} onClick={() => { setVerseSearchScope('surah'); setSearched(false); setVerseResults([]); }}>{tr('searchThisSurah')}</button>
+          </div>
+          {(store.quranSearchHistory ?? []).length > 0 && (
+            <div className="search-history">
+              <span>{tr('recentSearches')}</span>
+              {store.quranSearchHistory.map((q) => (
+                <button key={q} className="chip" onClick={() => doVerseSearch(q)}>{q}</button>
+              ))}
+              <button className="chip clear" onClick={() => setStore((st) => ({ ...st, quranSearchHistory: [] }))}>{tr('clearSearchHistory')}</button>
+            </div>
+          )}
+          {verseSearchState === 'loading' && <p className="notice" role="status">{tr('loading')}</p>}
+          {verseSearchState === 'error' && <p className="notice" role="alert">{tr('error')}</p>}
+          {searched && verseSearchState === '' && verseResults.length === 0 && <p className="notice">{tr('noResults')}</p>}
+          {searched && verseResults.length > 0 && (
+            <p className="notice" role="status">
+              {fmtNum(lang, verseSearchTotal)} {tr('searchResults')}
+              {verseSearchTotal > verseResults.length ? ` · ${tr('showingFirstResults').replace('{count}', fmtNum(lang, verseResults.length))}` : ''}
+            </p>
+          )}
           <div className="mushaf-scroll">
-            {verseResults.map((r, i) => (
-              <button key={i} className="listitem" onClick={() => openStart([r.surah, r.ayah])}><span className="surah-name">{cleanSurahName(r.surahName)}</span> · {tr('verse')} {fmtNum(lang, r.ayah)} — {r.text}</button>
+            {verseResults.map((r) => (
+              <div key={`${r.surah}:${r.ayah}`} className="verse-result">
+                <button className="listitem grow" onClick={() => openStart([r.surah, r.ayah])}>
+                  <span className="surah-name">{cleanSurahName(r.surahName)}</span> · {tr('verse')} {fmtNum(lang, r.ayah)} — <HighlightedText text={r.text} query={verseQueryUsed} />
+                </button>
+                <button className="favbtn" aria-pressed={isBookmarked(r.surah, r.ayah)}
+                  aria-label={`${isBookmarked(r.surah, r.ayah) ? tr('removeBookmark') : tr('saveBookmark')} — ${cleanSurahName(r.surahName)} ${fmtNum(lang, r.ayah)}`}
+                  onClick={() => toggleBookmark({ surah: r.surah, ayah: r.ayah, text: r.text })}>
+                  <Icon name="bookmark" size={20} />{isBookmarked(r.surah, r.ayah) ? '✓' : ''}
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      {mushafPanel === 'bookmarks' && (
+        <div className="mushaf-panel">
+          <div className="row spread">
+            <h3 className="panel-title">{tr('bookmarks')}{store.bookmarks.length ? ` (${fmtNum(lang, store.bookmarks.length)})` : ''}</h3>
+            {store.bookmarks.length > 0 && (
+              <button className="chip clear" onClick={() => setStore((st) => ({ ...st, bookmarks: [], mushafBookmark: null }))}>{tr('clearBookmarks')}</button>
+            )}
+          </div>
+          {store.bookmarks.length === 0 && <p className="notice">{tr('noBookmark')}</p>}
+          <div className="mushaf-scroll">
+            {sortedBookmarks.map((b) => (
+              <div key={`${b.surah}:${b.ayah}`} className="verse-result">
+                <button className="listitem grow" onClick={() => openStart([b.surah, b.ayah])}>
+                  <span className="surah-name">{SURAHS[b.surah - 1]?.name}</span> · {tr('verse')} {fmtNum(lang, b.ayah)}
+                  {b.page ? ` · ${tr('page')} ${fmtNum(lang, b.page)}` : ''}
+                  {b.juz ? ` · ${tr('juz')} ${fmtNum(lang, b.juz)}` : ''}
+                  {b.createdAt ? <small className="bookmark-date">{fmtSavedDate(lang, b.createdAt)}</small> : null}
+                  {b.text ? <span className="bookmark-snippet">{b.text}</span> : null}
+                </button>
+                <button className="favbtn" aria-label={`${tr('removeBookmark')} — ${SURAHS[b.surah - 1]?.name} ${fmtNum(lang, b.ayah)}`}
+                  onClick={() => deleteBookmark(b)}>✕</button>
+              </div>
             ))}
           </div>
         </div>
@@ -914,9 +1079,6 @@ export default function App() {
               {quranApi.SYNC_RECITERS.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
             </select>
           </label>
-          {store.bookmarks.length > 0 && (<><h3>{tr('bookmarks')}</h3>
-            {store.bookmarks.map((b, i) => <button key={i} className="listitem" onClick={() => openStart([b.surah, b.ayah])}><span className="surah-name">{SURAHS[b.surah - 1]?.name}</span> · {tr('verse')} {fmtNum(lang, b.ayah)}</button>)}
-          </>)}
         </div>
       )}
     </div>
@@ -1081,7 +1243,22 @@ export default function App() {
         {tab === 'quran' && (<section>
           <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
           <h2>{tr('quranWird')}</h2>
-          {store.lastRead && <button className="listitem" onClick={() => openSurah(store.lastRead.surah, store.lastRead.ayah)}>{tr('lastRead')}: <span className="surah-name">{SURAHS[store.lastRead.surah - 1]?.name}</span> · {tr('verse')} {fmtNum(lang, store.lastRead.ayah)}</button>}
+          {store.lastRead && (
+            <section className="card resume-card">
+              <div>
+                <p className="resume-label">{tr('continueReading')}</p>
+                <p className="resume-place">
+                  <span className="surah-name">{SURAHS[store.lastRead.surah - 1]?.name}</span> · {tr('verse')} {fmtNum(lang, store.lastRead.ayah)}
+                  {store.lastRead.page ? ` · ${tr('page')} ${fmtNum(lang, store.lastRead.page)}` : ''}
+                  {store.lastRead.juz ? ` · ${tr('juz')} ${fmtNum(lang, store.lastRead.juz)}` : ''}
+                </p>
+                <p className="resume-meta">{tr('lastRead')}{store.lastRead.updatedAt ? ` · ${fmtSavedDate(lang, store.lastRead.updatedAt)}` : ''}</p>
+              </div>
+              <button className="primary" onClick={() => { setMushafPanel(null); openSurah(store.lastRead.surah, store.lastRead.ayah); }}>
+                <Icon name="book" size={18} /> {tr('resume')}
+              </button>
+            </section>
+          )}
           {mushafTools}
           {quranState === 'loading' && <p>{tr('loading')}</p>}
           {quranState === 'error' && <p className="notice">{tr('error')}</p>}
@@ -1097,9 +1274,9 @@ export default function App() {
                 <input type="number" min="1" max={SURAHS[surah - 1]?.ayahs} value={targetAyah} dir="ltr"
                   onChange={(e) => setTargetAyah(Math.max(1, Math.min(Number(SURAHS[surah - 1]?.ayahs) || 1, Number(e.target.value) || 1)))} />
               </label>
-              <button className="primary" onClick={() => { setPageTurn(groupOfAyah(targetAyah) > mushafGroup ? 'next' : groupOfAyah(targetAyah) < mushafGroup ? 'prev' : ''); setMushafGroup(groupOfAyah(targetAyah)); setStore((s) => ({ ...s, lastRead: { surah, ayah: targetAyah } })); setTimeout(() => document.getElementById(`ayah-${targetAyah}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60); }}>{tr('goToAyah')}</button>
-              <button aria-label={`${tr('bookmarks')} — ${tr('verse')} ${targetAyah}`} aria-pressed={store.bookmarks.some((x) => x.surah === surah && x.ayah === targetAyah)} onClick={() => toggleBookmark({ surah, ayah: targetAyah })}>
-                <Icon name="bookmark" size={16} /> {store.bookmarks.some((x) => x.surah === surah && x.ayah === targetAyah) ? '✓' : ''}
+              <button className="primary" onClick={() => { setPageTurn(groupOfAyah(targetAyah) > mushafGroup ? 'next' : groupOfAyah(targetAyah) < mushafGroup ? 'prev' : ''); setMushafGroup(groupOfAyah(targetAyah)); saveLastRead(surah, targetAyah); setTimeout(() => document.getElementById(`ayah-${targetAyah}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60); }}>{tr('goToAyah')}</button>
+              <button aria-label={`${isBookmarked(surah, targetAyah) ? tr('removeBookmark') : tr('saveBookmark')} — ${tr('verse')} ${targetAyah}`} aria-pressed={isBookmarked(surah, targetAyah)} onClick={() => { const a = ayahs.find((x) => x.n === targetAyah); toggleBookmark({ surah, ayah: targetAyah, text: a?.text, page: a?.page, juz: a?.juz }); }}>
+                <Icon name="bookmark" size={16} /> {isBookmarked(surah, targetAyah) ? '✓' : ''}
               </button>
             </div>
             {ayahs.length > 0 && <p className="notice">{tr('tapAyahSave')}</p>}
@@ -1166,10 +1343,10 @@ export default function App() {
               )}
               <div className="mushaf-text">
               {ayahs.slice(mushafGroup * MUSHAF_GROUP_SIZE, mushafGroup * MUSHAF_GROUP_SIZE + MUSHAF_GROUP_SIZE).map((a) => (
-                <span key={a.n} id={`ayah-${a.n}`} className={`mushaf-ayah${a.n === playingAyah ? ' playing' : a.n === targetAyah ? ' current' : ''}`}
-                  role="button" tabIndex="0" aria-label={`${tr('verse')} ${a.n}`}
-                  onClick={() => { setTargetAyah(a.n); setStore((s) => ({ ...s, lastRead: { surah, ayah: a.n } })); }}
-                  onKeyDown={(e) => { if (e.key === 'Enter') { setTargetAyah(a.n); setStore((s) => ({ ...s, lastRead: { surah, ayah: a.n } })); } }}>
+                <span key={a.n} id={`ayah-${a.n}`} className={`mushaf-ayah${a.n === playingAyah ? ' playing' : a.n === targetAyah ? ' current' : ''}${isBookmarked(surah, a.n) ? ' bookmarked' : ''}`}
+                  role="button" tabIndex="0" aria-label={`${tr('verse')} ${a.n}${isBookmarked(surah, a.n) ? ` — ${tr('bookmarks')}` : ''}`}
+                  onClick={() => { setTargetAyah(a.n); saveLastRead(surah, a.n); }}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { setTargetAyah(a.n); saveLastRead(surah, a.n); } }}>
                   {a.text} <span className="ayahnum" aria-hidden="true"><span>{String(a.n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d])}</span></span>{' '}
                 </span>
               ))}
