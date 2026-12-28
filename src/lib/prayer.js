@@ -1,34 +1,175 @@
 // On-device prayer-time calculation (solar position, PrayTimes-style).
 // No network, no location tracking: coordinates come from the user's
 // manual city choice or explicit geolocation tap.
+//
+// Calculation methods are the widely used conventions (Fajr/Isha solar
+// depression angles, or a fixed Isha interval after Maghrib for
+// Umm al-Qura, Qatar and the Gulf). The automatic choice follows the
+// country when it is known (quick city / place search), otherwise the
+// chosen IANA time zone, otherwise the coordinates. The user can always
+// override the method and the Asr madhab manually, and can add or
+// subtract minutes per prayer to match a local mosque; all of that is
+// stored only on the device by the app.
 export const METHODS = [
-  { id: 'Makkah', name: 'Umm al-Qura (Makkah)', nameAr: 'أم القرى (مكة)', fajr: 18.5, isha: '90min' },
+  { id: 'Makkah', name: 'Umm al-Qura (Makkah)', nameAr: 'أم القرى (مكة)', fajr: 18.5, ishaMinutes: 90, ramadanIshaMinutes: 120 },
   { id: 'MWL', name: 'Muslim World League', nameAr: 'رابطة العالم الإسلامي', fajr: 18, isha: 17 },
   { id: 'Egypt', name: 'Egyptian General Authority', nameAr: 'الهيئة المصرية العامة للمساحة', fajr: 19.5, isha: 17.5 },
   { id: 'Karachi', name: 'Univ. of Islamic Sciences, Karachi', nameAr: 'جامعة العلوم الإسلامية، كراتشي', fajr: 18, isha: 18 },
   { id: 'ISNA', name: 'ISNA (North America)', nameAr: 'الجمعية الإسلامية لأمريكا الشمالية', fajr: 15, isha: 15 },
+  { id: 'Dubai', name: 'UAE (Dubai)', nameAr: 'الإمارات (دبي)', fajr: 18.2, isha: 18.2 },
+  { id: 'Gulf', name: 'Gulf Region', nameAr: 'منطقة الخليج', fajr: 19.5, ishaMinutes: 90, ramadanIshaMinutes: 120 },
+  { id: 'Kuwait', name: 'Kuwait', nameAr: 'الكويت', fajr: 18, isha: 17.5 },
+  { id: 'Qatar', name: 'Qatar', nameAr: 'قطر', fajr: 18, ishaMinutes: 90, ramadanIshaMinutes: 120 },
+  { id: 'Turkey', name: 'Diyanet (Türkiye)', nameAr: 'الشؤون الدينية (تركيا)', fajr: 18, isha: 17 },
+  { id: 'Jordan', name: 'Jordan Awqaf', nameAr: 'أوقاف الأردن', fajr: 18, isha: 18 },
+  { id: 'Morocco', name: 'Morocco (Habous)', nameAr: 'المغرب (الأوقاف)', fajr: 19, isha: 17 },
+  { id: 'Algeria', name: 'Algeria', nameAr: 'الجزائر', fajr: 18, isha: 17 },
+  { id: 'Tunisia', name: 'Tunisia', nameAr: 'تونس', fajr: 18, isha: 18 },
+  { id: 'Tehran', name: 'Tehran (Univ. of Tehran)', nameAr: 'طهران (جامعة طهران)', fajr: 17.7, isha: 14, maghribAngle: 4.5 },
+  { id: 'Jafari', name: 'Jafari (Leva, Qom)', nameAr: 'الجعفري (قم)', fajr: 16, isha: 14, maghribAngle: 4 },
+  { id: 'Singapore', name: 'Singapore (MUIS)', nameAr: 'سنغافورة', fajr: 20, isha: 18 },
+  { id: 'Malaysia', name: 'Malaysia (JAKIM)', nameAr: 'ماليزيا (جاكيم)', fajr: 20, isha: 18 },
+  { id: 'Indonesia', name: 'Indonesia (Kemenag)', nameAr: 'إندونيسيا (وزارة الشؤون الدينية)', fajr: 20, isha: 18 },
+  { id: 'France', name: 'France (UOIF)', nameAr: 'فرنسا (اتحاد المنظمات الإسلامية)', fajr: 12, isha: 12 },
+  { id: 'Portugal', name: 'Portugal (Lisbon)', nameAr: 'البرتغال (لشبونة)', fajr: 18, ishaMinutes: 77 },
+  { id: 'Russia', name: 'Russia (Spiritual Administration)', nameAr: 'روسيا', fajr: 16, isha: 15 },
 ];
+export const MADHABS = [
+  { id: 'standard', asrFactor: 1 },
+  { id: 'hanafi', asrFactor: 2 },
+];
+export const PRAYER_KEYS = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
+export const DEFAULT_ADJUSTMENTS = Object.fromEntries(PRAYER_KEYS.map((k) => [k, 0]));
+
+/** Clamp a per-prayer minute adjustment to a sane whole-minute range. */
+export function clampAdjustment(value) {
+  const n = Math.round(Number(value));
+  return Number.isFinite(n) ? Math.max(-30, Math.min(30, n)) : 0;
+}
+export function normalizeAdjustments(value) {
+  const out = { ...DEFAULT_ADJUSTMENTS };
+  if (value && typeof value === 'object')
+    for (const k of PRAYER_KEYS) out[k] = clampAdjustment(value[k] ?? 0);
+  return out;
+}
+
 export const CITIES = [
-  { name: 'جدة', country: 'السعودية', nameEn: 'Jeddah', countryEn: 'Saudi Arabia', lat: 21.4858, lng: 39.1925, tz: 'Asia/Riyadh' },
-  { name: 'مكة المكرمة', country: 'السعودية', nameEn: 'Makkah', countryEn: 'Saudi Arabia', lat: 21.4225, lng: 39.8262, tz: 'Asia/Riyadh' },
-  { name: 'المدينة المنورة', country: 'السعودية', nameEn: 'Madinah', countryEn: 'Saudi Arabia', lat: 24.4672, lng: 39.6111, tz: 'Asia/Riyadh' },
-  { name: 'الرياض', country: 'السعودية', nameEn: 'Riyadh', countryEn: 'Saudi Arabia', lat: 24.7136, lng: 46.6753, tz: 'Asia/Riyadh' },
-  { name: 'الدمام', country: 'السعودية', nameEn: 'Dammam', countryEn: 'Saudi Arabia', lat: 26.4207, lng: 50.0888, tz: 'Asia/Riyadh' },
-  { name: 'القاهرة', country: 'مصر', nameEn: 'Cairo', countryEn: 'Egypt', lat: 30.0444, lng: 31.2357, tz: 'Africa/Cairo' },
-  { name: 'دبي', country: 'الإمارات', nameEn: 'Dubai', countryEn: 'UAE', lat: 25.2048, lng: 55.2708, tz: 'Asia/Dubai' },
-  { name: 'الدوحة', country: 'قطر', nameEn: 'Doha', countryEn: 'Qatar', lat: 25.2854, lng: 51.531, tz: 'Asia/Qatar' },
-  { name: 'الكويت', country: 'الكويت', nameEn: 'Kuwait City', countryEn: 'Kuwait', lat: 29.3759, lng: 47.9774, tz: 'Asia/Kuwait' },
-  { name: 'إسطنبول', country: 'تركيا', nameEn: 'Istanbul', countryEn: 'Türkiye', lat: 41.0082, lng: 28.9784, tz: 'Europe/Istanbul' },
-  { name: 'كراتشي', country: 'باكستان', nameEn: 'Karachi', countryEn: 'Pakistan', lat: 24.8608, lng: 67.0011, tz: 'Asia/Karachi' },
-  { name: 'دكا', country: 'بنغلاديش', nameEn: 'Dhaka', countryEn: 'Bangladesh', lat: 23.8103, lng: 90.4125, tz: 'Asia/Dhaka' },
-  { name: 'جاكرتا', country: 'إندونيسيا', nameEn: 'Jakarta', countryEn: 'Indonesia', lat: -6.2088, lng: 106.8456, tz: 'Asia/Jakarta' },
-  { name: 'كوالالمبور', country: 'ماليزيا', nameEn: 'Kuala Lumpur', countryEn: 'Malaysia', lat: 3.139, lng: 101.6869, tz: 'Asia/Kuala_Lumpur' },
-  { name: 'مانيلا', country: 'الفلبين', nameEn: 'Manila', countryEn: 'Philippines', lat: 14.5995, lng: 120.9842, tz: 'Asia/Manila' },
-  { name: 'نيروبي', country: 'كينيا', nameEn: 'Nairobi', countryEn: 'Kenya', lat: -1.2921, lng: 36.8219, tz: 'Africa/Nairobi' },
-  { name: 'كاتماندو', country: 'نيبال', nameEn: 'Kathmandu', countryEn: 'Nepal', lat: 27.7172, lng: 85.324, tz: 'Asia/Kathmandu' },
-  { name: 'لندن', country: 'بريطانيا', nameEn: 'London', countryEn: 'United Kingdom', lat: 51.5074, lng: -0.1278, tz: 'Europe/London' },
-  { name: 'نيويورك', country: 'أمريكا', nameEn: 'New York', countryEn: 'United States', lat: 40.7128, lng: -74.006, tz: 'America/New_York' },
+  { name: 'جدة', country: 'السعودية', nameEn: 'Jeddah', countryEn: 'Saudi Arabia', countryCode: 'SA', lat: 21.4858, lng: 39.1925, tz: 'Asia/Riyadh' },
+  { name: 'مكة المكرمة', country: 'السعودية', nameEn: 'Makkah', countryEn: 'Saudi Arabia', countryCode: 'SA', lat: 21.4225, lng: 39.8262, tz: 'Asia/Riyadh' },
+  { name: 'المدينة المنورة', country: 'السعودية', nameEn: 'Madinah', countryEn: 'Saudi Arabia', countryCode: 'SA', lat: 24.4672, lng: 39.6111, tz: 'Asia/Riyadh' },
+  { name: 'الرياض', country: 'السعودية', nameEn: 'Riyadh', countryEn: 'Saudi Arabia', countryCode: 'SA', lat: 24.7136, lng: 46.6753, tz: 'Asia/Riyadh' },
+  { name: 'الدمام', country: 'السعودية', nameEn: 'Dammam', countryEn: 'Saudi Arabia', countryCode: 'SA', lat: 26.4207, lng: 50.0888, tz: 'Asia/Riyadh' },
+  { name: 'القاهرة', country: 'مصر', nameEn: 'Cairo', countryEn: 'Egypt', countryCode: 'EG', lat: 30.0444, lng: 31.2357, tz: 'Africa/Cairo' },
+  { name: 'دبي', country: 'الإمارات', nameEn: 'Dubai', countryEn: 'UAE', countryCode: 'AE', lat: 25.2048, lng: 55.2708, tz: 'Asia/Dubai' },
+  { name: 'الدوحة', country: 'قطر', nameEn: 'Doha', countryEn: 'Qatar', countryCode: 'QA', lat: 25.2854, lng: 51.531, tz: 'Asia/Qatar' },
+  { name: 'الكويت', country: 'الكويت', nameEn: 'Kuwait City', countryEn: 'Kuwait', countryCode: 'KW', lat: 29.3759, lng: 47.9774, tz: 'Asia/Kuwait' },
+  { name: 'إسطنبول', country: 'تركيا', nameEn: 'Istanbul', countryEn: 'Türkiye', countryCode: 'TR', lat: 41.0082, lng: 28.9784, tz: 'Europe/Istanbul' },
+  { name: 'كراتشي', country: 'باكستان', nameEn: 'Karachi', countryEn: 'Pakistan', countryCode: 'PK', lat: 24.8608, lng: 67.0011, tz: 'Asia/Karachi' },
+  { name: 'دكا', country: 'بنغلاديش', nameEn: 'Dhaka', countryEn: 'Bangladesh', countryCode: 'BD', lat: 23.8103, lng: 90.4125, tz: 'Asia/Dhaka' },
+  { name: 'جاكرتا', country: 'إندونيسيا', nameEn: 'Jakarta', countryEn: 'Indonesia', countryCode: 'ID', lat: -6.2088, lng: 106.8456, tz: 'Asia/Jakarta' },
+  { name: 'كوالالمبور', country: 'ماليزيا', nameEn: 'Kuala Lumpur', countryEn: 'Malaysia', countryCode: 'MY', lat: 3.139, lng: 101.6869, tz: 'Asia/Kuala_Lumpur' },
+  { name: 'مانيلا', country: 'الفلبين', nameEn: 'Manila', countryEn: 'Philippines', countryCode: 'PH', lat: 14.5995, lng: 120.9842, tz: 'Asia/Manila' },
+  { name: 'نيروبي', country: 'كينيا', nameEn: 'Nairobi', countryEn: 'Kenya', countryCode: 'KE', lat: -1.2921, lng: 36.8219, tz: 'Africa/Nairobi' },
+  { name: 'كاتماندو', country: 'نيبال', nameEn: 'Kathmandu', countryEn: 'Nepal', countryCode: 'NP', lat: 27.7172, lng: 85.324, tz: 'Asia/Kathmandu' },
+  { name: 'لندن', country: 'بريطانيا', nameEn: 'London', countryEn: 'United Kingdom', countryCode: 'GB', lat: 51.5074, lng: -0.1278, tz: 'Europe/London' },
+  { name: 'نيويورك', country: 'أمريكا', nameEn: 'New York', countryEn: 'United States', countryCode: 'US', lat: 40.7128, lng: -74.006, tz: 'America/New_York' },
 ];
+
+// Automatic convention by country (ISO 3166-1 alpha-2). Countries not
+// listed fall back to the Muslim World League convention.
+const METHOD_BY_COUNTRY = {
+  SA: 'Makkah', YE: 'Makkah',
+  EG: 'Egypt', SD: 'Egypt', LY: 'Egypt',
+  AE: 'Dubai', OM: 'Gulf', BH: 'Gulf',
+  QA: 'Qatar', KW: 'Kuwait',
+  TR: 'Turkey',
+  JO: 'Jordan', PS: 'Jordan',
+  MA: 'Morocco', DZ: 'Algeria', TN: 'Tunisia',
+  IR: 'Tehran', AZ: 'Jafari', IQ: 'Jafari',
+  PK: 'Karachi', BD: 'Karachi', IN: 'Karachi', NP: 'Karachi', AF: 'Karachi', LK: 'Karachi',
+  SG: 'Singapore', MY: 'Malaysia', BN: 'Malaysia', ID: 'Indonesia',
+  FR: 'France', PT: 'Portugal',
+  RU: 'Russia', KZ: 'Russia', KG: 'Russia', UZ: 'Russia', TJ: 'Russia', TM: 'Russia', BY: 'Russia',
+  US: 'ISNA', CA: 'ISNA', MX: 'ISNA',
+};
+// Automatic Asr madhab: Hanafi where it is the predominant school,
+// otherwise the majority (Shafi'i/Maliki/Hanbali) shadow factor of 1.
+// This is only a starting point — the manual choice always wins.
+const HANAFI_COUNTRIES = new Set([
+  'PK', 'BD', 'IN', 'NP', 'AF', 'TR', 'IQ', 'SY', 'KZ', 'KG', 'UZ', 'TJ', 'TM',
+  'BA', 'XK', 'AL', 'MK', 'BG', 'ZA', 'CN', 'RU', 'BY', 'UA', 'GE',
+]);
+// IANA zone -> country, for GPS/manual locations where no country code
+// is known. Only zones with an unambiguous home country are listed.
+const COUNTRY_BY_TZ = {
+  'Asia/Riyadh': 'SA', 'Africa/Cairo': 'EG', 'Asia/Dubai': 'AE', 'Asia/Qatar': 'QA',
+  'Asia/Kuwait': 'KW', 'Asia/Bahrain': 'BH', 'Asia/Muscat': 'OM', 'Asia/Aden': 'YE',
+  'Europe/Istanbul': 'TR', 'Asia/Istanbul': 'TR', 'Asia/Amman': 'JO', 'Asia/Jerusalem': 'PS',
+  'Asia/Hebron': 'PS', 'Africa/Casablanca': 'MA', 'Africa/Algiers': 'DZ', 'Africa/Tunis': 'TN',
+  'Africa/Tripoli': 'LY', 'Africa/Khartoum': 'SD', 'Asia/Tehran': 'IR', 'Asia/Baku': 'AZ',
+  'Asia/Baghdad': 'IQ', 'Asia/Damascus': 'SY', 'Asia/Beirut': 'LB',
+  'Asia/Karachi': 'PK', 'Asia/Dhaka': 'BD', 'Asia/Kathmandu': 'NP', 'Asia/Kabul': 'AF',
+  'Asia/Colombo': 'LK', 'Asia/Singapore': 'SG', 'Asia/Kuala_Lumpur': 'MY', 'Asia/Brunei': 'BN',
+  'Asia/Jakarta': 'ID', 'Asia/Makassar': 'ID', 'Asia/Jayapura': 'ID', 'Asia/Manila': 'PH',
+  'Europe/Paris': 'FR', 'Europe/Lisbon': 'PT', 'Europe/London': 'GB', 'Europe/Dublin': 'IE',
+  'Europe/Berlin': 'DE', 'Europe/Madrid': 'ES', 'Europe/Rome': 'IT', 'Europe/Amsterdam': 'NL',
+  'Europe/Brussels': 'BE', 'Europe/Vienna': 'AT', 'Europe/Stockholm': 'SE', 'Europe/Oslo': 'NO',
+  'Europe/Copenhagen': 'DK', 'Europe/Helsinki': 'FI', 'Europe/Warsaw': 'PL', 'Europe/Prague': 'CZ',
+  'Europe/Budapest': 'HU', 'Europe/Bucharest': 'RO', 'Europe/Sofia': 'BG', 'Europe/Athens': 'GR',
+  'Europe/Sarajevo': 'BA', 'Europe/Tirane': 'AL', 'Europe/Skopje': 'MK', 'Europe/Kyiv': 'UA',
+  'Europe/Kiev': 'UA', 'Europe/Moscow': 'RU', 'Europe/Minsk': 'BY', 'Asia/Yekaterinburg': 'RU',
+  'Asia/Novosibirsk': 'RU', 'Asia/Vladivostok': 'RU', 'Asia/Almaty': 'KZ', 'Asia/Qyzylorda': 'KZ',
+  'Asia/Bishkek': 'KG', 'Asia/Tashkent': 'UZ', 'Asia/Dushanbe': 'TJ', 'Asia/Ashgabat': 'TM',
+  'Asia/Tbilisi': 'GE', 'Asia/Yerevan': 'AM', 'Africa/Nairobi': 'KE', 'Africa/Dar_es_Salaam': 'TZ',
+  'Africa/Kampala': 'UG', 'Africa/Lagos': 'NG', 'Africa/Dakar': 'SN', 'Africa/Accra': 'GH',
+  'Africa/Johannesburg': 'ZA', 'Africa/Addis_Ababa': 'ET', 'Africa/Mogadishu': 'SO',
+  'Asia/Bangkok': 'TH', 'Asia/Ho_Chi_Minh': 'VN', 'Asia/Phnom_Penh': 'KH',
+  'Asia/Tokyo': 'JP', 'Asia/Seoul': 'KR', 'Asia/Shanghai': 'CN', 'Asia/Hong_Kong': 'HK',
+  'Australia/Sydney': 'AU', 'Australia/Melbourne': 'AU', 'Australia/Perth': 'AU',
+  'Pacific/Auckland': 'NZ', 'America/Toronto': 'CA', 'America/Vancouver': 'CA',
+  'America/Mexico_City': 'MX', 'America/Sao_Paulo': 'BR', 'America/Argentina/Buenos_Aires': 'AR',
+};
+// Rough coordinate boxes, used only when neither country nor a known
+// time zone is available. Smaller countries come first.
+const COUNTRY_BOXES = [
+  ['QA', 24.4, 26.2, 50.7, 51.7], ['KW', 28.5, 30.1, 46.5, 48.5],
+  ['BH', 25.8, 26.4, 50.3, 50.9], ['SG', 1.2, 1.5, 103.6, 104.1],
+  ['AE', 22.6, 26.1, 51.0, 56.4], ['JO', 29.2, 33.4, 34.9, 39.3],
+  ['EG', 22.0, 31.7, 24.7, 36.9], ['SA', 16.0, 32.2, 34.5, 55.7],
+  ['TR', 35.8, 42.3, 25.6, 45.0], ['IR', 25.0, 39.8, 44.0, 63.3],
+  ['PK', 23.5, 37.1, 60.9, 77.8], ['BD', 20.6, 26.7, 88.0, 92.7],
+  ['NP', 26.3, 30.5, 80.0, 88.2], ['PH', 4.5, 21.3, 116.9, 126.6],
+  ['MY', 0.8, 7.4, 99.6, 119.3], ['ID', -11.0, 6.0, 95.0, 141.0],
+  ['KE', -5.0, 5.0, 33.9, 41.9], ['FR', 41.3, 51.1, -5.2, 9.6],
+  ['GB', 49.9, 58.7, -8.2, 1.8], ['US', 24.4, 49.4, -125.0, -66.9],
+];
+function countryOf({ countryCode = '', tz = '', lat, lng } = {}) {
+  const cc = String(countryCode ?? '').trim().toUpperCase();
+  if (/^[A-Z]{2}$/.test(cc)) return cc;
+  if (tz && COUNTRY_BY_TZ[tz]) return COUNTRY_BY_TZ[tz];
+  // Indian zones are numerous; every Asia/Kolkata-style zone is India.
+  if (tz === 'Asia/Kolkata' || tz === 'Asia/Calcutta') return 'IN';
+  if (tz && (tz.startsWith('America/') && !COUNTRY_BY_TZ[tz])) {
+    // Remaining American zones are mostly the United States; the few
+    // Canadian/Mexican zones above are already handled.
+    if (!/^(America\/(Toronto|Vancouver|Montreal|Winnipeg|Halifax|Edmonton|Mexico_City|Monterrey|Tijuana))/.test(tz)) return 'US';
+    return tz.includes('Mexico') || tz.includes('Monterrey') || tz.includes('Tijuana') ? 'MX' : 'CA';
+  }
+  if (Number.isFinite(lat) && Number.isFinite(lng)) {
+    for (const [code, la1, la2, ln1, ln2] of COUNTRY_BOXES)
+      if (lat >= la1 && lat <= la2 && lng >= ln1 && lng <= ln2) return code;
+  }
+  return '';
+}
+/** Automatic calculation method for a place. */
+export function resolveAutoMethod(place = {}) {
+  return METHOD_BY_COUNTRY[countryOf(place)] ?? 'MWL';
+}
+/** Automatic Asr madhab for a place: 'hanafi' or 'standard'. */
+export function resolveAutoMadhab(place = {}) {
+  return HANAFI_COUNTRIES.has(countryOf(place)) ? 'hanafi' : 'standard';
+}
+
 const D = Math.PI / 180;
 const fix = (a, b) => a - b * Math.floor(a / b);
 function julian(y, m, d) { if (m <= 2) { y--; m += 12; } const A = Math.floor(y / 100); return Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + d + (2 - A + Math.floor(A / 4)) - 1524.5; }
@@ -67,8 +208,10 @@ function datePartsInTz(tz, date) {
     return { y: date.getFullYear(), m: date.getMonth() + 1, d: date.getDate() };
   }
 }
-export function calcPrayerTimes({ lat, lng, date = new Date(), method = 'Makkah', tz = null }) {
+export function calcPrayerTimes({ lat, lng, date = new Date(), method = 'Makkah', tz = null, madhab = 'standard', adjustments = null }) {
   const m = METHODS.find((x) => x.id === method) ?? METHODS[0];
+  const asrFactor = MADHABS.find((x) => x.id === madhab)?.asrFactor ?? 1;
+  const adj = normalizeAdjustments(adjustments);
   const { y, m: mo, d } = datePartsInTz(tz, date);
   const jd = julian(y, mo, d) - lng / 360;
   const { decl, eqt } = sunPos(jd);
@@ -77,21 +220,41 @@ export function calcPrayerTimes({ lat, lng, date = new Date(), method = 'Makkah'
   // use the city's IANA offset (DST-aware), then return absolute instants.
   const offset = tzOffsetHours(tz, new Date(Date.UTC(y, mo - 1, d, 12)));
   const base = noon + offset - lng / 15;
-  const t = (h) => {
+  const t = (key, h) => {
     if (!Number.isFinite(h)) return null;
-    return new Date(Date.UTC(y, mo - 1, d) + Math.round(h * 60) * 60000 - offset * 3600000);
+    return new Date(Date.UTC(y, mo - 1, d) + Math.round((h + adj[key] / 60) * 60) * 60000 - offset * 3600000);
   };
-  const sunriseH = base - hourAngle(0.833, lat, decl);
-  const maghribH = base + hourAngle(0.833, lat, decl);
-  const asrAngle = -Math.atan(1 / (1 + Math.tan(Math.abs(lat - decl) * D))) / D;
+  // Polar day/night: the sun may not rise or set at all. Fall back to
+  // the nearest latitude where it does (the common "nearest city"
+  // approach), keeping the place's longitude and time zone. Ordinary
+  // latitudes are untouched, so existing times do not change.
+  let effLat = lat;
+  if (!Number.isFinite(hourAngle(0.833, lat, decl))) effLat = Math.sign(lat || 1) * 48.5;
+  const sunriseH = base - hourAngle(0.833, effLat, decl);
+  const sunsetH = base + hourAngle(0.833, effLat, decl);
+  const nightH = 24 - (sunsetH - sunriseH);
+  // High latitudes in summer: the sun may never sink to the Fajr/Isha
+  // angle. Use the angle-based portion of the night instead of
+  // returning no time at all.
+  const angleTime = (angle, before) => {
+    const ha = hourAngle(angle, effLat, decl);
+    if (Number.isFinite(ha)) return before ? base - ha : base + ha;
+    return before ? sunriseH - (angle / 60) * nightH : sunsetH + (angle / 60) * nightH;
+  };
+  const maghribH = m.maghribAngle ? angleTime(m.maghribAngle, false) : sunsetH;
+  let asrH = base + hourAngle(-Math.atan(1 / (asrFactor + Math.tan(Math.abs(effLat - decl) * D))) / D, effLat, decl);
+  if (!Number.isFinite(asrH)) asrH = base + (sunsetH - base) / 2;
   const ramadan = (() => { try { return new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { month: 'numeric', timeZone: tz || undefined }).format(date) === '9'; } catch { return false; } })();
+  const ishaH = m.ishaMinutes
+    ? maghribH + ((ramadan && m.ramadanIshaMinutes) ? m.ramadanIshaMinutes : m.ishaMinutes) / 60
+    : angleTime(m.isha, false);
   return {
-    fajr: t(base - hourAngle(m.fajr, lat, decl)),
-    sunrise: t(sunriseH),
-    dhuhr: t(base),
-    asr: t(base + hourAngle(asrAngle, lat, decl)),
-    maghrib: t(maghribH),
-    isha: m.isha === '90min' ? t(maghribH + (ramadan ? 2 : 1.5)) : t(base + hourAngle(m.isha, lat, decl)),
+    fajr: t('fajr', angleTime(m.fajr, true)),
+    sunrise: t('sunrise', sunriseH),
+    dhuhr: t('dhuhr', base),
+    asr: t('asr', asrH),
+    maghrib: t('maghrib', maghribH),
+    isha: t('isha', ishaH),
   };
 }
 export function qiblaBearing(lat, lng) {

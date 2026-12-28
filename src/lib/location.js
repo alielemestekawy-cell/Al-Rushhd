@@ -12,7 +12,9 @@
 export const validCoords = (lat, lng) =>
   Number.isFinite(lat) && Number.isFinite(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
 
-/** Search places by name. Returns [{ name, lat, lng, tz }] (max 5). */
+/** Search places by name. Returns [{ name, lat, lng, tz, country, countryCode }] (max 5).
+ *  The country code lets the app pick the local prayer calculation
+ *  method automatically; it is stored only on the device. */
 export async function searchPlaces(query, lang = 'en') {
   const q = String(query ?? '').trim();
   if (q.length < 2) return [];
@@ -27,6 +29,8 @@ export async function searchPlaces(query, lang = 'en') {
       lat: Number(row.latitude),
       lng: Number(row.longitude),
       tz: row.timezone || '',
+      country: row.country || '',
+      countryCode: String(row.country_code || '').toUpperCase(),
     }))
     .filter((p) => p.name && validCoords(p.lat, p.lng));
 }
