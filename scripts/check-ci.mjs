@@ -134,6 +134,19 @@ check(read('index.html').includes('data-theme') || read('index.html').includes('
 for (const key of ['appearance', 'themeDark', 'themeLight', 'uiFontSize', 'sizeExtraLarge']) {
   check(referenceKeys.includes(key), `missing appearance string ${key}`);
 }
+// Optional first-run setup (UI/UX P0-4): three skippable steps
+// (language, place, notifications), permission reasons first, no
+// account, and existing users migrated past it so they never see it.
+for (const needle of ['showOnboarding', 'onboardingStep', 'finishOnboarding', 'onboardingSkipSetup', 'onboardingLanguageWhy', 'onboardingLocationWhy', 'onboardingNotificationsWhy', 'normalizeOnboardingDone']) {
+  check(appSource.includes(needle), `App.jsx onboarding missing: ${needle}`);
+}
+check(read('src/lib/onboarding.js').includes('ONBOARDING_STEPS'),
+  'onboarding lib must define the three setup steps');
+check(read('src/main.jsx').includes('detectLanguage'),
+  'main.jsx must preload the device language for a new install');
+for (const key of ['onboardingTitle', 'onboardingIntro', 'onboardingStepOf', 'onboardingSkipSetup', 'onboardingSkip', 'onboardingNext', 'onboardingStart', 'onboardingLanguageWhy', 'onboardingLocationWhy', 'onboardingLocationChosen', 'onboardingNotificationsWhy']) {
+  check(referenceKeys.includes(key), `missing onboarding string ${key}`);
+}
 check(appSource.indexOf('id="home-goal"') < appSource.indexOf('id="home-wisdom"')
   && appSource.indexOf('id="home-wisdom"') < appSource.indexOf('id="home-person"'),
   'Hourly Light / Figure of the Day must stay below the daily goal on home');
@@ -179,6 +192,8 @@ check(css.includes('.more-group-title') && css.includes('.global-result'),
   'organized-More group / global-search styles are missing');
 check(css.includes('html[data-theme="light"]') && css.includes('.appearance-choices'),
   'light-mode / appearance-control styles are missing');
+check(css.includes('.onboarding-card') && css.includes('.onboarding-dots'),
+  'first-run setup styles are missing');
 const pxFontSizes = [...css.matchAll(/font-size:[^;}]+/g)]
   .map((match) => match[0])
   .filter((decl) => decl.includes('px') && !decl.includes('--adhkar-font'));
