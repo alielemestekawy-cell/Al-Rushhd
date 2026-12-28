@@ -70,9 +70,15 @@ jobs:
       - name: Install Rushd native notifications
         run: node scripts/install-android-notifications.mjs
 
+      # Counting vibration uses navigator.vibrate, which needs the
+      # normal VIBRATE permission inside the Android WebView.
+      - name: Install Rushd counting vibration
+        run: node scripts/install-android-haptics.mjs
+
       - name: Verify native notification wiring
         run: |
           grep -q 'android.permission.SCHEDULE_EXACT_ALARM' android/app/src/main/AndroidManifest.xml
+          grep -q 'android.permission.VIBRATE' android/app/src/main/AndroidManifest.xml
           grep -R -q 'local-notifications' android/capacitor.settings.gradle android/app/capacitor.build.gradle
 
       - name: Set up JDK 21
