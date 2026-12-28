@@ -30,6 +30,7 @@ import * as onboardingLib from './lib/onboarding.js';
 import * as hapticsLib from './lib/haptics.js';
 import * as miniPlayerLib from './lib/miniPlayer.js';
 import * as ayahMenuLib from './lib/ayahMenu.js';
+import * as feedbackLib from './lib/feedbackStates.js';
 import { LANGUAGES, dirOf, loadStringBundle, translateFrom } from './i18n.js';
 import { loadContentLocale } from './data/content-i18n/index.js';
 
@@ -419,7 +420,7 @@ function DailyGoalSummary({ tr, lang, day, goals, streak, onOpen }) {
         <span>{tr('streak')}: {fmtNum(lang, streak.current)} {tr('days')} · {tr('bestStreak')}: {fmtNum(lang, streak.best)} {tr('days')}</span>
       </div>
       <ProgressBar value={percent} />
-      {streak.todayQualifies && <p className="daily-goal-done">✓ {tr('goalDoneToday')}</p>}
+      {streak.todayQualifies && <CompletionNote text={tr('goalDoneToday')} />}
       <div className="daily-pillars">
         {rows.map(([label, fraction, count]) => (
           <div key={label} className="daily-pillar">
@@ -456,7 +457,7 @@ function KhatmahCard({ tr, lang, plan, lastReadPage, onCreate, onLog, onUndo, on
     const completions = info?.plan.completions ?? 0;
     return (
       <>
-        {info?.complete && <p className="daily-goal-done">✓ {tr('khatmahComplete')}</p>}
+        {info?.complete && <CompletionNote text={tr('khatmahComplete')} />}
         {completions > 0 && (
           <p className="notice">{tr('khatmahCompletions')}: {fmtNum(lang, completions)}</p>
         )}
@@ -640,7 +641,7 @@ function FamilyKhatmahCard({ tr, lang, families, onChange, onOpenJuz }) {
             <span dir="ltr">{fmtNum(lang, summary.doneCount)} / {fmtNum(lang, familyLib.TOTAL_AJZA)}</span>
           </div>
           <ProgressBar value={summary.percent} />
-          {summary.complete && <p className="daily-goal-done">✓ {tr('familyComplete')}</p>}
+          {summary.complete && <CompletionNote text={tr('familyComplete')} />}
           <div className="khatmah-stats">
             <span>{tr('familyDoneAjza')}: {fmtNum(lang, summary.doneCount)}</span>
             <span>{tr('familyClaimedAjza')}: {fmtNum(lang, summary.claimedCount)}</span>
@@ -824,7 +825,42 @@ function HighlightedText({ text, query }) {
   }
   return parts;
 }
-const Empty = ({ text }) => <p className="empty">{text}</p>;
+/* Empty / loading / calm completion (UI/UX P1-5, 2026-12-28):
+   one quiet component for each state, navy/gold identity in both
+   themes. Loading announces itself and holds the shape of what is
+   coming with skeleton bars; completion is a soft golden medallion
+   and the existing words of praise — no loud celebration —
+   and every animation stops with the reduced-motion preference. */
+function Empty({ text, hint }) {
+  return (
+    <div className="empty-state">
+      <span className="empty-mark" aria-hidden="true"><Icon name="moon" size={26} /></span>
+      <p className="empty">{text}</p>
+      {hint && <p className="empty-hint">{hint}</p>}
+    </div>
+  );
+}
+function LoadingState({ text, kind = 'card' }) {
+  return (
+    <div className="loading-state" role="status" aria-busy="true">
+      <span className="loading-spinner" aria-hidden="true" />
+      <p className="notice">{text}</p>
+      <div className="skeleton" aria-hidden="true">
+        {Array.from({ length: feedbackLib.skeletonRows(kind) }, (_, i) => (
+          <span key={i} className="skeleton-bar" style={{ width: `${92 - i * 14}%` }} />
+        ))}
+      </div>
+    </div>
+  );
+}
+function CompletionNote({ text }) {
+  return (
+    <p className="completion-note" role="status">
+      <span className="completion-medallion" aria-hidden="true"><Icon name="check" size={18} /></span>
+      <span>{text}</span>
+    </p>
+  );
+}
 const fmtNum = (lang, n) => Number(n ?? 0).toLocaleString(lang === 'ar' ? 'ar-SA-u-nu-latn' : lang);
 const fmtTime = (lang, d, tz) =>
   d ? d.toLocaleTimeString(lang === 'ar' ? 'ar-SA-u-nu-latn' : lang, { hour: '2-digit', minute: '2-digit', ...(tz ? { timeZone: tz } : {}) }) : '—';
@@ -2027,9 +2063,9 @@ export default function App({ initialStrings = null } = {}) {
         <SearchBox value={placeQuery} onChange={setPlaceQuery} placeholder={tr('citySearchPlaceholder')} />
         <button className="primary" onClick={doPlaceSearch}>{tr('search')}</button>
       </div>
-      {placeState === 'loading' && <p>{tr('loading')}</p>}
+      {placeState === 'loading' && <LoadingState text={tr('loading')} />}
       {placeState === 'error' && <p className="notice" role="alert">{tr('error')}</p>}
-      {placeState === 'empty' && <p className="notice">{tr('noPlaceResults')}</p>}
+      {placeState === 'empty' && <Empty text={tr('noPlaceResults')} hint={tr('emptySearchHint')} />}
       {placeResults.map((r, i) => (
         <button key={i} className="listitem" onClick={() => applyLocation(r.name, r.lat, r.lng, r.tz || locationLib.deviceTimeZone(), r.countryCode)}>
           <Icon name="pin" size={16} /> {r.name}
@@ -2649,12 +2685,12 @@ export default function App({ initialStrings = null } = {}) {
   // results", zero reciters — just because data has not arrived yet.
   const lazyLoaders = { hisn: loadHisnData, content: loadContentData, quran: loadQuranData, trust: loadTrustData };
   const lazyGate = (key) => (contentLocalePending && (key === 'hisn' || key === 'content') ? (
-    <section className="card" aria-busy="true"><p className="notice">{tr('loading')}</p></section>
+    <section className="card"><LoadingState text={tr('loading')} kind="page" /></section>
   ) : lazyData[key] && lazyData[key] !== 'error' ? null : (
-    <section className="card" aria-busy={lazyData[key] !== 'error'}>
-      <p className="notice" role={lazyData[key] === 'error' ? 'alert' : undefined}>
-        {lazyData[key] === 'error' ? tr('error') : tr('loading')}
-      </p>
+    <section className="card">
+      {lazyData[key] === 'error'
+        ? <p className="notice" role="alert">{tr('error')}</p>
+        : <LoadingState text={tr('loading')} kind="page" />}
       {lazyData[key] === 'error' && (
         <button className="primary" onClick={() => ensureLazy(key, lazyLoaders[key])}>{tr('retry')}</button>
       )}
@@ -2899,9 +2935,9 @@ export default function App({ initialStrings = null } = {}) {
               <button className="chip clear" onClick={() => setStore((st) => ({ ...st, quranSearchHistory: [] }))}>{tr('clearSearchHistory')}</button>
             </div>
           )}
-          {verseSearchState === 'loading' && <p className="notice" role="status">{tr('loading')}</p>}
+          {verseSearchState === 'loading' && <LoadingState text={tr('loading')} kind="list" />}
           {verseSearchState === 'error' && <p className="notice" role="alert">{tr('error')}</p>}
-          {searched && verseSearchState === '' && verseResults.length === 0 && <p className="notice">{tr('noResults')}</p>}
+          {searched && verseSearchState === '' && verseResults.length === 0 && <Empty text={tr('noResults')} hint={tr('emptySearchHint')} />}
           {searched && verseResults.length > 0 && (
             <p className="notice" role="status">
               {fmtNum(lang, verseSearchTotal)} {tr('searchResults')}
@@ -3032,9 +3068,9 @@ export default function App({ initialStrings = null } = {}) {
               <SearchBox value={placeQuery} onChange={setPlaceQuery} placeholder={tr('citySearchPlaceholder')} />
               <button className="primary" onClick={doPlaceSearch}>{tr('search')}</button>
             </div>
-            {placeState === 'loading' && <p>{tr('loading')}</p>}
+            {placeState === 'loading' && <LoadingState text={tr('loading')} />}
             {placeState === 'error' && <p className="notice" role="alert">{tr('error')}</p>}
-            {placeState === 'empty' && <p className="notice">{tr('noPlaceResults')}</p>}
+            {placeState === 'empty' && <Empty text={tr('noPlaceResults')} hint={tr('emptySearchHint')} />}
             {placeResults.map((r, i) => (
               <button key={i} className="listitem" onClick={() => applyLocation(r.name, r.lat, r.lng, r.tz || locationLib.deviceTimeZone(), r.countryCode)}>
                 <Icon name="pin" size={16} /> {r.name}
@@ -3283,7 +3319,7 @@ export default function App({ initialStrings = null } = {}) {
           <CollapsibleCard id="home-wisdom" title={tr('lightOfHour')} icon="sun"
             open={homeCardIsOpen('wisdom', false)} onToggle={() => toggleHomeCard('wisdom', false)}>
             {contentLocalePending || (!wisdom && lazyData.content !== 'error') ? (
-              <p className="notice" aria-busy="true">{tr('loading')}</p>
+              <LoadingState text={tr('loading')} />
             ) : !wisdom ? (
               <><p className="notice" role="alert">{tr('error')}</p>
               <button className="primary" onClick={() => ensureLazy('content', loadContentData)}>{tr('retry')}</button></>
@@ -3299,7 +3335,7 @@ export default function App({ initialStrings = null } = {}) {
             previewLang={personLocal ? lang : 'ar'} previewDir={personLocal ? contentDir : 'rtl'}
             open={homeCardIsOpen('person', false)} onToggle={() => toggleHomeCard('person', false)}>
             {contentLocalePending || (!person && lazyData.content !== 'error') ? (
-              <p className="notice" aria-busy="true">{tr('loading')}</p>
+              <LoadingState text={tr('loading')} />
             ) : !person ? (
               <><p className="notice" role="alert">{tr('error')}</p>
               <button className="primary" onClick={() => ensureLazy('content', loadContentData)}>{tr('retry')}</button></>
@@ -3380,7 +3416,9 @@ export default function App({ initialStrings = null } = {}) {
           <p className="notice">{tr('tapAnywhereToCount')}</p>
           <p className="notice">{tr('autoCounterHint')}</p>
           <p className="notice">{tr('virtueNote')}</p>
-          {visibleAdhkar.length === 0 && <Empty text={adhkarFavsOnly && !adhkarQuery ? tr('noFavoriteAdhkar') : tr('noResults')} />}
+          {feedbackLib.isCompleteSet(adhkarList.map((a, i) => ({ count: adhkarCounts[i] ?? 0, target: numOf(a.count ?? a.repeat, 1) })))
+            && <CompletionNote text={tr('completed')} />}
+          {visibleAdhkar.length === 0 && <Empty text={adhkarFavsOnly && !adhkarQuery ? tr('noFavoriteAdhkar') : tr('noResults')} hint={adhkarFavsOnly && !adhkarQuery ? undefined : tr('emptySearchHint')} />}
           {visibleAdhkar.map(({ item: a, index: i }) => {
             const target = numOf(a.count ?? a.repeat, 1); const cur = adhkarCounts[i] ?? 0;
             const running = autoAdhkar?.kind === adhkarKind && autoAdhkar?.index === i;
@@ -3449,7 +3487,7 @@ export default function App({ initialStrings = null } = {}) {
               </article>
             ))}
           </>)}
-          {visibleHisnChapters.length === 0 && <Empty text={tr('noResults')} />}
+          {visibleHisnChapters.length === 0 && <Empty text={tr('noResults')} hint={tr('emptySearchHint')} />}
           {visibleHisnChapters.map(({ chapter: c, index: i }) => (
             <div key={i} className="row hisnrow">
               <button className="listitem grow" onClick={() => { setAutoHisn(null); stopSpeakingDhikr(); setHisnItemQuery(hisnQuery); setHisnChapter(i); }}>{fmtNum(lang, c.id ?? i + 1)}. {chapterTitleOf(c)}</button>
@@ -3469,7 +3507,9 @@ export default function App({ initialStrings = null } = {}) {
           <p className="notice">{tr('tapAnywhereToCount')}</p>
           <p className="notice">{tr('autoCounterHint')}</p>
           <p className="notice">{tr('virtueNote')}</p>
-          {currentHisnItems.length === 0 && <Empty text={tr('noResults')} />}
+          {!hisnItemQuery && feedbackLib.isCompleteSet(currentHisnItems.map(({ item: a, index: i }) => ({ count: hisnCounts[`${hisnChapter}:${i}`] ?? 0, target: numOf(a.count, 1) })))
+            && <CompletionNote text={tr('completed')} />}
+          {currentHisnItems.length === 0 && <Empty text={tr('noResults')} hint={tr('emptySearchHint')} />}
           {currentHisnItems.map(({ item: a, index: i }) => {
             const key = `${hisnChapter}:${i}`; const target = numOf(a.count, 1); const cur = hisnCounts[key] ?? 0;
             const running = autoHisn?.chapter === hisnChapter && autoHisn?.index === i;
@@ -3591,10 +3631,10 @@ export default function App({ initialStrings = null } = {}) {
                     <p className="notice">{fmtNum(lang, globalVerseTotal)} {tr('searchResults')}
                       {' · '}{tr('showingFirstResults').replace('{count}', fmtNum(lang, globalVerseShown.length))}</p>
                   )}
-                  {globalVerseState === 'loading' && <p className="notice" role="status">{tr('loading')}</p>}
+                  {globalVerseState === 'loading' && <LoadingState text={tr('loading')} kind="list" />}
                   {globalVerseState === 'error' && <p className="notice" role="alert">{tr('error')}</p>}
                 </>)}
-                {globalLocalLoading && <p className="notice" role="status">{tr('loading')}</p>}
+                {globalLocalLoading && <LoadingState text={tr('loading')} kind="list" />}
                 {globalLocalError && (
                   <p className="notice" role="alert">{tr('error')}{' '}
                     <button type="button" className="back"
@@ -3605,7 +3645,7 @@ export default function App({ initialStrings = null } = {}) {
                 )}
                 {!globalHasResults && !globalLocalLoading && !globalLocalError
                   && globalVerseState === '' && globalVerseQuery === globalQueryTrim && (
-                    <Empty text={tr('noResults')} />
+                    <Empty text={tr('noResults')} hint={tr('emptySearchHint')} />
                   )}
               </div>
             )}
@@ -3646,7 +3686,7 @@ export default function App({ initialStrings = null } = {}) {
             </section>
           )}
           {mushafTools}
-          {quranState === 'loading' && <p>{tr('loading')}</p>}
+          {quranState === 'loading' && <LoadingState text={tr('loading')} kind="page" />}
           {quranState === 'error' && <p className="notice">{tr('error')}</p>}
           {surah === null ? null : (<>
             <button className="back" onClick={() => { surahReqRef.current += 1; setSurah(null); setMushafPanel('index'); }}>← {tr('mushafIndex')}</button>
@@ -3790,7 +3830,7 @@ export default function App({ initialStrings = null } = {}) {
                     {ayahMenuMsg && <p className="notice" role="status">{ayahMenuMsg}</p>}
                   </>);
                 })()}
-                {ayahInsight.status === 'loading' && <p>{tr('loading')}</p>}
+                {ayahInsight.status === 'loading' && <LoadingState text={tr('loading')} />}
                 {ayahInsight.status === 'error' && (<>
                   <p className="notice" role="alert">{tr('error')}</p>
                   <button className="primary" onClick={() => openAyahInsight(ayahs.find((x) => x.n === ayahInsight.ayah))}>{tr('retry')}</button>
@@ -4173,7 +4213,7 @@ export default function App({ initialStrings = null } = {}) {
             const rows = [...(store.todos ?? [])]
               .filter((t) => todoFilter === 'all' || (todoFilter === 'done' ? t.done : !t.done))
               .sort((a, b) => (a.done - b.done) || `${a.date}T${a.time}`.localeCompare(`${b.date}T${b.time}`) || (rank[a.priority] ?? 1) - (rank[b.priority] ?? 1));
-            if (!rows.length) return <p className="empty">{tr('noTasks')}</p>;
+            if (!rows.length) return <Empty text={tr('noTasks')} />;
             return rows.map((t) => {
               const overdue = !t.done && new Date(`${t.date}T${t.time || '09:00'}:00`) < now;
               return (
@@ -4222,6 +4262,7 @@ export default function App({ initialStrings = null } = {}) {
             aria-label={`${tr('tapToCount')}: ${tr('countProgress').replace('{count}', fmtNum(lang, tasbihCount)).replace('{target}', fmtNum(lang, tasbihTarget))}`}>
             <span dir="ltr">{fmtNum(lang, tasbihCount)} / {fmtNum(lang, tasbihTarget)}</span>
           </button>
+          {feedbackLib.isExactCompletion(tasbihCount, tasbihTarget) && <CompletionNote text={tr('completed')} />}
           <p>{tr('tapAnywhereToCount')} · {tr('total')}: {fmtNum(lang, tasbih.total)}</p>
           <div className="row center">
             {[33, 99, 100].map((n) => <button key={n} className={tasbihTarget === n ? 'primary' : ''} onClick={() => setStore((s) => ({ ...s, tasbih: { ...s.tasbih, targets: { ...s.tasbih.targets, [tasbihName]: n } } }))}>{fmtNum(lang, n)}</button>)}
@@ -4346,7 +4387,7 @@ export default function App({ initialStrings = null } = {}) {
             <input type="time" value={notifSettings.wisdomTime} disabled={!notifSettings.wisdom} onChange={(e) => setNotif({ wisdomTime: e.target.value })} aria-label={tr('wisdomTime')} />
           </label>
           <h3>{tr('notifCustom')}</h3>
-          {(notifSettings.custom ?? []).length === 0 && <p className="empty">{tr('noReminders')}</p>}
+          {(notifSettings.custom ?? []).length === 0 && <Empty text={tr('noReminders')} />}
           {(notifSettings.custom ?? []).map((r) => (
             <div key={r.id} className="row spread reminderrow">
               <label className="row">

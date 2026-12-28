@@ -924,3 +924,63 @@ html[data-theme="light"] .mushaf-page{box-shadow:0 14px 34px rgba(107,78,18,.28)
   .compassdial{width:190px;height:190px}
   .compassdial .compass{font-size:4.25rem}
 }
+
+/* Empty / loading / calm completion (UI/UX P1-5, 2026-12-28):
+   one quiet language for waiting, nothing-here and finished —
+   a small gold crescent for empty, a thin gold ring and skeleton
+   bars for loading, and a soft glowing check medallion for
+   completion. No loud celebration; every animation
+   stops with the reduced-motion preference. */
+.empty-state{
+  display:flex;flex-direction:column;align-items:center;gap:2px;
+  text-align:center;padding:22px 14px;margin:10px 0;
+  border:1px dashed var(--line-soft);border-radius:18px;
+  background:var(--inset);
+}
+.empty-mark{
+  width:52px;height:52px;border-radius:999px;flex:none;
+  display:inline-flex;align-items:center;justify-content:center;
+  color:var(--gold);border:1px solid var(--line);
+  background:var(--ded-bg);margin-bottom:6px;
+}
+.empty-state .empty{margin:0}
+.empty-hint{color:var(--muted);font-size:0.875rem;line-height:1.8;margin:0}
+.loading-state{
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+  text-align:center;padding:18px 14px;margin:10px 0;
+}
+.loading-spinner{
+  width:34px;height:34px;border-radius:999px;flex:none;
+  border:3px solid var(--progress-track);border-top-color:var(--gold);
+  animation:loadingSpin 1s linear infinite;
+}
+@keyframes loadingSpin{to{transform:rotate(360deg)}}
+.loading-state .notice{margin:0}
+.skeleton{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;max-width:420px}
+.skeleton-bar{
+  display:block;height:12px;border-radius:999px;
+  background:linear-gradient(90deg,var(--progress-track),var(--line-soft),var(--progress-track));
+  background-size:200% 100%;
+  animation:skeletonShimmer 1.6s ease-in-out infinite;
+}
+@keyframes skeletonShimmer{0%{background-position:120% 0}100%{background-position:-80% 0}}
+.completion-note{
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  text-align:center;color:var(--gold-bright);font-weight:700;
+  line-height:1.8;margin:12px auto;padding:10px 16px;max-width:520px;
+  border:1px solid var(--line);border-radius:999px;background:var(--ded-bg);
+}
+.completion-medallion{
+  width:36px;height:36px;border-radius:999px;flex:none;
+  display:inline-flex;align-items:center;justify-content:center;
+  background:linear-gradient(180deg,var(--gold-fill-bright),var(--gold-fill));
+  color:var(--gold-ink);
+  animation:completionGlow 2.4s ease-in-out 2;
+}
+@keyframes completionGlow{
+  0%,100%{box-shadow:0 0 0 0 rgba(217,180,91,.0)}
+  50%{box-shadow:0 0 0 9px rgba(217,180,91,.22)}
+}
+@media(prefers-reduced-motion:reduce){
+  .loading-spinner,.skeleton-bar,.completion-medallion{animation:none}
+}
