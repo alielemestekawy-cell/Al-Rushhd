@@ -19,7 +19,7 @@
 // may evict stored data under storage pressure, especially on iOS —
 // requesting persistent storage helps but is the browser's decision.
 
-export const OFFLINE_VERSION = 'ar-rushd-v6';
+export const OFFLINE_VERSION = 'ar-rushd-v7';
 export const STATIC_CACHE = `${OFFLINE_VERSION}-static`;
 export const RUNTIME_CACHE = `${OFFLINE_VERSION}-runtime`;
 
@@ -40,6 +40,19 @@ export const CORE_URLS = [
 // Hashed build assets (assets/index-*.js|css) are only discoverable
 // from the built index.html, so both the service worker install and
 // the core-pack download parse it instead of guessing file names.
+// Lazy chunks (Hisn, content, Qur'an metadata, trust, languages) are
+// not in index.html; the build's asset-manifest.json lists every
+// chunk, and the core pack includes them all so every section works
+// offline even though chunks are only parsed when needed.
+export function parseManifestAssetUrls(manifest) {
+  const urls = new Set();
+  for (const entry of Object.values(manifest ?? {})) {
+    if (!entry || typeof entry !== 'object') continue;
+    if (typeof entry.file === 'string') urls.add(`/${entry.file.replace(/^\//, '')}`);
+    for (const css of entry.css ?? []) urls.add(`/${String(css).replace(/^\//, '')}`);
+  }
+  return [...urls].filter((u) => /\.(?:js|css)$/i.test(u));
+}
 export function parseAssetUrls(html, base = '/') {
   const urls = new Set();
   const re = /(?:src|href)\s*=\s*["']([^"']+)["']/gi;
@@ -90,6 +103,10 @@ export async function downloadCorePack({ fetchImpl = fetch, cachesImpl = hasCach
       shellCached = 2;
     }
   } catch { /* core urls below are still attempted */ }
+  try {
+    const manifest = await fetchImpl('/asset-manifest.json', { cache: 'reload' });
+    if (manifest?.ok) assetUrls = [...new Set([...assetUrls, ...parseManifestAssetUrls(await manifest.json())])];
+  } catch { /* shell assets above are still attempted */ }
   const urls = [...new Set([...CORE_URLS, ...assetUrls])];
   const { cached, failed } = await cacheUrls(cache, urls.filter((u) => u !== '/' && u !== '/index.html'), fetchImpl);
   return {
