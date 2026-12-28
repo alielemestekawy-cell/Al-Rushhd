@@ -209,12 +209,28 @@ export function buildQuranPack(arabicData, translationData, { lang, edition } = 
   };
 }
 
+// Actual counts, never assumed: from the surahs themselves when the
+// full pack is in hand, else from the stored counts (meta objects).
+// A truncated/corrupt pack must not report itself as complete.
+function packCounts(pack) {
+  if (pack?.surahs && typeof pack.surahs === 'object') {
+    const lists = Object.values(pack.surahs).filter(Array.isArray);
+    return {
+      surahCount: lists.length,
+      ayahCount: lists.reduce((sum, ayahs) => sum + ayahs.length, 0),
+    };
+  }
+  return {
+    surahCount: Number(pack?.surahCount) || 0,
+    ayahCount: Number(pack?.ayahCount) || 0,
+  };
+}
+
 export const quranPackMeta = (pack) => (pack ? {
   lang: pack.lang,
   edition: pack.edition ?? null,
   downloadedAt: pack.downloadedAt ?? null,
-  surahCount: pack.surahCount ?? 114,
-  ayahCount: pack.ayahCount ?? 6236,
+  ...packCounts(pack),
   bytes: pack.bytes ?? null,
 } : null);
 
@@ -257,19 +273,31 @@ export async function getQuranPackMeta(options = {}) {
   return quranPackMeta(await getQuranPack(options));
 }
 
-// A pack serves a request when it carries that language's
-// translation, or when Arabic alone is what was asked for.
+// A pack serves a request when it is complete (114 surahs / 6,236
+// ayahs, counted — not assumed) and either:
+// - no translation edition is asked for (`edition` null: Arabic, and
+//   Filipino/Nepali, which have no meaning translation in this
+//   source — the Arabic text alone is exactly what was disclosed
+//   and downloaded for them), or
+// - it carries that language's translation edition.
+// Works for a full pack and for its meta object, so the offline
+// screen's "ready" state is the same test the reader applies.
 export function packServes(pack, lang, edition) {
   if (!pack) return false;
-  if (lang === 'ar') return true;
-  return Boolean(edition) && pack.edition === edition;
+  const { surahCount, ayahCount } = packCounts(pack);
+  if (surahCount !== 114 || ayahCount !== 6236) return false;
+  if (!edition) return true;
+  return pack.edition === edition;
 }
 
 export async function readQuranPackSurah(number, lang, edition, options = {}) {
   const pack = await getQuranPack(options);
   if (!packServes(pack, lang, edition)) return null;
   const ayahs = pack.surahs?.[Number(number)];
-  return Array.isArray(ayahs) && ayahs.length ? ayahs : null;
+  if (!Array.isArray(ayahs) || !ayahs.length) return null;
+  // Arabic-only request (ar/fil/ne): never leak another language's
+  // translation that happens to be stored in the pack.
+  return edition ? ayahs : ayahs.map((a) => ({ ...a, translation: '' }));
 }
 
 export async function deleteQuranPack({ indexedDBImpl = defaultIdb() } = {}) {
