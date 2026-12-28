@@ -115,6 +115,11 @@ check(appSource.includes('next-hero'), 'App.jsx must keep the single next-prayer
 for (const needle of ["homeCardIsOpen('wisdom', false)", "homeCardIsOpen('person', false)"]) {
   check(appSource.includes(needle), `App.jsx calm-home default missing: ${needle}`);
 }
+// Organized More + global search (UI/UX P0-2): four titled groups
+// and one search reaching sections, adhkar, surahs and ayahs.
+for (const needle of ['MORE_GROUPS', 'more-group', 'globalSearch', 'searchDhikr', 'parseAyahReference', 'openGlobalDhikr', 'openGlobalAyah']) {
+  check(appSource.includes(needle), `App.jsx organized-More/global-search missing: ${needle}`);
+}
 check(appSource.indexOf('id="home-goal"') < appSource.indexOf('id="home-wisdom"')
   && appSource.indexOf('id="home-wisdom"') < appSource.indexOf('id="home-person"'),
   'Hourly Light / Figure of the Day must stay below the daily goal on home');
@@ -156,6 +161,8 @@ if (existsSync(ciWorkflowPath)) {
 // 3) Accessibility invariants already established by the a11y fix.
 const css = read('src/index.css');
 check(css.includes(':focus-visible'), 'visible focus style is missing');
+check(css.includes('.more-group-title') && css.includes('.global-result'),
+  'organized-More group / global-search styles are missing');
 check(css.includes('.topbar.compact') && css.includes('.collapsible-toggle'),
   'calm-home compact header / collapsible card styles are missing');
 check(/button\{[^}]*min-height:44px/.test(css), 'buttons must keep a 44px minimum height');
