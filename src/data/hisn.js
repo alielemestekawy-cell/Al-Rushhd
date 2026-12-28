@@ -1870,7 +1870,7 @@ export const HISN_CHAPTERS = [
     "count": 1,
     "source": "حصن المسلم، باب 40: دعاء من أصابه وسوسة في الإيمان — hisnmuslim.com/api/ar/40.json",
     "audio": "https://www.hisnmuslim.com/audio/ar/133.mp3",
-    "translitEn": "(Say:) I seek refuge in Allah. (Then you should desist from doing what you are in doubt about.)"
+    "meaningEn": "Seek refuge in Allah and desist from what you are in doubt about."
    },
    {
     "id": 134,
@@ -2569,7 +2569,7 @@ export const HISN_CHAPTERS = [
     "count": 1,
     "source": "حصن المسلم، باب 74: دعاء الصائم إذا حضر الطعام ولم يفطر — hisnmuslim.com/api/ar/74.json",
     "audio": "https://www.hisnmuslim.com/audio/ar/185.mp3",
-    "translitEn": "(If you are not invited (to a meal) then answer.  If  you happen to be fasting, then supplicate (for those present) and if you are not fasting, then eat.)"
+    "meaningEn": "If one of you is invited, let him respond; if he is fasting, let him supplicate (for those present), and if he is not fasting, let him eat. \u201cLet him pray\u201d here means: let him supplicate."
    }
   ]
  },
