@@ -20,7 +20,7 @@
  *   No tracking or analytics here: this file only caches app files on-device.
  */
 
-const VERSION = "ar-rushd-v5";
+const VERSION = "ar-rushd-v6";
 const STATIC_CACHE = `${VERSION}-static`;
 const RUNTIME_CACHE = `${VERSION}-runtime`;
 
@@ -30,6 +30,7 @@ const PRECACHE_URLS = [
   "/index.html",
   "/manifest.webmanifest",
   "/privacy/",
+  "/favicon.svg",
   "/fonts/AmiriQuran-Regular.woff2",
   "/og-image.png",
   "/icons/icon-192.png",
@@ -38,15 +39,45 @@ const PRECACHE_URLS = [
   "/icons/apple-touch-icon.png",
 ];
 
+// أصول البناء ذات البصمة (assets/index-*.js|css) لا تُعرف أسماؤها إلا
+// من index.html المبني، فنقرأها منه بدل تخمينها — من غيرها يفتح الهيكل
+// دون اتصال ولا يجد التطبيق نفسه.
+// Hashed build assets are only discoverable from the built index.html,
+// so parse it instead of guessing names — without them the shell opens
+// offline but the app itself is missing.
+function parseAssetUrls(html) {
+  const urls = new Set();
+  const re = /(?:src|href)\s*=\s*["']([^"']+)["']/gi;
+  let m;
+  while ((m = re.exec(String(html || ""))) !== null) {
+    try {
+      const url = new URL(m[1], self.location.origin);
+      if (url.origin !== self.location.origin) continue;
+      if (/\.(?:js|css|woff2|png|svg|webmanifest)$/i.test(url.pathname)) urls.add(url.pathname);
+    } catch { /* skip malformed */ }
+  }
+  return [...urls];
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(STATIC_CACHE)
-      // كل ملف على حدة حتى لا يُفشل ملف واحد ناقص التثبيت كله
-      // Cache individually so one missing file cannot fail the whole install
-      .then((cache) =>
-        Promise.allSettled(PRECACHE_URLS.map((url) => cache.add(url)))
-      )
+      .then(async (cache) => {
+        let assetUrls = [];
+        try {
+          const index = await fetch("/index.html", { cache: "reload" });
+          if (index.ok) {
+            assetUrls = parseAssetUrls(await index.clone().text());
+            await cache.put("/index.html", index.clone());
+            await cache.put("/", index.clone());
+          }
+        } catch { /* precache below still runs */ }
+        // كل ملف على حدة حتى لا يُفشل ملف واحد ناقص التثبيت كله
+        // Cache individually so one missing file cannot fail the whole install
+        const urls = [...new Set([...PRECACHE_URLS, ...assetUrls])];
+        await Promise.allSettled(urls.map((url) => cache.add(url)));
+      })
       .then(() => self.skipWaiting())
   );
 });
@@ -119,8 +150,15 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // موارد خارجية غير صوتية (خطوط مثلًا): كاش مع تحديث في الخلفية،
-  // وتجاهل الردود المعتمة غير القابلة للتحقق من سلامتها جزئيًا
+  // واجهات البيانات الخارجية (نص القرآن/البحث/المدن): شبكة فقط،
+  // فحزمة القرآن دون اتصال محفوظة في IndexedDB من صفحة «حزم دون اتصال»،
+  // وكاش ردود البحث قد يعرض نتائج قديمة.
+  // External data APIs (Qur'an text/search/cities): network only — the
+  // offline Qur'an pack lives in IndexedDB, and caching search replies
+  // could serve stale results.
+  if (url.hostname === "api.alquran.cloud" || url.hostname.endsWith("open-meteo.com")) return;
+
+  // موارد خارجية غير صوتية (خطوط مثلًا): كاش مع تحديث في الخلفية
   // Non-audio cross-origin resources (e.g. fonts): stale-while-revalidate
   event.respondWith(
     caches.match(request).then((cached) => {
