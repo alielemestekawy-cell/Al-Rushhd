@@ -1082,6 +1082,14 @@ export default function App({ initialStrings = null } = {}) {
   // Hisn meanings/chapters/virtues, surah/reciter names): one lazy
   // chunk per language, loaded on switch and precached offline.
   const [localizedContent, setLocalizedContent] = useState(() => (store.lang === 'ar' ? null : { lang: store.lang, status: 'loading', data: null })); // { lang, status, data }
+  // Language whose localized-content chunk is actually being fetched
+  // right now. The initial state above already says "loading" for a
+  // stored non-Arabic language, so status alone must never be read
+  // as "a load is in flight" — that is what left Bengali meanings in
+  // English after every refresh: the effect below saw "loading",
+  // assumed someone else was fetching, and never fetched at all.
+  const contentLocaleLoadRef = useRef(null);
+  const chooseLanguageSeqRef = useRef(0);
   // Language whose localized-content chunk has been loading long
   // enough that sections stop waiting for it (see contentLocalePending).
   const [contentLocaleSlowLang, setContentLocaleSlowLang] = useState(null);
@@ -1172,6 +1180,8 @@ export default function App({ initialStrings = null } = {}) {
   const adhanPlayed = useRef('');
   const adhanAttempted = useRef('');
   const lang = store.lang;
+  const langRef = useRef(lang);
+  langRef.current = lang;
   const tr = (k) => translateFrom(stringBundle, lang, k);
   // Load the chosen language's strings if they are not here yet
   // (language switch, or a stored language main.jsx did not preload).
@@ -1185,15 +1195,29 @@ export default function App({ initialStrings = null } = {}) {
   }, [lang, stringBundle]);
   useEffect(() => {
     if (lang === 'ar') { setLocalizedContent(null); return undefined; }
-    if (localizedContent?.lang === lang && localizedContent.status !== 'error') return undefined;
-    let live = true;
-    setLocalizedContent({ lang, status: 'loading', data: null });
+    if (localizedContent?.lang === lang && localizedContent.status === 'ready') return undefined;
+    if (contentLocaleLoadRef.current === lang) return undefined;
+    contentLocaleLoadRef.current = lang;
+    setLocalizedContent((st) => (st?.lang === lang && st.status === 'loading'
+      ? st
+      : { lang, status: 'loading', data: null }));
     loadContentLocale(lang)
-      .then((data) => { if (live) setLocalizedContent({ lang, status: data ? 'ready' : 'error', data }); })
-      .catch(() => { if (live) setLocalizedContent({ lang, status: 'error', data: null }); });
-    return () => { live = false; };
+      .then((data) => {
+        if (langRef.current === lang) {
+          setLocalizedContent({ lang, status: data ? 'ready' : 'error', data });
+        }
+      })
+      .catch(() => {
+        if (langRef.current === lang) setLocalizedContent({ lang, status: 'error', data: null });
+      })
+      .finally(() => {
+        if (contentLocaleLoadRef.current === lang) contentLocaleLoadRef.current = null;
+      });
+    return undefined;
+    // Tab is a dependency only so a failed chunk load is retried
+    // when the user next opens a section, not in a tight loop.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lang]);
+  }, [lang, tab]);
   // A localized-content chunk is several hundred KB; on a slow phone
   // connection (or while a new service worker precaches) it can take
   // far longer than opening Adhkar/Hisn should wait. Sections show
@@ -1213,17 +1237,21 @@ export default function App({ initialStrings = null } = {}) {
     setLangOpen(false);
     langBtnRef.current?.focus();
     if (code === lang) return;
+    const seq = ++chooseLanguageSeqRef.current;
     // Load first so the UI never flashes fallback text mid-switch;
     // if the chunk cannot load, still switch — the effect above
-    // retries and en/ar fallbacks cover the gap.
+    // retries and en/ar fallbacks cover the gap. A slower earlier
+    // choice must not overwrite a newer one when it finally lands.
     try {
       const [bundle, content] = await Promise.all([
         loadStringBundle(code),
         code === 'ar' ? Promise.resolve(null) : loadContentLocale(code),
       ]);
+      if (seq !== chooseLanguageSeqRef.current) return;
       setStringBundle((st) => ({ ...st, ...bundle }));
       setLocalizedContent(code === 'ar' ? null : { lang: code, status: content ? 'ready' : 'error', data: content });
     } catch { /* effects retry after the switch */ }
+    if (seq !== chooseLanguageSeqRef.current) return;
     setStore((st) => ({ ...st, lang: code }));
   };
   // Accessibility focus management: a tab change moves keyboard /
