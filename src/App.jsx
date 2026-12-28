@@ -12,6 +12,7 @@ import * as prayerLib from './lib/prayer.js';
 import * as quranApi from './lib/quranApi.js';
 import * as notifLib from './lib/notifications.js';
 import * as locationLib from './lib/location.js';
+import * as adhkarVoice from './lib/adhkarVoice.js';
 import { LANGUAGES, STRINGS, t as translate, dirOf } from './i18n.js';
 import { TRUST } from './data/trust.js';
 import { ADHKAR_VIRTUES } from './data/adhkar-virtues.js';
@@ -206,6 +207,7 @@ const DEFAULT_STORE = {
   hisnFavs: [], // favorite Hisn chapter indexes
   adhkarFavs: [], // favorite individual dhikr ids (string form), device only
   autoCounterInterval: 2, // seconds per automatic count
+  adhkarVoiceRate: 0.9, // local device speech rate, device only
   adhan: false,
   goals: { pages: 5, ayahs: 5 },
   wird: {}, // { 'YYYY-MM-DD': { prayers:[bool×5], sabah, masa, pages, ayahs } }
@@ -239,7 +241,7 @@ function loadStore() {
       prayerAdjustments: prayerLib.normalizeAdjustments?.(parsed.prayerAdjustments) ?? { ...DEFAULT_STORE.prayerAdjustments },
       countryCode: typeof parsed.countryCode === 'string' && parsed.countryCode ? parsed.countryCode : (knownCity?.countryCode ?? ''),
     };
-    return { ...DEFAULT_STORE, ...parsed, ...prayerMigration, tasbih: { ...DEFAULT_STORE.tasbih, ...(parsed.tasbih ?? {}), custom: Array.isArray(parsed.tasbih?.custom) ? parsed.tasbih.custom.filter((x) => typeof x === 'string' && x.trim()) : [] }, todos: Array.isArray(parsed.todos) ? parsed.todos : [], bookmarks: normalizeBookmarks(parsed.bookmarks), lastRead: normalizeQuranPosition(parsed.lastRead), mushafBookmark: normalizeQuranPosition(parsed.mushafBookmark, { withText: true }), quranSearchHistory: Array.isArray(parsed.quranSearchHistory) ? [...new Set(parsed.quranSearchHistory.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim()))].slice(0, 8) : [], adhkarFavs: Array.isArray(parsed.adhkarFavs) ? [...new Set(parsed.adhkarFavs.map((x) => String(x)).filter(Boolean))] : [], autoCounterInterval: [1, 2, 3, 5, 10].includes(Number(parsed.autoCounterInterval)) ? Number(parsed.autoCounterInterval) : 2, goals: { ...DEFAULT_STORE.goals, ...(parsed.goals ?? {}) }, notifications: notifLib.normalizeNotifications(parsed.notifications) };
+    return { ...DEFAULT_STORE, ...parsed, ...prayerMigration, tasbih: { ...DEFAULT_STORE.tasbih, ...(parsed.tasbih ?? {}), custom: Array.isArray(parsed.tasbih?.custom) ? parsed.tasbih.custom.filter((x) => typeof x === 'string' && x.trim()) : [] }, todos: Array.isArray(parsed.todos) ? parsed.todos : [], bookmarks: normalizeBookmarks(parsed.bookmarks), lastRead: normalizeQuranPosition(parsed.lastRead), mushafBookmark: normalizeQuranPosition(parsed.mushafBookmark, { withText: true }), quranSearchHistory: Array.isArray(parsed.quranSearchHistory) ? [...new Set(parsed.quranSearchHistory.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim()))].slice(0, 8) : [], adhkarFavs: Array.isArray(parsed.adhkarFavs) ? [...new Set(parsed.adhkarFavs.map((x) => String(x)).filter(Boolean))] : [], autoCounterInterval: [1, 2, 3, 5, 10].includes(Number(parsed.autoCounterInterval)) ? Number(parsed.autoCounterInterval) : 2, adhkarVoiceRate: adhkarVoice.normalizeVoiceRate(parsed.adhkarVoiceRate), goals: { ...DEFAULT_STORE.goals, ...(parsed.goals ?? {}) }, notifications: notifLib.normalizeNotifications(parsed.notifications) };
   } catch {
     return DEFAULT_STORE;
   }
@@ -464,6 +466,36 @@ function AutoCounterControls({ tr, lang, running, intervalSec, onInterval, onTog
   );
 }
 
+/* Local device voice for one dhikr. Only a browser-reported local
+   Arabic voice is used; network voices are never selected. */
+function DhikrVoiceButton({ tr, active, available, onToggle }) {
+  return (
+    <button type="button" className={'adhkar-voice-btn' + (active ? ' active' : '')}
+      aria-pressed={active} disabled={!available && !active}
+      aria-label={active ? tr('stopListening') : tr('listenDhikr')}
+      title={available || active ? (active ? tr('stopListening') : tr('listenDhikr')) : tr('adhkarVoiceUnavailable')}
+      onClick={onToggle}>
+      {active ? '■' : '▶'} {active ? tr('stopListening') : tr('listenDhikr')}
+    </button>
+  );
+}
+function AdhkarVoiceControls({ tr, lang, available, rate, onRate }) {
+  return (
+    <div className="adhkar-voice-controls">
+      <strong>{tr('adhkarVoice')}</strong>
+      <label>
+        <span>{tr('voiceRate')}</span>
+        <select value={rate} onChange={(e) => onRate(Number(e.target.value))} aria-label={tr('voiceRate')}>
+          {adhkarVoice.VOICE_RATES.map((value) => (
+            <option key={value} value={value}>{fmtNum(lang, value)}×</option>
+          ))}
+        </select>
+      </label>
+      <p className="notice">{available ? tr('adhkarVoiceNote') : tr('adhkarVoiceUnavailable')}</p>
+    </div>
+  );
+}
+
 function Countdown({ target, label }) {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => { const id = setInterval(() => setNow(new Date()), 30000); return () => clearInterval(id); }, []);
@@ -505,6 +537,8 @@ export default function App() {
   const [hisnItemQuery, setHisnItemQuery] = useState('');
   const [autoAdhkar, setAutoAdhkar] = useState(null); // { kind, index } | null
   const [autoHisn, setAutoHisn] = useState(null); // { chapter, index } | null
+  const [speakingDhikr, setSpeakingDhikr] = useState(null); // surface-specific dhikr key | null
+  const [adhkarVoiceAvailable, setAdhkarVoiceAvailable] = useState(() => adhkarVoice.hasLocalArabicVoice());
   const [gpsError, setGpsError] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
   const [searched, setSearched] = useState(false);
@@ -1049,6 +1083,33 @@ export default function App() {
   const autoIntervalMs = ([1, 2, 3, 5, 10].includes(Number(store.autoCounterInterval))
     ? Number(store.autoCounterInterval) : 2) * 1000;
   const setAutoInterval = (sec) => setStore((s) => ({ ...s, autoCounterInterval: sec }));
+  const stopSpeakingDhikr = () => { adhkarVoice.stopDhikrVoice(); setSpeakingDhikr(null); };
+  const toggleDhikrVoice = (key, item) => {
+    if (speakingDhikr === key) { stopSpeakingDhikr(); return; }
+    const started = adhkarVoice.speakDhikr(textOf(item), {
+      rate: store.adhkarVoiceRate,
+      onEnd: () => setSpeakingDhikr((current) => current === key ? null : current),
+      onError: () => setSpeakingDhikr((current) => current === key ? null : current),
+    });
+    setAdhkarVoiceAvailable(started);
+    setSpeakingDhikr(started ? key : null);
+  };
+  const setAdhkarVoiceRate = (rate) => {
+    stopSpeakingDhikr();
+    setStore((s) => ({ ...s, adhkarVoiceRate: adhkarVoice.normalizeVoiceRate(rate) }));
+  };
+  useEffect(() => {
+    const synth = globalThis.speechSynthesis;
+    if (!synth) { setAdhkarVoiceAvailable(false); return undefined; }
+    const refresh = () => setAdhkarVoiceAvailable(adhkarVoice.hasLocalArabicVoice(synth));
+    refresh();
+    synth.addEventListener?.('voiceschanged', refresh);
+    return () => synth.removeEventListener?.('voiceschanged', refresh);
+  }, []);
+  useEffect(() => {
+    if (tab !== 'adhkar' && tab !== 'hisn') stopSpeakingDhikr();
+  }, [tab]);
+  useEffect(() => () => adhkarVoice.stopDhikrVoice(), []);
   useEffect(() => { if (tab !== 'adhkar') setAutoAdhkar(null); }, [tab]);
   useEffect(() => { if (tab !== 'hisn') setAutoHisn(null); }, [tab]);
   useEffect(() => {
@@ -1422,14 +1483,15 @@ export default function App() {
         </section>)}
         {tab === 'adhkar' && (<section>
           <div className="segmented">
-            <button className={adhkarKind === 'sabah' ? 'active' : ''} onClick={() => { setAutoAdhkar(null); setAdhkarKind('sabah'); }}>{tr('sabah')}</button>
-            <button className={adhkarKind === 'masa' ? 'active' : ''} onClick={() => { setAutoAdhkar(null); setAdhkarKind('masa'); }}>{tr('masa')}</button>
+            <button className={adhkarKind === 'sabah' ? 'active' : ''} onClick={() => { setAutoAdhkar(null); stopSpeakingDhikr(); setAdhkarKind('sabah'); }}>{tr('sabah')}</button>
+            <button className={adhkarKind === 'masa' ? 'active' : ''} onClick={() => { setAutoAdhkar(null); stopSpeakingDhikr(); setAdhkarKind('masa'); }}>{tr('masa')}</button>
           </div>
           <SearchBox value={adhkarQuery} onChange={setAdhkarQuery} placeholder={tr('adhkarSearch')} />
           <div className="adhkar-tools">
             <button className={adhkarFavsOnly ? 'primary' : 'back'} aria-pressed={adhkarFavsOnly}
               onClick={() => setAdhkarFavsOnly(!adhkarFavsOnly)}>★ {tr('favoriteAdhkar')}</button>
           </div>
+          <AdhkarVoiceControls tr={tr} lang={lang} available={adhkarVoiceAvailable} rate={adhkarVoice.normalizeVoiceRate(store.adhkarVoiceRate)} onRate={setAdhkarVoiceRate} />
           <p className="notice">{tr('autoCounterHint')}</p>
           <p className="notice">{tr('virtueNote')}</p>
           {visibleAdhkar.length === 0 && <Empty text={adhkarFavsOnly && !adhkarQuery ? tr('noFavoriteAdhkar') : tr('noResults')} />}
@@ -1440,6 +1502,9 @@ export default function App() {
               <article key={`${adhkarKind}-${a.id}-${i}`} id={`adhkar-${adhkarKind}-${i}`} className={'card dhikr' + (running ? ' auto-running' : '')}>
                 <div className="dhikr-head">
                   <FavoriteStar active={adhkarFavSet.has(String(a.id))} tr={tr} onToggle={() => toggleAdhkarFav(a)} />
+                  <DhikrVoiceButton tr={tr} active={speakingDhikr === `adhkar-${adhkarKind}-${i}`}
+                    available={adhkarVoiceAvailable}
+                    onToggle={() => toggleDhikrVoice(`adhkar-${adhkarKind}-${i}`, a)} />
                 </div>
                 <p className="arabic" lang="ar" dir="rtl">{textOf(a)}</p>
                 {lang !== 'ar' && a.meaningEn && <p lang="en" dir="ltr">{a.meaningEn}</p>}
@@ -1469,12 +1534,16 @@ export default function App() {
           <button className={hisnFavsOnly ? 'primary' : 'back'} aria-pressed={hisnFavsOnly} onClick={() => setHisnFavsOnly(!hisnFavsOnly)}>★ {tr('favorites')}</button>
           {hisnFavsOnly && (<>
             <h3>{tr('favoriteAdhkar')}</h3>
+            <AdhkarVoiceControls tr={tr} lang={lang} available={adhkarVoiceAvailable} rate={adhkarVoice.normalizeVoiceRate(store.adhkarVoiceRate)} onRate={setAdhkarVoiceRate} />
             {favoriteDhikrEntries.length === 0 && <Empty text={tr('noFavoriteAdhkar')} />}
             {favoriteDhikrEntries.map(({ item, chapter, chapterIdx, itemIdx }) => (
               <article key={`fav-${item.id}`} className="card dhikr">
                 <div className="dhikr-head">
                   <FavoriteStar active tr={tr} onToggle={() => toggleAdhkarFav(item)} />
                   {chapter && <span className="source">{lang === 'en' && chapter.titleEn ? chapter.titleEn : chapter.title}</span>}
+                  <DhikrVoiceButton tr={tr} active={speakingDhikr === `hisn-fav-${item.id}`}
+                    available={adhkarVoiceAvailable}
+                    onToggle={() => toggleDhikrVoice(`hisn-fav-${item.id}`, item)} />
                 </div>
                 <p className="arabic" lang="ar" dir="rtl">{textOf(item)}</p>
                 {lang !== 'ar' && item.meaningEn && <p lang="en" dir="ltr">{item.meaningEn}</p>}
@@ -1493,7 +1562,7 @@ export default function App() {
           {visibleHisnChapters.length === 0 && <Empty text={tr('noResults')} />}
           {visibleHisnChapters.map(({ chapter: c, index: i }) => (
             <div key={i} className="row hisnrow">
-              <button className="listitem grow" onClick={() => { setAutoHisn(null); setHisnItemQuery(hisnQuery); setHisnChapter(i); }}>{fmtNum(lang, c.id ?? i + 1)}. {lang === 'en' && c.titleEn ? c.titleEn : c.title}</button>
+              <button className="listitem grow" onClick={() => { setAutoHisn(null); stopSpeakingDhikr(); setHisnItemQuery(hisnQuery); setHisnChapter(i); }}>{fmtNum(lang, c.id ?? i + 1)}. {lang === 'en' && c.titleEn ? c.titleEn : c.title}</button>
               <button className="favbtn" aria-label={tr('favorites')} aria-pressed={(store.hisnFavs ?? []).includes(i)}
                 onClick={() => setStore((s) => ({ ...s, hisnFavs: (s.hisnFavs ?? []).includes(i) ? s.hisnFavs.filter((x) => x !== i) : [...(s.hisnFavs ?? []), i] }))}>
                 {(store.hisnFavs ?? []).includes(i) ? '★' : '☆'}
@@ -1501,9 +1570,10 @@ export default function App() {
             </div>
           ))}
         </section>) : (<section>
-          <button className="back" onClick={() => { setAutoHisn(null); setHisnChapter(null); }}>← {tr('back')}</button>
+          <button className="back" onClick={() => { setAutoHisn(null); stopSpeakingDhikr(); setHisnChapter(null); }}>← {tr('back')}</button>
           <h2>{lang === 'en' && HISN_CHAPTERS[hisnChapter].titleEn ? HISN_CHAPTERS[hisnChapter].titleEn : HISN_CHAPTERS[hisnChapter].title}</h2>
           <SearchBox value={hisnItemQuery} onChange={setHisnItemQuery} placeholder={tr('searchInChapter')} />
+          <AdhkarVoiceControls tr={tr} lang={lang} available={adhkarVoiceAvailable} rate={adhkarVoice.normalizeVoiceRate(store.adhkarVoiceRate)} onRate={setAdhkarVoiceRate} />
           <p className="notice">{tr('autoCounterHint')}</p>
           <p className="notice">{tr('virtueNote')}</p>
           {currentHisnItems.length === 0 && <Empty text={tr('noResults')} />}
@@ -1514,6 +1584,9 @@ export default function App() {
               <article key={`${hisnChapter}-${a.id}-${i}`} id={`hisn-${hisnChapter}-${i}`} className={'card dhikr' + (running ? ' auto-running' : '')}>
                 <div className="dhikr-head">
                   <FavoriteStar active={adhkarFavSet.has(String(a.id))} tr={tr} onToggle={() => toggleAdhkarFav(a)} />
+                  <DhikrVoiceButton tr={tr} active={speakingDhikr === `hisn-${hisnChapter}-${i}`}
+                    available={adhkarVoiceAvailable}
+                    onToggle={() => toggleDhikrVoice(`hisn-${hisnChapter}-${i}`, a)} />
                 </div>
                 <p className="arabic" lang="ar" dir="rtl">{textOf(a)}</p>
                 {lang !== 'ar' && a.meaningEn && <p lang="en" dir="ltr">{a.meaningEn}</p>}
