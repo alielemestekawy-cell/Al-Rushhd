@@ -1,5 +1,7 @@
 // Rushd CI guards that are cheap enough for every PR:
-// 1) all 15 UI languages expose the same non-empty keys/placeholders;
+// 1) all 15 UI languages expose the same non-empty keys/placeholders,
+//    and every non-Arabic language has complete localized long-form
+//    content (Greats, Hourly Light, Hisn, surah/reciter names);
 // 2) Android native-notification wiring stays declared in package,
 //    Capacitor config, installer and workflows;
 // 3) basic accessibility invariants (visible focus, 44px buttons);
@@ -54,6 +56,41 @@ for (const [code, bundle] of Object.entries(bundles)) {
 for (const key of ['nativePermissionDenied', 'nativeNotifLimits', 'exactAlarmNotice', 'exactAlarmButton']) {
   check(referenceKeys.includes(key), `missing native-notification string ${key}`);
 }
+
+// 1b) Localized long-form content completeness. Arabic is the original
+// in data/content.js + data/hisn.js; the other 14 languages each ship
+// one lazy module under data/content-i18n/.
+const contentLanguages = ['en', 'ur', 'bn', 'ml', 'hi', 'fil', 'fr', 'es', 'tr', 'fa', 'id', 'ms', 'sw', 'ne'];
+const expectedContentCounts = {
+  wisdom: 43, greats: 100, chapters: 132, meanings: 285, virtues: 21,
+  surahs: 114, reciters: 174, tasbih: 12, sources: 18, syncReciters: 3,
+};
+const countOf = (value) => (Array.isArray(value) ? value.length : Object.keys(value ?? {}).length);
+const hasEmptyString = (value) => {
+  if (typeof value === 'string') return value.trim().length === 0;
+  if (Array.isArray(value)) return value.some(hasEmptyString);
+  if (value && typeof value === 'object') return Object.values(value).some(hasEmptyString);
+  return false;
+};
+for (const code of contentLanguages) {
+  const content = (await import(join(root, 'src/data/content-i18n', `content-${code}.js`))).default ?? {};
+  for (const [field, expected] of Object.entries(expectedContentCounts)) {
+    check(countOf(content[field]) === expected,
+      `content-${code}.${field}: expected ${expected}, found ${countOf(content[field])}`);
+  }
+  check(content.bahtimi?.links?.length === 4, `content-${code}.bahtimi.links: expected 4`);
+  check(!hasEmptyString(content), `content-${code}: empty localized string`);
+}
+const trust = (await import(join(root, 'src/data/trust.js'))).TRUST ?? {};
+check(Object.keys(trust).length === 15, `trust: expected 15 languages, found ${Object.keys(trust).length}`);
+for (const [code, page] of Object.entries(trust)) {
+  check(page.sections?.length === 7 && page.sections.every(([title, body]) => title?.trim() && body?.trim()),
+    `trust.${code}: expected 7 non-empty sections`);
+}
+const swVersion = read('public/sw.js').match(/const VERSION = "([^"]+)"/)?.[1];
+const offlineVersion = read('src/lib/offline.js').match(/OFFLINE_VERSION = '([^']+)'/)?.[1];
+check(Boolean(swVersion) && swVersion === offlineVersion,
+  `cache version mismatch: sw=${swVersion} offline=${offlineVersion}`);
 
 // 2) Native Android wiring.
 const pkg = JSON.parse(read('package.json'));
@@ -126,4 +163,4 @@ if (failures.length) {
   for (const failure of failures) console.error(`- ${failure}`);
   process.exit(1);
 }
-console.log(`check-ci: ${languageFiles.length} languages × ${referenceKeys.length} keys, Android wiring, a11y invariants and bundle budget OK.`);
+console.log(`check-ci: ${languageFiles.length} languages × ${referenceKeys.length} keys, ${contentLanguages.length} localized content modules, trust/cache versions, Android wiring, a11y invariants and bundle budget OK.`);
