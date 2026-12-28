@@ -106,7 +106,14 @@ export function planInfo(planInput, today = new Date()) {
   const overdue = !complete && daysLeft < 1;
   // The adaptive heart: today's quota spreads what is left over the
   // days that are left, recomputed from real progress every day.
-  const quota = complete ? 0 : Math.ceil(remaining / Math.max(1, daysLeft));
+  const todayLogged = plan.log
+    .filter((e) => e.date === todayKey)
+    .reduce((sum, e) => sum + e.pages, 0);
+  // Today's quota is the share due at the start of today minus what
+  // was already logged today, so finishing the quota never creates a
+  // fresh demand for more pages on the same day.
+  const quotaDueToday = complete ? 0 : Math.ceil((remaining + todayLogged) / Math.max(1, daysLeft));
+  const quota = Math.max(0, quotaDueToday - todayLogged);
   const expectedDone = Math.round(
     (total * Math.min(Math.max(elapsed - 1, 0), plan.targetDays)) / plan.targetDays,
   ); // scheduled by the start of today
@@ -120,9 +127,6 @@ export function planInfo(planInput, today = new Date()) {
     const pace = done / elapsed;
     projectedDate = addDaysKey(todayKey, Math.max(0, Math.ceil(remaining / pace) - 1));
   }
-  const todayLogged = plan.log
-    .filter((e) => e.date === todayKey)
-    .reduce((sum, e) => sum + e.pages, 0);
   return {
     plan,
     total,
@@ -134,8 +138,8 @@ export function planInfo(planInput, today = new Date()) {
     daysLeft: Math.max(0, daysLeft),
     overdue,
     quota,
-    quotaFrom: complete ? null : plan.currentPage,
-    quotaTo: complete ? null : Math.min(TOTAL_PAGES, plan.currentPage + quota - 1),
+    quotaFrom: complete || quota === 0 ? null : plan.currentPage,
+    quotaTo: complete || quota === 0 ? null : Math.min(TOTAL_PAGES, plan.currentPage + quota - 1),
     expectedDone,
     diff,
     status,

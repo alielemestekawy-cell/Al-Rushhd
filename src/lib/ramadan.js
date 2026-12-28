@@ -186,6 +186,14 @@ export function ramadanInfo(todayKey) {
   if (!start || !length) return null;
   const end = addDaysKey(start, length - 1);
   const eid = addDaysKey(start, length);
+  // The fasting summary keeps showing the Ramadan that just ended
+  // (instead of resetting to the upcoming one) until the next Ramadan
+  // begins; the countdown/imsakia above already target the next one.
+  const summaryYear = hijri.month > 9 ? year - 1 : year;
+  const summaryStart = summaryYear === year ? start : hijriMonthStart(summaryYear, 9, today);
+  const summaryLength = summaryYear === year
+    ? length
+    : (summaryStart ? hijriMonthLength(summaryYear, 9, summaryStart) : null);
   return {
     hijri,
     inRamadan,
@@ -201,6 +209,13 @@ export function ramadanInfo(todayKey) {
       hijriDay: i + 1,
       dateKey: addDaysKey(start, i),
     })),
+    summaryYear,
+    summaryDays: summaryStart && summaryLength
+      ? Array.from({ length: summaryLength }, (_, i) => ({
+        hijriDay: i + 1,
+        dateKey: addDaysKey(summaryStart, i),
+      }))
+      : [],
   };
 }
 

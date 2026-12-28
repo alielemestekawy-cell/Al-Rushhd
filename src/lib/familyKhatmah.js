@@ -267,9 +267,22 @@ export function decodeFamilyCode(text) {
   }
 }
 
-function mergeParticipant(local, incoming) {
+function mergeParticipant(local, incoming, now = Date.now()) {
   if (!local) return incoming;
   if (!incoming) return local;
+  // A device clock set far in the future must not freeze a participant
+  // against every later real update. When either stamp is implausibly
+  // ahead, merge by union (progress is never lost) and restamp to now,
+  // so the next genuine update wins normally again.
+  if (local.updatedAt > now + 5 * 60000 || incoming.updatedAt > now + 5 * 60000) {
+    const done = cleanAjza([...local.done, ...incoming.done]);
+    return {
+      ...incoming,
+      claimed: cleanAjza([...local.claimed, ...incoming.claimed, ...done]),
+      done,
+      updatedAt: now,
+    };
+  }
   if (incoming.updatedAt > local.updatedAt) return incoming;
   if (local.updatedAt > incoming.updatedAt) return local;
   // Same moment: union, so neither device's marks are lost.
@@ -289,8 +302,11 @@ export function mergeFamily(listInput, incomingInput) {
   if (!incoming) return { list, family: null, created: false };
   const index = list.findIndex((f) => f.id === incoming.id);
   if (index === -1) {
+    // Never evict the oldest khatmah silently to make room: the caller
+    // tells the user to delete one first.
+    if (list.length >= MAX_FAMILIES) return { list, family: null, created: false, limitReached: true };
     const family = { ...incoming, selfId: null };
-    return { list: [family, ...list].slice(0, MAX_FAMILIES), family, created: true };
+    return { list: [family, ...list], family, created: true };
   }
   const local = list[index];
   const byId = new Map(local.participants.map((p) => [p.id, p]));
@@ -301,7 +317,7 @@ export function mergeFamily(listInput, incomingInput) {
     ...local,
     title: local.title || incoming.title,
     createdAt: local.createdAt || incoming.createdAt,
-    updatedAt: Math.max(local.updatedAt, incoming.updatedAt),
+    updatedAt: Math.min(Math.max(local.updatedAt, incoming.updatedAt), Date.now()),
     selfId: local.selfId,
     participants: [...byId.values()].slice(0, MAX_PARTICIPANTS),
   });
@@ -315,7 +331,7 @@ export function replaceFamily(listInput, familyInput) {
   const family = normalizeFamily(familyInput);
   if (!family) return list;
   const index = list.findIndex((f) => f.id === family.id);
-  if (index === -1) return [family, ...list].slice(0, MAX_FAMILIES);
+  if (index === -1) return list.length >= MAX_FAMILIES ? list : [family, ...list];
   const next = [...list];
   next[index] = family;
   return next;

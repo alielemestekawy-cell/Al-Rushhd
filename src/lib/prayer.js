@@ -90,7 +90,7 @@ const METHOD_BY_COUNTRY = {
   SG: 'Singapore', MY: 'Malaysia', BN: 'Malaysia', ID: 'Indonesia',
   FR: 'France', PT: 'Portugal',
   RU: 'Russia', KZ: 'Russia', KG: 'Russia', UZ: 'Russia', TJ: 'Russia', TM: 'Russia', BY: 'Russia',
-  US: 'ISNA', CA: 'ISNA', MX: 'ISNA',
+  US: 'ISNA', CA: 'ISNA',
 };
 // Automatic Asr madhab: Hanafi where it is the predominant school,
 // otherwise the majority (Shafi'i/Maliki/Hanbali) shadow factor of 1.
@@ -127,8 +127,44 @@ const COUNTRY_BY_TZ = {
   'Asia/Tokyo': 'JP', 'Asia/Seoul': 'KR', 'Asia/Shanghai': 'CN', 'Asia/Hong_Kong': 'HK',
   'Australia/Sydney': 'AU', 'Australia/Melbourne': 'AU', 'Australia/Perth': 'AU',
   'Pacific/Auckland': 'NZ', 'America/Toronto': 'CA', 'America/Vancouver': 'CA',
-  'America/Mexico_City': 'MX', 'America/Sao_Paulo': 'BR', 'America/Argentina/Buenos_Aires': 'AR',
+  'America/Mexico_City': 'MX', 'America/Monterrey': 'MX', 'America/Tijuana': 'MX',
+  'America/Sao_Paulo': 'BR', 'America/Argentina/Buenos_Aires': 'AR',
+  // Latin America follows the Muslim World League convention (the
+  // fallback), never ISNA: name its zones so the American fallback
+  // below cannot claim them for the United States.
+  'America/Bogota': 'CO', 'America/Lima': 'PE', 'America/Santiago': 'CL',
+  'America/La_Paz': 'BO', 'America/Caracas': 'VE', 'America/Guayaquil': 'EC',
+  'America/Asuncion': 'PY', 'America/Montevideo': 'UY', 'America/Panama': 'PA',
+  'America/Guatemala': 'GT', 'America/Tegucigalpa': 'HN', 'America/Managua': 'NI',
+  'America/El_Salvador': 'SV', 'America/Costa_Rica': 'CR', 'America/Santo_Domingo': 'DO',
+  'America/Havana': 'CU', 'America/Port-au-Prince': 'HT', 'America/Puerto_Rico': 'PR',
+  'America/Manaus': 'BR', 'America/Fortaleza': 'BR', 'America/Recife': 'BR',
+  'America/Bahia': 'BR', 'America/Belem': 'BR', 'America/Campo_Grande': 'BR',
+  'America/Cuiaba': 'BR', 'America/Porto_Velho': 'BR', 'America/Boa_Vista': 'BR',
+  'America/Rio_Branco': 'BR', 'America/Maceio': 'BR', 'America/Araguaina': 'BR',
+  'America/Santarem': 'BR', 'America/Noronha': 'BR',
 };
+// United States / Canadian IANA zones, for the American fallback: only
+// these may resolve to US/CA (and thus ISNA). Any other American zone
+// is Latin America or the Caribbean and keeps the MWL fallback.
+const US_TZ = new Set([
+  'America/New_York', 'America/Chicago', 'America/Denver', 'America/Phoenix',
+  'America/Los_Angeles', 'America/Anchorage', 'America/Detroit', 'America/Boise',
+  'America/Indiana/Indianapolis', 'America/Indiana/Knox', 'America/Indiana/Marengo',
+  'America/Indiana/Petersburg', 'America/Indiana/Tell_City', 'America/Indiana/Vevay',
+  'America/Indiana/Vincennes', 'America/Indiana/Winamac', 'America/Kentucky/Louisville',
+  'America/Kentucky/Monticello', 'America/Menominee', 'America/North_Dakota/Beulah',
+  'America/North_Dakota/Center', 'America/North_Dakota/New_Salem', 'America/Juneau',
+  'America/Sitka', 'America/Yakutat', 'America/Nome', 'America/Adak', 'Pacific/Honolulu',
+]);
+const CA_TZ = new Set([
+  'America/Toronto', 'America/Vancouver', 'America/Montreal', 'America/Winnipeg',
+  'America/Halifax', 'America/Edmonton', 'America/Regina', 'America/St_Johns',
+  'America/Moncton', 'America/Whitehorse', 'America/Yellowknife', 'America/Iqaluit',
+  'America/Rankin_Inlet', 'America/Resolute', 'America/Inuvik', 'America/Dawson',
+  'America/Creston', 'America/Fort_Nelson', 'America/Swift_Current', 'America/Atikokan',
+  'America/Blanc-Sablon', 'America/Goose_Bay', 'America/Cambridge_Bay',
+]);
 // Rough coordinate boxes, used only when neither country nor a known
 // time zone is available. Smaller countries come first.
 const COUNTRY_BOXES = [
@@ -149,12 +185,11 @@ function countryOf({ countryCode = '', tz = '', lat, lng } = {}) {
   if (tz && COUNTRY_BY_TZ[tz]) return COUNTRY_BY_TZ[tz];
   // Indian zones are numerous; every Asia/Kolkata-style zone is India.
   if (tz === 'Asia/Kolkata' || tz === 'Asia/Calcutta') return 'IN';
-  if (tz && (tz.startsWith('America/') && !COUNTRY_BY_TZ[tz])) {
-    // Remaining American zones are mostly the United States; the few
-    // Canadian/Mexican zones above are already handled.
-    if (!/^(America\/(Toronto|Vancouver|Montreal|Winnipeg|Halifax|Edmonton|Mexico_City|Monterrey|Tijuana))/.test(tz)) return 'US';
-    return tz.includes('Mexico') || tz.includes('Monterrey') || tz.includes('Tijuana') ? 'MX' : 'CA';
-  }
+  if (tz && tz.startsWith('America/Argentina/')) return 'AR';
+  if (tz && US_TZ.has(tz)) return 'US';
+  if (tz && CA_TZ.has(tz)) return 'CA';
+  // Any other American zone is Latin America / the Caribbean: leave the
+  // country unknown so the method stays Muslim World League, not ISNA.
   if (Number.isFinite(lat) && Number.isFinite(lng)) {
     for (const [code, la1, la2, ln1, ln2] of COUNTRY_BOXES)
       if (lat >= la1 && lat <= la2 && lng >= ln1 && lng <= ln2) return code;
@@ -245,9 +280,17 @@ export function calcPrayerTimes({ lat, lng, date = new Date(), method = 'Makkah'
   let asrH = base + hourAngle(-Math.atan(1 / (asrFactor + Math.tan(Math.abs(effLat - decl) * D))) / D, effLat, decl);
   if (!Number.isFinite(asrH)) asrH = base + (sunsetH - base) / 2;
   const ramadan = (() => { try { return new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { month: 'numeric', timeZone: tz || undefined }).format(date) === '9'; } catch { return false; } })();
-  const ishaH = m.ishaMinutes
+  let ishaH = m.ishaMinutes
     ? maghribH + ((ramadan && m.ramadanIshaMinutes) ? m.ramadanIshaMinutes : m.ishaMinutes) / 60
     : angleTime(m.isha, false);
+  // High latitudes with an angle-based Maghrib (Tehran/Jafari): the
+  // angle-portion fallback for Isha is measured from sunset and can
+  // land before the later angle-based Maghrib. Isha must follow
+  // Maghrib, spaced by the same angle-portion rule.
+  if (ishaH <= maghribH) {
+    const gapAngle = Math.max(1, (m.isha ?? 14) - (m.maghribAngle ?? 0));
+    ishaH = maghribH + (gapAngle / 60) * nightH;
+  }
   return {
     fajr: t('fajr', angleTime(m.fajr, true)),
     sunrise: t('sunrise', sunriseH),
