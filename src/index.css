@@ -488,3 +488,26 @@ input[type=time],input[type=date],input[type=text]{
 .daily-goal-target{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:14.5px}
 .daily-goal-target button{min-width:36px;min-height:36px}
 .daily-counter-row{flex-wrap:wrap}
+/* Prayer tracker + qada (third P1) */
+.tracker-datenav{display:flex;align-items:center;justify-content:center;gap:10px;margin:10px 0;flex-wrap:wrap}
+.tracker-datenav>button{min-width:42px;min-height:42px;font-size:20px}
+.tracker-date{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:150px}
+.tracker-date span{color:var(--muted);font-size:14px}
+.tracker-summary{text-align:center;color:var(--gold-bright);margin:6px 0 14px}
+.tracker-prayer{border-top:1px solid var(--line-soft);padding:10px 0}
+.tracker-statuses{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tracker-status{min-height:40px;padding:6px 10px;border-radius:999px}
+.tracker-status.active{color:#081426;border-color:transparent;font-weight:700}
+.tracker-status.active.prayed,.tracker-status.active.qada{background:linear-gradient(90deg,var(--accent),var(--gold))}
+.tracker-status.active.late{background:var(--gold)}
+.tracker-status.active.missed{background:#c0392b;color:#fff}
+.tracker-status.active.excused{background:var(--muted)}
+.tracker-clear{min-width:40px;min-height:40px;border-radius:999px}
+.tracker-qada-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px solid var(--line-soft);padding:10px 0}
+.tracker-qada-name{font-weight:700;min-width:64px}
+.tracker-qada-balance{color:var(--gold-bright)}
+.tracker-qada-base{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:14px}
+.tracker-qada-base input{width:84px;min-height:40px;text-align:center}
+.tracker-qada-actions{display:inline-flex;gap:6px;margin-inline-start:auto}
+.tracker-qada-actions button{min-height:40px}
+.tracker-qada-actions button:disabled{opacity:.45}

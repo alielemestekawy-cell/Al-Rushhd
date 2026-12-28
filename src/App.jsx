@@ -14,6 +14,7 @@ import * as notifLib from './lib/notifications.js';
 import * as locationLib from './lib/location.js';
 import * as adhkarVoice from './lib/adhkarVoice.js';
 import * as dailyGoal from './lib/dailyGoal.js';
+import * as prayerTrackerLib from './lib/prayerTracker.js';
 import { LANGUAGES, STRINGS, t as translate, dirOf } from './i18n.js';
 import { TRUST } from './data/trust.js';
 import { ADHKAR_VIRTUES } from './data/adhkar-virtues.js';
@@ -212,6 +213,7 @@ const DEFAULT_STORE = {
   adhan: false,
   goals: { pages: 5, ayahs: 5 },
   wird: {}, // { 'YYYY-MM-DD': { prayers:[bool×5], sabah, masa, pages, ayahs } }
+  prayerTracker: prayerTrackerLib.emptyTracker(), // { days:{date:{prayer:status}}, qadaBase, qadaDone } — device only
   adhkar: {}, // { 'YYYY-MM-DD': { sabah:{i:count}, masa:{i:count} } }
   hisnCounts: {}, // { 'chapterIdx:itemIdx': count }
   tasbih: { idx: 0, counts: {}, targets: {}, total: 0, date: '', custom: [] }, // custom: user-added adhkar, device only
@@ -242,7 +244,8 @@ function loadStore() {
       prayerAdjustments: prayerLib.normalizeAdjustments?.(parsed.prayerAdjustments) ?? { ...DEFAULT_STORE.prayerAdjustments },
       countryCode: typeof parsed.countryCode === 'string' && parsed.countryCode ? parsed.countryCode : (knownCity?.countryCode ?? ''),
     };
-    return { ...DEFAULT_STORE, ...parsed, ...prayerMigration, tasbih: { ...DEFAULT_STORE.tasbih, ...(parsed.tasbih ?? {}), custom: Array.isArray(parsed.tasbih?.custom) ? parsed.tasbih.custom.filter((x) => typeof x === 'string' && x.trim()) : [] }, todos: Array.isArray(parsed.todos) ? parsed.todos : [], bookmarks: normalizeBookmarks(parsed.bookmarks), lastRead: normalizeQuranPosition(parsed.lastRead), mushafBookmark: normalizeQuranPosition(parsed.mushafBookmark, { withText: true }), quranSearchHistory: Array.isArray(parsed.quranSearchHistory) ? [...new Set(parsed.quranSearchHistory.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim()))].slice(0, 8) : [], adhkarFavs: Array.isArray(parsed.adhkarFavs) ? [...new Set(parsed.adhkarFavs.map((x) => String(x)).filter(Boolean))] : [], autoCounterInterval: [1, 2, 3, 5, 10].includes(Number(parsed.autoCounterInterval)) ? Number(parsed.autoCounterInterval) : 2, adhkarVoiceRate: adhkarVoice.normalizeVoiceRate(parsed.adhkarVoiceRate), goals: dailyGoal.normalizeGoals(parsed.goals), wird: dailyGoal.normalizeWird(parsed.wird), notifications: notifLib.normalizeNotifications(parsed.notifications) };
+    const wirdNorm = dailyGoal.normalizeWird(parsed.wird);
+    return { ...DEFAULT_STORE, ...parsed, ...prayerMigration, prayerTracker: prayerTrackerLib.seedFromWird(parsed.prayerTracker, wirdNorm), tasbih: { ...DEFAULT_STORE.tasbih, ...(parsed.tasbih ?? {}), custom: Array.isArray(parsed.tasbih?.custom) ? parsed.tasbih.custom.filter((x) => typeof x === 'string' && x.trim()) : [] }, todos: Array.isArray(parsed.todos) ? parsed.todos : [], bookmarks: normalizeBookmarks(parsed.bookmarks), lastRead: normalizeQuranPosition(parsed.lastRead), mushafBookmark: normalizeQuranPosition(parsed.mushafBookmark, { withText: true }), quranSearchHistory: Array.isArray(parsed.quranSearchHistory) ? [...new Set(parsed.quranSearchHistory.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim()))].slice(0, 8) : [], adhkarFavs: Array.isArray(parsed.adhkarFavs) ? [...new Set(parsed.adhkarFavs.map((x) => String(x)).filter(Boolean))] : [], autoCounterInterval: [1, 2, 3, 5, 10].includes(Number(parsed.autoCounterInterval)) ? Number(parsed.autoCounterInterval) : 2, adhkarVoiceRate: adhkarVoice.normalizeVoiceRate(parsed.adhkarVoiceRate), goals: dailyGoal.normalizeGoals(parsed.goals), wird: wirdNorm, notifications: notifLib.normalizeNotifications(parsed.notifications) };
   } catch {
     return DEFAULT_STORE;
   }
@@ -282,6 +285,7 @@ const ICONS = {
   sun: 'M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 2v2M12 20v2M2 12h2M20 12h2M4.5 4.5l1.5 1.5M18 18l1.5 1.5M19.5 4.5 18 6M6 18l-1.5 1.5',
   list: 'M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01',
   pages: 'M7 3h10v18H7zM4 6v15h10',
+  tracker: 'M12 21a9 9 0 1 1 9-9M12 7v5l3.5 2M8.5 12.5 11 15l4.5-5',
   heartHand: 'M12 8.2c-.9-1.7-3-2.4-4.6-1.5C5.7 7.6 5.2 9.8 6.3 11.6c1 1.7 3.2 3.2 5.7 4.7 2.5-1.5 4.7-3 5.7-4.7 1.1-1.8.6-4-1.1-4.9-1.6-.9-3.7-.2-4.6 1.5zM3.5 17.5c2.8 2 5.6 3 8.5 3s5.7-1 8.5-3',
 };
 function Icon({ name, size = 22 }) {
@@ -575,6 +579,7 @@ export default function App() {
   const [todoForm, setTodoForm] = useState({ text: '', date: todayKey(), time: '09:00', priority: 'normal', repeat: 'once', remind: true });
   const [todoFilter, setTodoFilter] = useState('active');
   const [newDhikr, setNewDhikr] = useState('');
+  const [trackerDate, setTrackerDate] = useState(() => todayKey());
   const [placeQuery, setPlaceQuery] = useState('');
   const [placeResults, setPlaceResults] = useState([]);
   const [placeState, setPlaceState] = useState('');
@@ -740,6 +745,30 @@ export default function App() {
     ...s, goals: dailyGoal.normalizeGoals({ ...s.goals, [field]: value }),
   }));
   const setDay = (patch) => setStore((s) => ({ ...s, wird: { ...s.wird, [todayKey()]: { ...(s.wird[todayKey()] ?? emptyWirdDay()), ...patch } } }));
+  // Prayer tracker + qada (third P1): statuses and the qada balance
+  // live on this device only and stay in sync with the wird prayer
+  // checkboxes, so the daily goal and the tracker never disagree.
+  const prayerTracker = prayerTrackerLib.normalizeTracker(store.prayerTracker);
+  const setPrayerMark = (date, prayer, status) => setStore((s) => {
+    const nextTracker = prayerTrackerLib.setPrayerStatus(s.prayerTracker, date, prayer, status);
+    const wirdDay = { ...emptyWirdDay(), ...(s.wird[date] ?? {}), prayers: prayerTrackerLib.wirdPrayersForDay(nextTracker, date) };
+    return { ...s, prayerTracker: nextTracker, wird: { ...s.wird, [date]: wirdDay } };
+  });
+  const toggleWirdPrayer = (i, checked) => {
+    const prayer = FIVE_PRAYERS[i];
+    const current = prayerTracker.days[todayKey()]?.[prayer];
+    if (checked && !prayerTrackerLib.isDoneStatus(current)) setPrayerMark(todayKey(), prayer, 'prayed');
+    else if (!checked && prayerTrackerLib.isDoneStatus(current)) setPrayerMark(todayKey(), prayer, null);
+    else { const p = [...day.prayers]; p[i] = checked; setDay({ prayers: p }); }
+  };
+  const setQadaField = (field, prayer, value) => setStore((s) => ({
+    ...s, prayerTracker: prayerTrackerLib.setQadaCount(s.prayerTracker, field, prayer, value),
+  }));
+  const trackerBalances = prayerTrackerLib.qadaBalances(prayerTracker);
+  const trackerStats30 = prayerTrackerLib.trackerStats(prayerTracker, new Date(), 30);
+  const trackerSummary = prayerTrackerLib.daySummary(prayerTracker, trackerDate);
+  const trackerDateObj = (() => { const [y, m, d] = trackerDate.split('-').map(Number); return new Date(y, m - 1, d, 12); })();
+  const trackerTimes = prayerTimesFor({ ...prayerArgs, date: trackerDateObj });
   // Completing a recurring task spawns its next occurrence (same text,
   // time, priority, repeat and reminder). spawnedNextId guards against
   // duplicates if the task is unchecked and completed again; unchecking
@@ -1211,7 +1240,7 @@ export default function App() {
   const tasbihTarget = tasbih.targets[tasbihName] ?? 33;
 
   const nav = [['home', 'navHome', 'home'], ['wird', 'navWird', 'wird'], ['adhkar', 'navAdhkar', 'adhkar'], ['hisn', 'navHisn', 'hisn'], ['more', 'navMore', 'more']];
-  const moreItems = [['quran', 'quranWird', 'book'], ['audio', 'audioLibrary', 'headphones'], ['todos', 'todos', 'todo'], ['tasbih', 'tasbih', 'beads'], ['qibla', 'qibla', 'compass'], ['library', 'library', 'library'], ['greats', 'greats', 'star'], ['notifications', 'notifications', 'bell'], ['trust', 'trustSources', 'hisn'], ['settings', 'settings', 'gear']];
+  const moreItems = [['quran', 'quranWird', 'book'], ['tracker', 'prayerTracker', 'tracker'], ['audio', 'audioLibrary', 'headphones'], ['todos', 'todos', 'todo'], ['tasbih', 'tasbih', 'beads'], ['qibla', 'qibla', 'compass'], ['library', 'library', 'library'], ['greats', 'greats', 'star'], ['notifications', 'notifications', 'bell'], ['trust', 'trustSources', 'hisn'], ['settings', 'settings', 'gear']];
   const trust = TRUST[lang] ?? TRUST.en;
 
   /* Mushaf as an app-in-the-app (Ali's screenshot, 2026-12-27): top bar
@@ -1496,8 +1525,9 @@ export default function App() {
           <p className="notice">{tr('dailyGoalNote')}</p>
           <h3>{tr('prayers')}</h3>
           {FIVE_PRAYERS.map((k, i) => (
-            <label key={k} className="row"><input type="checkbox" checked={!!day.prayers[i]} onChange={(e) => { const p = [...day.prayers]; p[i] = e.target.checked; setDay({ prayers: p }); }} /> {tr(k)}</label>
+            <label key={k} className="row"><input type="checkbox" checked={!!day.prayers[i]} onChange={(e) => toggleWirdPrayer(i, e.target.checked)} /> {tr(k)}</label>
           ))}
+          <button className="primary" onClick={() => { setTrackerDate(todayKey()); setTab('tracker'); }}>{tr('prayerTracker')}</button>
           <h3>{tr('adhkar')}</h3>
           <label className="row"><input type="checkbox" checked={!!day.sabah} onChange={(e) => setDay({ sabah: e.target.checked })} /> {tr('sabah')}</label>
           <label className="row"><input type="checkbox" checked={!!day.masa} onChange={(e) => setDay({ masa: e.target.checked })} /> {tr('masa')}</label>
@@ -1817,6 +1847,71 @@ export default function App() {
               );
             })()}
           </>)}
+        </section>)}
+        {tab === 'tracker' && (<section className="card">
+          <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
+          <h2>{tr('prayerTracker')}</h2>
+          <div className="tracker-datenav">
+            <button aria-label={tr('previousDay')} title={tr('previousDay')} onClick={() => setTrackerDate(prayerTrackerLib.addDaysKey(trackerDate, -1))}>‹</button>
+            <span className="tracker-date">
+              <strong>{trackerDate === todayKey() ? tr('today') : fmtSavedDate(lang, trackerDateObj.getTime())}</strong>
+              <span>{hijriDate(lang, trackerDateObj)}</span>
+            </span>
+            <button aria-label={tr('nextDay')} title={tr('nextDay')} disabled={trackerDate >= todayKey()} onClick={() => setTrackerDate(prayerTrackerLib.addDaysKey(trackerDate, 1))}>›</button>
+            {trackerDate !== todayKey() && <button onClick={() => setTrackerDate(todayKey())}>{tr('today')}</button>}
+          </div>
+          <p className="tracker-summary">
+            <span dir="ltr">{fmtNum(lang, trackerSummary.done)} / {fmtNum(lang, trackerSummary.due)}</span>
+            {' · '}{tr('last30Days')}: {trackerStats30.percent === null ? '—' : `${fmtNum(lang, trackerStats30.percent)}%`}
+            {trackerStats30.marked > 0 && <span dir="ltr"> ({fmtNum(lang, trackerStats30.done)}/{fmtNum(lang, trackerStats30.marked)})</span>}
+          </p>
+          {FIVE_PRAYERS.map((k) => {
+            const status = prayerTracker.days[trackerDate]?.[k];
+            return (
+              <div key={k} className="tracker-prayer">
+                <div className="row spread">
+                  <strong>{tr(k)}</strong>
+                  <span className="nowrap" dir="ltr">{fmtTime(lang, trackerTimes[k], store.tz)}</span>
+                </div>
+                <div className="tracker-statuses" role="group" aria-label={tr(k)}>
+                  {[['prayed', 'statusPrayed', '✓'], ['late', 'statusLate', '◐'], ['missed', 'statusMissed', '✕'], ['qada', 'statusQada', '↩'], ['excused', 'statusExcused', '—']].map(([value, label, mark]) => (
+                    <button key={value} type="button" aria-pressed={status === value}
+                      className={'tracker-status' + (status === value ? ` active ${value}` : '')}
+                      onClick={() => setPrayerMark(trackerDate, k, status === value ? null : value)}>
+                      <span aria-hidden="true">{mark}</span> {tr(label)}
+                    </button>
+                  ))}
+                  {status && (
+                    <button type="button" className="tracker-clear" aria-label={tr('clearMark')} title={tr('clearMark')}
+                      onClick={() => setPrayerMark(trackerDate, k, null)}>×</button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+          <h3>{tr('qadaTitle')}: <span dir="ltr">{fmtNum(lang, trackerBalances.total)}</span></h3>
+          {FIVE_PRAYERS.map((k) => (
+            <div key={k} className="tracker-qada-row">
+              <span className="tracker-qada-name">{tr(k)}</span>
+              <span className="tracker-qada-balance">{tr('qadaBalance')}: <strong dir="ltr">{fmtNum(lang, trackerBalances.balances[k])}</strong></span>
+              <label className="tracker-qada-base">
+                <span>{tr('qadaStarting')}</span>
+                <input type="number" inputMode="numeric" min="0" max="100000" dir="ltr"
+                  value={prayerTracker.qadaBase[k]}
+                  aria-label={`${tr('qadaStarting')} — ${tr(k)}`}
+                  onChange={(e) => setQadaField('qadaBase', k, e.target.value)} />
+              </label>
+              <span className="tracker-qada-actions">
+                <button disabled={trackerBalances.balances[k] <= 0}
+                  onClick={() => setQadaField('qadaDone', k, prayerTracker.qadaDone[k] + 1)}>✓ {tr('qadaMadeUp')}</button>
+                {prayerTracker.qadaDone[k] > 0 && (
+                  <button aria-label={`${tr('qadaMadeUp')} −1`} title={`${tr('qadaMadeUp')} −1`}
+                    onClick={() => setQadaField('qadaDone', k, prayerTracker.qadaDone[k] - 1)}>↩</button>
+                )}
+              </span>
+            </div>
+          ))}
+          <p className="notice">{tr('trackerNote')}</p>
         </section>)}
         {tab === 'audio' && (<section>
           <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
