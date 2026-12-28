@@ -4,10 +4,10 @@
 // namespaces and every field is normalized defensively, so partial or
 // evolving data files never crash the UI.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import * as contentData from './data/content.js';
-import * as hisnData from './data/hisn.js';
-import * as adhkarExtra from './data/adhkar-extra.js';
-import * as quranData from './data/quran.js';
+// Heavy data modules (Hisn, content, Qur'an metadata, trust texts) are
+// loaded lazily below, after the home screen is up, instead of being
+// parsed before first paint (2026-12-28 performance fix). The service
+// worker precaches every chunk, so they still work offline.
 import * as prayerLib from './lib/prayer.js';
 import * as quranApi from './lib/quranApi.js';
 import * as notifLib from './lib/notifications.js';
@@ -22,9 +22,7 @@ import * as ramadanLib from './lib/ramadan.js';
 import * as familyLib from './lib/familyKhatmah.js';
 import * as widgetLib from './lib/widgetSnapshot.js';
 import * as storageLib from './lib/storage.js';
-import { LANGUAGES, STRINGS, t as translate, dirOf } from './i18n.js';
-import { TRUST } from './data/trust.js';
-import { ADHKAR_VIRTUES } from './data/adhkar-virtues.js';
+import { LANGUAGES, dirOf, loadStringBundle, translateFrom } from './i18n.js';
 
 /* ------------------------------------------------------------------ */
 /* Defensive data normalization                                        */
@@ -43,15 +41,29 @@ const numOf = (v, fallback) => {
   return Number.isFinite(n) && n > 0 ? n : fallback;
 };
 
-const ADHKAR_SABAH = [...asArray(hisnData.ADHKAR_SABAH), ...asArray(adhkarExtra.ADHKAR_SABAH_EXTRA)];
-const ADHKAR_MASA = [...asArray(hisnData.ADHKAR_MASA), ...asArray(adhkarExtra.ADHKAR_MASA_EXTRA)];
-const HISN_CHAPTERS = asArray(hisnData.HISN_CHAPTERS);
-const WISDOM = asArray(contentData.WISDOM);
-const GREATS = asArray(contentData.GREATS);
-const LIBRARY = asArray(contentData.LIBRARY);
-const TASBIH_LIST = asArray(contentData.TASBIH_LIST).length
-  ? asArray(contentData.TASBIH_LIST)
-  : ['سبحان الله', 'الحمد لله', 'الله أكبر', 'لا إله إلا الله', 'أستغفر الله', 'اللهم صلِّ على محمد ﷺ'];
+// Lazy data loaders: each resolves to the same normalized shapes the
+// UI used when these modules were static imports. A failed load
+// resolves to null and the section shows the error notice with a
+// retry on the next visit to the tab (see ensureLazy in App).
+const loadHisnData = () => Promise.all([
+  import('./data/hisn.js'),
+  import('./data/adhkar-extra.js'),
+  import('./data/adhkar-virtues.js'),
+]).then(([hisnData, adhkarExtra, virtues]) => ({
+  sabah: [...asArray(hisnData.ADHKAR_SABAH), ...asArray(adhkarExtra.ADHKAR_SABAH_EXTRA)],
+  masa: [...asArray(hisnData.ADHKAR_MASA), ...asArray(adhkarExtra.ADHKAR_MASA_EXTRA)],
+  chapters: asArray(hisnData.HISN_CHAPTERS),
+  virtues: virtues.ADHKAR_VIRTUES ?? {},
+}));
+const loadContentData = () => import('./data/content.js').then((contentData) => ({
+  wisdom: asArray(contentData.WISDOM),
+  greats: asArray(contentData.GREATS),
+  library: asArray(contentData.LIBRARY),
+  tasbih: asArray(contentData.TASBIH_LIST).length
+    ? asArray(contentData.TASBIH_LIST)
+    : ['سبحان الله', 'الحمد لله', 'الله أكبر', 'لا إله إلا الله', 'أستغفر الله', 'اللهم صلِّ على محمد ﷺ'],
+}));
+const loadTrustData = () => import('./data/trust.js').then((m) => m.TRUST ?? {});
 
 // Surah names from the source carry Uthmani marks (e.g. U+06E1 in
 // عِمۡرَانَ / الأَعۡلَىٰ / الفَجۡرِ / الشَّمۡسِ). Outside the mushaf page the
@@ -62,9 +74,8 @@ const cleanSurahName = (name) => String(name ?? '')
   .replace(/[\u064B-\u0652\u0670\u06D6-\u06ED]/g, '')
   .replace(/\u0671/g, 'ا').replace(/\u06CC/g, 'ي').replace(/\u0640/g, '')
   .trim();
-const SURAHS_RAW = asArray(quranData.SURAHS);
-const SURAHS = Array.from({ length: 114 }, (_, i) => {
-  const s = SURAHS_RAW[i] ?? {};
+const normalizeSurahs = (raw) => Array.from({ length: 114 }, (_, i) => {
+  const s = asArray(raw)[i] ?? {};
   const n = numOf(pick(s, ['number', 'n', 'id', 'index'], i + 1), i + 1);
   return {
     n,
@@ -74,7 +85,16 @@ const SURAHS = Array.from({ length: 114 }, (_, i) => {
     revelation: pick(s, ['revelation', 'revelationType', 'type'], ''),
   };
 });
-const RECITERS = asArray(quranData.RECITERS);
+// Ayah count per surah (114 surahs, 6,236 ayahs — same source data as
+// data/quran.js SURAHS). Kept in the initial bundle, a few hundred
+// bytes, so saved reading positions/bookmarks can be validated at
+// startup before the Qur'an metadata chunk is loaded.
+const AYAH_COUNTS = [7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6];
+const loadQuranData = () => import('./data/quran.js').then((quranData) => ({
+  surahs: normalizeSurahs(quranData.SURAHS),
+  reciters: asArray(quranData.RECITERS),
+  bahtimi: quranData.BAHTIMI ?? {},
+}));
 
 // A saved Qur'an position (last read / bookmark) is only trusted when it
 // points at a real surah and ayah; anything else from an older or damaged
@@ -84,7 +104,7 @@ const normalizeQuranPosition = (p, { withText = false } = {}) => {
   const surah = Number(p?.surah);
   const ayah = Number(p?.ayah);
   if (!Number.isInteger(surah) || surah < 1 || surah > 114) return null;
-  const maxAyah = Number(SURAHS[surah - 1]?.ayahs) || 0;
+  const maxAyah = AYAH_COUNTS[surah - 1] || 0;
   if (!Number.isInteger(ayah) || ayah < 1 || (maxAyah && ayah > maxAyah)) return null;
   const out = { surah, ayah };
   const page = Number(p?.page);
@@ -108,10 +128,6 @@ const normalizeBookmarks = (list) => {
       return true;
     });
 };
-const BAHTIMI = quranData.BAHTIMI ?? {};
-const BAHTIMI_TRACKS = asArray(
-  Array.isArray(BAHTIMI) ? BAHTIMI : BAHTIMI.tracks ?? BAHTIMI.items ?? BAHTIMI.surahs ?? BAHTIMI.recitations,
-);
 
 const METHODS = (() => {
   const raw = prayerLib.METHODS;
@@ -848,9 +864,9 @@ const matches = (q, ...fields) => {
   const needle = normalizeSearchText(q);
   return !needle || normalizeSearchText(fields.join(' ')).includes(needle);
 };
-const virtueOf = (item) => ADHKAR_VIRTUES[item?.id] ?? null;
-const dhikrSearchFields = (item) => {
-  const virtue = virtueOf(item);
+const virtueOf = (item, virtues) => virtues?.[item?.id] ?? null;
+const dhikrSearchFields = (item, virtues) => {
+  const virtue = virtueOf(item, virtues);
   return [textOf(item), item?.meaningEn ?? '', item?.translitEn ?? '', item?.source ?? '',
     virtue?.ar ?? '', virtue?.en ?? '', virtue?.source ?? '', virtue?.sourceEn ?? ''];
 };
@@ -858,8 +874,8 @@ const dhikrSearchFields = (item) => {
 /* Documented virtue + source for one dhikr. A virtue appears only where
    adhkar-virtues.js records a checked hadith text and its source; the
    dhikr's own source is always shown when present. */
-function VirtueSource({ item, tr, lang }) {
-  const virtue = virtueOf(item);
+function VirtueSource({ item, tr, lang, virtues }) {
+  const virtue = virtueOf(item, virtues);
   const ownSource = cleanSource(item?.source);
   if (!virtue && !item?.virtue && !ownSource) return null;
   const showOwn = ownSource && !(virtue && ownSource.includes('كفتاه'));
@@ -990,8 +1006,13 @@ function AdhkarAccessControls({ tr, showTranslit, onToggleTranslit, fontSize, on
 }
 
 function Countdown({ target, label }) {
+  // The countdown shows seconds, so it ticks every second — but only
+  // this small component re-renders, not the whole app.
   const [now, setNow] = useState(() => new Date());
-  useEffect(() => { const id = setInterval(() => setNow(new Date()), 30000); return () => clearInterval(id); }, []);
+  useEffect(() => {
+    const id = setInterval(() => { if (!document.hidden) setNow(new Date()); }, 1000);
+    return () => clearInterval(id);
+  }, []);
   const sec = target ? Math.max(0, Math.floor((target - now) / 1000)) : 0;
   const text = [Math.floor(sec / 3600), Math.floor((sec % 3600) / 60), sec % 60]
     .map((n) => String(n).padStart(2, '0')).join(' : ');
@@ -1004,7 +1025,7 @@ function Countdown({ target, label }) {
 const ADHAN_URL = 'https://cdn.aladhan.com/audio/adhans/a1.mp3';
 const ADHAN_PLAYED_KEY = 'al-rushd-adhan-played'; // last adhan instance played, device only
 const ADHAN_WINDOW_MS = 60000; // fire at the prayer time, or within a minute after it — never before
-export default function App() {
+export default function App({ initialStrings = null } = {}) {
   // Cross-tab sync bookkeeping: the last state both tabs agreed on,
   // this tab's current state, and the last raw value written/seen, so
   // two tabs merge instead of overwriting each other (lib/storage.js).
@@ -1029,6 +1050,22 @@ export default function App() {
     } catch { return 'home'; }
   });
   const [now, setNow] = useState(new Date());
+  // UI strings for the chosen language (+ en/ar fallbacks), preloaded
+  // by main.jsx before first render; switching language loads that
+  // language's chunk on demand (src/i18n.js).
+  const [stringBundle, setStringBundle] = useState(initialStrings ?? {});
+  // Lazily loaded data sections: null = not loaded yet, 'error' =
+  // chunk failed (retried on next tab visit), otherwise the data.
+  const [lazyData, setLazyData] = useState({});
+  const lazyPending = useRef({});
+  const ensureLazy = (key, loader) => {
+    if (lazyData[key] && lazyData[key] !== 'error') return;
+    if (lazyPending.current[key]) return;
+    lazyPending.current[key] = loader()
+      .then((data) => setLazyData((st) => ({ ...st, [key]: data })))
+      .catch(() => setLazyData((st) => ({ ...st, [key]: 'error' })))
+      .finally(() => { lazyPending.current[key] = null; });
+  };
   const [langOpen, setLangOpen] = useState(false);
   const [adhkarKind, setAdhkarKind] = useState('sabah');
   const [hisnChapter, setHisnChapter] = useState(null);
@@ -1101,7 +1138,49 @@ export default function App() {
   const adhanPlayed = useRef('');
   const adhanAttempted = useRef('');
   const lang = store.lang;
-  const tr = (k) => translate(lang, k);
+  const tr = (k) => translateFrom(stringBundle, lang, k);
+  // Load the chosen language's strings if they are not here yet
+  // (language switch, or a stored language main.jsx did not preload).
+  useEffect(() => {
+    if (stringBundle[lang]) return undefined;
+    let live = true;
+    loadStringBundle(lang)
+      .then((bundle) => { if (live) setStringBundle((st) => ({ ...st, ...bundle })); })
+      .catch(() => { /* fallbacks stay; next switch retries */ });
+    return () => { live = false; };
+  }, [lang, stringBundle]);
+  const chooseLanguage = async (code) => {
+    setLangOpen(false);
+    if (code === lang) return;
+    // Load first so the UI never flashes fallback text mid-switch;
+    // if the chunk cannot load, still switch — the effect above
+    // retries and en/ar fallbacks cover the gap.
+    try {
+      const bundle = await loadStringBundle(code);
+      setStringBundle((st) => ({ ...st, ...bundle }));
+    } catch { /* effect retries after the switch */ }
+    setStore((st) => ({ ...st, lang: code }));
+  };
+  // Data sections load when their tab is first opened; content loads
+  // right after mount because the home screen shows Hourly Light and
+  // Figure of the Day from it.
+  useEffect(() => { ensureLazy('content', loadContentData); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (tab === 'adhkar' || tab === 'hisn') ensureLazy('hisn', loadHisnData);
+    else if (tab === 'quran' || tab === 'audio') ensureLazy('quran', loadQuranData);
+    else if (tab === 'trust') ensureLazy('trust', loadTrustData);
+  }, [tab]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ADHKAR_SABAH = lazyData.hisn?.sabah ?? [];
+  const ADHKAR_MASA = lazyData.hisn?.masa ?? [];
+  const HISN_CHAPTERS = lazyData.hisn?.chapters ?? [];
+  const ADHKAR_VIRTUES = lazyData.hisn?.virtues ?? {};
+  const WISDOM = lazyData.content?.wisdom ?? [];
+  const GREATS = lazyData.content?.greats ?? [];
+  const LIBRARY = lazyData.content?.library ?? [];
+  const TASBIH_LIST = lazyData.content?.tasbih ?? [];
+  const SURAHS = lazyData.quran?.surahs ?? [];
+  const RECITERS = lazyData.quran?.reciters ?? [];
+  const BAHTIMI = lazyData.quran?.bahtimi ?? {};
   // Latin transliteration: shown by default for a non-Arabic UI (as
   // before), hidden for Arabic, until the user chooses either way.
   const showTranslit = store.showTranslit ?? (lang !== 'ar');
@@ -1176,7 +1255,28 @@ export default function App() {
     document.documentElement.dir = dirOf(lang);
     document.title = lang === 'ar' ? 'رشد | Rushd — أذكار ومواقيت وقرآن' : `${tr('appName')} | رشد — Qur'an, Adhkar & Prayer Times`;
   }, [lang]);
-  useEffect(() => { const id = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(id); }, []);
+  // `now` drives the next-prayer card, adhan check, Hijri date and
+  // overdue marks — all minute-granular (prayer times are whole
+  // minutes). Tick once per minute, aligned to the wall-clock minute
+  // so the adhan check still runs within a fraction of a second of
+  // the prayer time, instead of re-rendering the whole app every
+  // second. Returning to the app refreshes immediately.
+  useEffect(() => {
+    let id = null;
+    const schedule = () => {
+      const ms = 60000 - (Date.now() % 60000) + 50;
+      id = setTimeout(() => { setNow(new Date()); schedule(); }, ms);
+    };
+    schedule();
+    const refresh = () => { if (!document.hidden) setNow(new Date()); };
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('focus', refresh);
+    return () => {
+      clearTimeout(id);
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('focus', refresh);
+    };
+  }, []);
   useEffect(() => {
     const onPrompt = (e) => { e.preventDefault(); setInstallPrompt(e); };
     window.addEventListener('beforeinstallprompt', onPrompt);
@@ -1226,7 +1326,12 @@ export default function App() {
   const autoMadhab = prayerLib.resolveAutoMadhab?.(place) ?? 'standard';
   const effectiveMadhab = store.madhab === 'auto' ? autoMadhab : (store.madhab ?? 'standard');
   const prayerArgs = { lat: store.lat, lng: store.lng, method: effectiveMethod, tz: store.tz, madhab: effectiveMadhab, adjustments: store.prayerAdjustments };
-  const times = useMemo(() => prayerTimesFor({ ...prayerArgs, date: now }), [store.lat, store.lng, effectiveMethod, effectiveMadhab, store.prayerAdjustments, store.tz, now]);
+  const prayerDayKey = ramadanLib.dateKeyInTimeZone(now, store.tz);
+  const times = useMemo(
+    () => prayerTimesFor({ ...prayerArgs, date: dateAtNoonInTz(prayerDayKey, store.tz) }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [store.lat, store.lng, effectiveMethod, effectiveMadhab, store.prayerAdjustments, store.tz, prayerDayKey],
+  );
   const next = useMemo(() => {
     for (const k of FIVE_PRAYERS) if (times[k] && times[k] > now) return { key: k, at: times[k] };
     const tomorrow = prayerTimesFor({ ...prayerArgs, date: prayerDateAfterDays(now, 1, store.tz) });
@@ -1389,7 +1494,10 @@ export default function App() {
   // Prayer tracker + qada (third P1): statuses and the qada balance
   // live on this device only and stay in sync with the wird prayer
   // checkboxes, so the daily goal and the tracker never disagree.
-  const prayerTracker = prayerTrackerLib.normalizeTracker(store.prayerTracker);
+  const prayerTracker = useMemo(
+    () => prayerTrackerLib.normalizeTracker(store.prayerTracker),
+    [store.prayerTracker],
+  );
   const setPrayerMark = (date, prayer, status) => setStore((s) => {
     const nextTracker = prayerTrackerLib.setPrayerStatus(s.prayerTracker, date, prayer, status);
     const wirdDay = { ...emptyWirdDay(), ...(s.wird[date] ?? {}), prayers: prayerTrackerLib.wirdPrayersForDay(nextTracker, date) };
@@ -1405,11 +1513,21 @@ export default function App() {
   const setQadaField = (field, prayer, value) => setStore((s) => ({
     ...s, prayerTracker: prayerTrackerLib.setQadaCount(s.prayerTracker, field, prayer, value),
   }));
-  const trackerBalances = prayerTrackerLib.qadaBalances(prayerTracker);
-  const trackerStats30 = prayerTrackerLib.trackerStats(prayerTracker, new Date(), 30);
-  const trackerSummary = prayerTrackerLib.daySummary(prayerTracker, trackerDate);
-  const trackerDateObj = (() => { const [y, m, d] = trackerDate.split('-').map(Number); return new Date(y, m - 1, d, 12); })();
-  const trackerTimes = prayerTimesFor({ ...prayerArgs, date: trackerDateObj });
+  const trackerBalances = useMemo(() => prayerTrackerLib.qadaBalances(prayerTracker), [prayerTracker]);
+  const trackerStats30 = useMemo(
+    () => prayerTrackerLib.trackerStats(prayerTracker, now, 30),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [prayerTracker, dayStamp],
+  );
+  const trackerSummary = useMemo(
+    () => prayerTrackerLib.daySummary(prayerTracker, trackerDate),
+    [prayerTracker, trackerDate],
+  );
+  const trackerTimes = useMemo(() => {
+    const [y, m, d] = trackerDate.split('-').map(Number);
+    return prayerTimesFor({ ...prayerArgs, date: new Date(y, m - 1, d, 12) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [trackerDate, store.lat, store.lng, effectiveMethod, effectiveMadhab, store.prayerAdjustments, store.tz]);
   // Hijri calendar + Ramadan (first P2): the civil day follows the
   // chosen prayer place's time zone; imsakia rows reuse exactly the
   // same prayer calculation (method, madhab, minute adjustments).
@@ -1422,10 +1540,13 @@ export default function App() {
     () => ramadanLib.hijriMonthDays(calendarMonth.year, calendarMonth.month, ramadanTodayKey),
     [calendarMonth, ramadanTodayKey],
   );
-  const fastingTracker = ramadanLib.normalizeFastingTracker(store.fastingTracker);
-  const fastingSummary = ramadanLib.fastingSummary(
-    fastingTracker,
-    ramadanInfo?.days.map((d) => d.dateKey) ?? [],
+  const fastingTracker = useMemo(
+    () => ramadanLib.normalizeFastingTracker(store.fastingTracker),
+    [store.fastingTracker],
+  );
+  const fastingSummary = useMemo(
+    () => ramadanLib.fastingSummary(fastingTracker, ramadanInfo?.days.map((d) => d.dateKey) ?? []),
+    [fastingTracker, ramadanInfo],
   );
   const imsakMinutes = ramadanLib.normalizeImsakMinutes(store.imsakMinutes);
   const imsakiaRows = useMemo(() => {
@@ -1700,7 +1821,7 @@ export default function App() {
     },
   };
   async function openSurah(n, ayah = 1) {
-    const maxAyah = Number(SURAHS[n - 1]?.ayahs) || ayah;
+    const maxAyah = AYAH_COUNTS[n - 1] || ayah;
     const target = Math.max(1, Math.min(maxAyah, Number(ayah) || 1));
     stopSync(); closeAyahInsight();
     setSurah(n); setTargetAyah(target); setMushafGroup(groupOfAyah(target)); setPageTurn(''); setQuranState('loading'); setAyahs([]);
@@ -1834,7 +1955,11 @@ export default function App() {
       return { ...s, adhkarFavs: favs.includes(id) ? favs.filter((x) => x !== id) : [...favs, id] };
     });
   };
-  const favoriteDhikrEntries = (() => {
+  // Search/favorite derivations scan the whole Hisn corpus; memoize
+  // them and skip entirely outside their tab so the minute tick (and
+  // every other render) does not redo that work.
+  const favoriteDhikrEntries = useMemo(() => {
+    if (tab !== 'hisn') return [];
     const seen = new Set();
     const out = [];
     HISN_CHAPTERS.forEach((chapter, chapterIdx) => {
@@ -1855,19 +1980,27 @@ export default function App() {
       }
     });
     return out;
-  })();
-  const visibleAdhkar = adhkarList
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab, lazyData.hisn, store.adhkarFavs]);
+  const visibleAdhkar = useMemo(() => (tab !== 'adhkar' ? [] : adhkarList
     .map((item, index) => ({ item, index }))
-    .filter(({ item }) => matches(adhkarQuery, ...dhikrSearchFields(item)))
-    .filter(({ item }) => !adhkarFavsOnly || adhkarFavSet.has(String(item.id)));
-  const visibleHisnChapters = HISN_CHAPTERS
+    .filter(({ item }) => matches(adhkarQuery, ...dhikrSearchFields(item, ADHKAR_VIRTUES)))
+    .filter(({ item }) => !adhkarFavsOnly || adhkarFavSet.has(String(item.id)))),
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  [tab, lazyData.hisn, adhkarKind, adhkarQuery, adhkarFavsOnly, store.adhkarFavs]);
+  const visibleHisnChapters = useMemo(() => (tab !== 'hisn' ? [] : HISN_CHAPTERS
     .map((chapter, index) => ({ chapter, index }))
     .filter(({ chapter, index }) => (!hisnFavsOnly || (store.hisnFavs ?? []).includes(index))
       && (matches(hisnQuery, chapter.title, chapter.titleEn ?? '')
-        || (chapter.adhkar ?? []).some((item) => matches(hisnQuery, ...dhikrSearchFields(item)))));
-  const currentHisnItems = hisnChapter === null ? [] : (HISN_CHAPTERS[hisnChapter].adhkar ?? [])
-    .map((item, index) => ({ item, index }))
-    .filter(({ item }) => matches(hisnItemQuery, ...dhikrSearchFields(item)));
+        || (chapter.adhkar ?? []).some((item) => matches(hisnQuery, ...dhikrSearchFields(item, ADHKAR_VIRTUES)))))),
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  [tab, lazyData.hisn, hisnQuery, hisnFavsOnly, store.hisnFavs]);
+  const currentHisnItems = useMemo(() => (tab !== 'hisn' || hisnChapter === null || !HISN_CHAPTERS[hisnChapter]
+    ? [] : (HISN_CHAPTERS[hisnChapter].adhkar ?? [])
+      .map((item, index) => ({ item, index }))
+      .filter(({ item }) => matches(hisnItemQuery, ...dhikrSearchFields(item, ADHKAR_VIRTUES)))),
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  [tab, lazyData.hisn, hisnChapter, hisnItemQuery]);
 
   /* Auto counter: counts one step per chosen interval for one dhikr,
      stops at its target, then moves to the next unfinished dhikr in
@@ -1959,7 +2092,7 @@ export default function App() {
   const tasbih = store.tasbih;
   const tasbihCustom = Array.isArray(tasbih.custom) ? tasbih.custom : [];
   const tasbihAll = [...TASBIH_LIST.map(textOf), ...tasbihCustom];
-  const tasbihIdx = ((tasbih.idx % tasbihAll.length) + tasbihAll.length) % tasbihAll.length;
+  const tasbihIdx = tasbihAll.length ? ((tasbih.idx % tasbihAll.length) + tasbihAll.length) % tasbihAll.length : 0;
   const tasbihName = tasbihAll[tasbihIdx];
   const tasbihIsCustom = tasbihIdx >= TASBIH_LIST.length;
   const addDhikr = () => {
@@ -1986,7 +2119,21 @@ export default function App() {
 
   const nav = [['home', 'navHome', 'home'], ['wird', 'navWird', 'wird'], ['adhkar', 'navAdhkar', 'adhkar'], ['hisn', 'navHisn', 'hisn'], ['more', 'navMore', 'more']];
   const moreItems = [['quran', 'quranWird', 'book'], ['khatmah', 'khatmahPlan', 'pages'], ['family', 'familyKhatmah', 'family'], ['tracker', 'prayerTracker', 'tracker'], ['ramadan', 'ramadanCalendar', 'moon'], ['audio', 'audioLibrary', 'headphones'], ['todos', 'todos', 'todo'], ['tasbih', 'tasbih', 'beads'], ['qibla', 'qibla', 'compass'], ['library', 'library', 'library'], ['greats', 'greats', 'star'], ['notifications', 'notifications', 'bell'], ['offline', 'offlinePacks', 'download'], ['trust', 'trustSources', 'hisn'], ['settings', 'settings', 'gear']];
-  const trust = TRUST[lang] ?? TRUST.en;
+  const trust = lazyData.trust?.[lang] ?? lazyData.trust?.en ?? null;
+  // Placeholder while a lazily loaded data section is on its way (or
+  // failed): sections must never render their empty state — "no
+  // results", zero reciters — just because data has not arrived yet.
+  const lazyLoaders = { hisn: loadHisnData, content: loadContentData, quran: loadQuranData, trust: loadTrustData };
+  const lazyGate = (key) => (lazyData[key] && lazyData[key] !== 'error' ? null : (
+    <section className="card" aria-busy={lazyData[key] !== 'error'}>
+      <p className="notice" role={lazyData[key] === 'error' ? 'alert' : undefined}>
+        {lazyData[key] === 'error' ? tr('error') : tr('loading')}
+      </p>
+      {lazyData[key] === 'error' && (
+        <button className="primary" onClick={() => ensureLazy(key, lazyLoaders[key])}>{tr('retry')}</button>
+      )}
+    </section>
+  ));
 
   /* Mushaf as an app-in-the-app (Ali's screenshot, 2026-12-27): top bar
      (juz' · page · surah), index / ajza' / pages, save & go-to bookmark,
@@ -2195,7 +2342,7 @@ export default function App() {
       {langOpen && (
         <div className="langmenu" role="menu">
           {LANGUAGES.map((l) => (
-            <button key={l.code} className={l.code === lang ? 'active' : ''} onClick={() => { setStore((s) => ({ ...s, lang: l.code })); setLangOpen(false); }}>
+            <button key={l.code} className={l.code === lang ? 'active' : ''} onClick={() => chooseLanguage(l.code)}>
               {l.native}{l.code === lang ? ' ✓' : ''}
             </button>
           ))}
@@ -2262,6 +2409,7 @@ export default function App() {
               <button className="primary" onClick={() => setTab('ramadan')}>{tr('openRamadan')}</button>
             </section>
           )}
+          {!lazyData.content && lazyData.content !== 'error' && <section className="card" aria-busy="true"><p className="notice">{tr('loading')}</p></section>}
           {wisdom && <section className="card"><h2>{tr('lightOfHour')}</h2><p className="quote" lang="ar" dir="rtl">{textOf(wisdom)}</p><p className="source" lang="ar" dir="rtl">{pick(wisdom, ['author'], '')}{wisdom.source ? ` · ${wisdom.source}` : ''}</p></section>}
           {person && <section className="card">
             <h2>{tr('personOfDay')}</h2>
@@ -2316,7 +2464,7 @@ export default function App() {
           ))}
           <button className="primary" onClick={() => setTab('khatmah')}>{tr('khatmahPlan')}</button>
         </section>)}
-        {tab === 'adhkar' && (<section style={adhkarStyle}>
+        {tab === 'adhkar' && (lazyGate('hisn') ?? (<section style={adhkarStyle}>
           <div className="segmented" role="group" aria-label={tr('adhkar')}>
             <button className={adhkarKind === 'sabah' ? 'active' : ''} aria-pressed={adhkarKind === 'sabah'} onClick={() => { setAutoAdhkar(null); stopSpeakingDhikr(); setAdhkarKind('sabah'); }}>{tr('sabah')}</button>
             <button className={adhkarKind === 'masa' ? 'active' : ''} aria-pressed={adhkarKind === 'masa'} onClick={() => { setAutoAdhkar(null); stopSpeakingDhikr(); setAdhkarKind('masa'); }}>{tr('masa')}</button>
@@ -2346,7 +2494,7 @@ export default function App() {
                 <p className="arabic" lang="ar" dir="rtl">{textOf(a)}</p>
                 {lang !== 'ar' && a.meaningEn && <p lang="en" dir="ltr">{a.meaningEn}</p>}
                 <DhikrTranslit item={a} tr={tr} show={showTranslit} />
-                <VirtueSource item={a} tr={tr} lang={lang} />
+                <VirtueSource item={a} tr={tr} lang={lang} virtues={ADHKAR_VIRTUES} />
                 <button className="counter" disabled={cur >= target} onClick={() => bumpAdhkar(i, target)}
                   aria-label={cur >= target ? tr('completed') : `${tr('tapToCount')}: ${tr('countProgress').replace('{count}', fmtNum(lang, cur)).replace('{target}', fmtNum(lang, target))}`}>
                   {cur >= target ? tr('completed') : <span dir="ltr">{fmtNum(lang, cur)} / {fmtNum(lang, target)}</span>}
@@ -2366,8 +2514,8 @@ export default function App() {
               </article>
             );
           })}
-        </section>)}
-        {tab === 'hisn' && (hisnChapter === null ? (<section style={adhkarStyle}>
+        </section>))}
+        {tab === 'hisn' && (lazyGate('hisn') ?? (hisnChapter === null ? (<section style={adhkarStyle}>
           <SearchBox value={hisnQuery} onChange={setHisnQuery} placeholder={tr('adhkarSearch')} />
           <button className={hisnFavsOnly ? 'primary' : 'back'} aria-pressed={hisnFavsOnly} onClick={() => setHisnFavsOnly(!hisnFavsOnly)}>★ {tr('favorites')}</button>
           {hisnFavsOnly && (<>
@@ -2387,7 +2535,7 @@ export default function App() {
                 <p className="arabic" lang="ar" dir="rtl">{textOf(item)}</p>
                 {lang !== 'ar' && item.meaningEn && <p lang="en" dir="ltr">{item.meaningEn}</p>}
                 <DhikrTranslit item={item} tr={tr} show={showTranslit} />
-                <VirtueSource item={item} tr={tr} lang={lang} />
+                <VirtueSource item={item} tr={tr} lang={lang} virtues={ADHKAR_VIRTUES} />
                 {chapterIdx !== null && (
                   <button className="primary" onClick={() => {
                     setHisnItemQuery('');
@@ -2433,7 +2581,7 @@ export default function App() {
                 <p className="arabic" lang="ar" dir="rtl">{textOf(a)}</p>
                 {lang !== 'ar' && a.meaningEn && <p lang="en" dir="ltr">{a.meaningEn}</p>}
                 <DhikrTranslit item={a} tr={tr} show={showTranslit} />
-                <VirtueSource item={a} tr={tr} lang={lang} />
+                <VirtueSource item={a} tr={tr} lang={lang} virtues={ADHKAR_VIRTUES} />
                 <button className="counter" disabled={cur >= target} onClick={() => bumpHisn(hisnChapter, i, target)}
                   aria-label={cur >= target ? tr('completed') : `${tr('tapToCount')}: ${tr('countProgress').replace('{count}', fmtNum(lang, cur)).replace('{target}', fmtNum(lang, target))}`}>
                   {cur >= target ? tr('completed') : <span dir="ltr">{fmtNum(lang, cur)} / {fmtNum(lang, target)}</span>}
@@ -2453,13 +2601,13 @@ export default function App() {
               </article>
             );
           })}
-        </section>))}
+        </section>)))}
         {tab === 'more' && (<section className="grid">
           {moreItems.map(([id, label, icon]) => (
             <button key={id} className="tile" onClick={() => setTab(id)}><Icon name={icon} size={28} /><span>{tr(label)}</span></button>
           ))}
         </section>)}
-        {tab === 'quran' && (<section>
+        {tab === 'quran' && (lazyGate('quran') ?? (<section>
           <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
           <h2>{tr('quranWird')}</h2>
           {store.lastRead && (
@@ -2624,7 +2772,7 @@ export default function App() {
               );
             })()}
           </>)}
-        </section>)}
+        </section>))}
         {tab === 'khatmah' && (<section className="card">
           <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
           <h2>{tr('khatmahPlan')}</h2>
@@ -2900,7 +3048,7 @@ export default function App() {
             <p className="notice">{tr('imsakiaNote')}</p>
           </section>
         </section>)}
-        {tab === 'audio' && (<section>
+        {tab === 'audio' && (lazyGate('quran') ?? (<section>
           <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
           <h2>{tr('audioLibrary')}</h2>
           <p className="notice">{tr('syncedNote')}</p>
@@ -2922,7 +3070,7 @@ export default function App() {
             <p lang="ar" dir="rtl">{pick(BAHTIMI, ['note'], '')}</p>
             {asArray(BAHTIMI.links).map((l, i) => <p key={i}><a href={l.url} target="_blank" rel="noreferrer">{l.title}</a></p>)}
           </div>
-        </section>)}
+        </section>))}
         {tab === 'todos' && (<section className="card">
           <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
           <h2>{tr('todos')}</h2>
@@ -2994,7 +3142,7 @@ export default function App() {
           )}
           <p className="notice">{tr('notifLimits')}</p>
         </section>)}
-        {tab === 'tasbih' && (<section className="card center">
+        {tab === 'tasbih' && (lazyGate('content') ?? (<section className="card center">
           <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
           <h2>{tr('tasbih')}</h2>
           <select aria-label={tr('tasbih')} value={tasbihIdx} onChange={(e) => setStore((s) => ({ ...s, tasbih: { ...s.tasbih, idx: Number(e.target.value) } }))}>
@@ -3026,7 +3174,7 @@ export default function App() {
               <button onClick={() => setConfirmReset(false)}>{tr('cancel')}</button>
             </div>
           )}
-        </section>)}
+        </section>))}
         {tab === 'qibla' && (<section className="card center">
           <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
           <h2>{tr('qibla')}</h2>
@@ -3038,7 +3186,7 @@ export default function App() {
           <p className="notice">{tr('qiblaHint')}</p>
           {locationPicker}
         </section>)}
-        {tab === 'library' && (<section>
+        {tab === 'library' && (lazyGate('content') ?? (<section>
           <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
           <h2>{tr('library')}</h2>
           {[...LIBRARY].sort((a, b) => (b.lang === lang) - (a.lang === lang)).map((shelf) => (
@@ -3047,8 +3195,8 @@ export default function App() {
               {shelf.url && <p><a href={shelf.url} target="_blank" rel="noreferrer">{tr('libraryGateway').replace('{name}', pick(shelf, ['name', 'lang'], ''))}</a></p>}
             </div>
           ))}
-        </section>)}
-        {tab === 'greats' && (<section>
+        </section>))}
+        {tab === 'greats' && (lazyGate('content') ?? (<section>
           <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
           <h2>{tr('greats')}</h2>
           <p className="notice">{tr('greatsSourceNote')}</p>
@@ -3062,7 +3210,7 @@ export default function App() {
               {openGreat === i && <p className="summary" lang="ar" dir="rtl">{g.summary}</p>}
             </article>
           ))}
-        </section>)}
+        </section>))}
         {tab === 'notifications' && (<section className="card">
           <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
           <h2>{tr('notifications')}</h2>
@@ -3231,7 +3379,7 @@ export default function App() {
           </article>
           <p className="notice">{tr('offlineLimits')}</p>
         </section>)}
-        {tab === 'trust' && (<section>
+        {tab === 'trust' && (lazyGate('trust') ?? (<section>
           <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
           <h2>{trust.title}</h2>
           <p className="notice">{trust.intro}</p>
@@ -3246,7 +3394,7 @@ export default function App() {
             {' · '}<a href="privacy/">{tr('aboutPrivacy')}</a>
             {' · '}<a href="https://github.com/alielemestekawy-cell/Al-Rushhd" target="_blank" rel="noreferrer">GitHub</a>
           </p>
-        </section>)}
+        </section>))}
         {tab === 'settings' && (<section className="card">
           <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
           <h2>{tr('settings')}</h2>
