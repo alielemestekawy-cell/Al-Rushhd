@@ -26,6 +26,7 @@ import * as storageLib from './lib/storage.js';
 import * as homeLayoutLib from './lib/homeLayout.js';
 import * as moreSearchLib from './lib/moreSearch.js';
 import * as appearanceLib from './lib/appearance.js';
+import * as onboardingLib from './lib/onboarding.js';
 import { LANGUAGES, dirOf, loadStringBundle, translateFrom } from './i18n.js';
 import { loadContentLocale } from './data/content-i18n/index.js';
 
@@ -225,7 +226,12 @@ const todayKey = (d = new Date()) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 const DEFAULT_STORE = {
-  lang: 'ar',
+  // A new install opens in the device language when Rushd supports
+  // it, so first-run setup starts in the user's own language.
+  lang: onboardingLib.detectLanguage(
+    globalThis.navigator?.languages ?? [globalThis.navigator?.language],
+    LANGUAGES.map((l) => l.code),
+  ),
   cityName: CITIES[0]?.name ?? 'مكة المكرمة',
   lat: CITIES[0]?.lat ?? 21.4225,
   lng: CITIES[0]?.lng ?? 39.8262,
@@ -263,6 +269,7 @@ const DEFAULT_STORE = {
   todos: [], // [{ id, text, date, time, priority:'high'|'normal'|'low', repeat:'once'|'daily'|'weekly'|'monthly', anchorDay, spawnedNextId, done, remind, createdAt }]
   seenHome: false, // full header on first open, compact after — device only
   homeOpen: {}, // { goal|ramadan|wisdom|person: bool } saved card choices — device only
+  onboardingDone: false, // optional 3-step first-run setup; existing stores migrate to true — device only
   theme: 'dark', // 'dark' (navy/gold identity, default) | 'light' — device only
   uiFontSize: 'm', // 's' | 'm' | 'l' | 'xl' whole-interface text size — device only
 };
@@ -281,7 +288,7 @@ function normalizeStore(parsed) {
       countryCode: typeof parsed.countryCode === 'string' && parsed.countryCode ? parsed.countryCode : (knownCity?.countryCode ?? ''),
     };
     const wirdNorm = dailyGoal.normalizeWird(parsed.wird);
-    return { ...DEFAULT_STORE, ...parsed, ...prayerMigration, prayerTracker: prayerTrackerLib.seedFromWird(parsed.prayerTracker, wirdNorm), tasbih: { ...DEFAULT_STORE.tasbih, ...(parsed.tasbih ?? {}), custom: Array.isArray(parsed.tasbih?.custom) ? parsed.tasbih.custom.filter((x) => typeof x === 'string' && x.trim()) : [] }, todos: Array.isArray(parsed.todos) ? parsed.todos : [], bookmarks: normalizeBookmarks(parsed.bookmarks), lastRead: normalizeQuranPosition(parsed.lastRead), mushafBookmark: normalizeQuranPosition(parsed.mushafBookmark, { withText: true }), quranSearchHistory: Array.isArray(parsed.quranSearchHistory) ? [...new Set(parsed.quranSearchHistory.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim()))].slice(0, 8) : [], adhkarFavs: Array.isArray(parsed.adhkarFavs) ? [...new Set(parsed.adhkarFavs.map((x) => String(x)).filter(Boolean))] : [], autoCounterInterval: [1, 2, 3, 5, 10].includes(Number(parsed.autoCounterInterval)) ? Number(parsed.autoCounterInterval) : 2, adhkarVoiceRate: adhkarVoice.normalizeVoiceRate(parsed.adhkarVoiceRate), showTranslit: typeof parsed.showTranslit === 'boolean' ? parsed.showTranslit : null, adhkarFontSize: transliterateLib.normalizeAdhkarFontSize(parsed.adhkarFontSize), goals: dailyGoal.normalizeGoals(parsed.goals), wird: wirdNorm, khatmah: khatmahLib.normalizeKhatmah(parsed.khatmah), familyKhatmahs: familyLib.normalizeFamilies(parsed.familyKhatmahs), fastingTracker: ramadanLib.normalizeFastingTracker(parsed.fastingTracker), imsakMinutes: ramadanLib.normalizeImsakMinutes(parsed.imsakMinutes), notifications: notifLib.normalizeNotifications(parsed.notifications), seenHome: parsed.seenHome === true, homeOpen: homeLayoutLib.normalizeHomeOpen(parsed.homeOpen), theme: appearanceLib.normalizeTheme(parsed.theme), uiFontSize: appearanceLib.normalizeUiFontSize(parsed.uiFontSize) };
+    return { ...DEFAULT_STORE, ...parsed, ...prayerMigration, prayerTracker: prayerTrackerLib.seedFromWird(parsed.prayerTracker, wirdNorm), tasbih: { ...DEFAULT_STORE.tasbih, ...(parsed.tasbih ?? {}), custom: Array.isArray(parsed.tasbih?.custom) ? parsed.tasbih.custom.filter((x) => typeof x === 'string' && x.trim()) : [] }, todos: Array.isArray(parsed.todos) ? parsed.todos : [], bookmarks: normalizeBookmarks(parsed.bookmarks), lastRead: normalizeQuranPosition(parsed.lastRead), mushafBookmark: normalizeQuranPosition(parsed.mushafBookmark, { withText: true }), quranSearchHistory: Array.isArray(parsed.quranSearchHistory) ? [...new Set(parsed.quranSearchHistory.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim()))].slice(0, 8) : [], adhkarFavs: Array.isArray(parsed.adhkarFavs) ? [...new Set(parsed.adhkarFavs.map((x) => String(x)).filter(Boolean))] : [], autoCounterInterval: [1, 2, 3, 5, 10].includes(Number(parsed.autoCounterInterval)) ? Number(parsed.autoCounterInterval) : 2, adhkarVoiceRate: adhkarVoice.normalizeVoiceRate(parsed.adhkarVoiceRate), showTranslit: typeof parsed.showTranslit === 'boolean' ? parsed.showTranslit : null, adhkarFontSize: transliterateLib.normalizeAdhkarFontSize(parsed.adhkarFontSize), goals: dailyGoal.normalizeGoals(parsed.goals), wird: wirdNorm, khatmah: khatmahLib.normalizeKhatmah(parsed.khatmah), familyKhatmahs: familyLib.normalizeFamilies(parsed.familyKhatmahs), fastingTracker: ramadanLib.normalizeFastingTracker(parsed.fastingTracker), imsakMinutes: ramadanLib.normalizeImsakMinutes(parsed.imsakMinutes), notifications: notifLib.normalizeNotifications(parsed.notifications), seenHome: parsed.seenHome === true, homeOpen: homeLayoutLib.normalizeHomeOpen(parsed.homeOpen), theme: appearanceLib.normalizeTheme(parsed.theme), uiFontSize: appearanceLib.normalizeUiFontSize(parsed.uiFontSize), onboardingDone: onboardingLib.normalizeOnboardingDone(parsed.onboardingDone) };
 }
 
 // Corrupt bytes are preserved under a backup key before the default
@@ -1129,6 +1136,15 @@ export default function App({ initialStrings = null } = {}) {
       .finally(() => { lazyPending.current[key] = null; });
   };
   const [langOpen, setLangOpen] = useState(false);
+  // Optional first-run setup (UI/UX P0-4): shown only until finished
+  // or skipped; existing users were migrated to done (lib/onboarding).
+  const [onboardingStep, setOnboardingStep] = useState(0);
+  const onboardingHeadingRef = useRef(null);
+  const showOnboarding = onboardingLib.shouldShowOnboarding(store);
+  const finishOnboarding = () => {
+    setStore((st) => (st.onboardingDone ? st : { ...st, onboardingDone: true }));
+    setTimeout(() => mainRef.current?.focus({ preventScroll: true }), 60);
+  };
   const mainRef = useRef(null);
   const langBtnRef = useRef(null);
   const prevTabRef = useRef(tab);
@@ -1306,6 +1322,12 @@ export default function App({ initialStrings = null } = {}) {
     if (!langOpen) return;
     document.querySelector('#langmenu [aria-current="true"]')?.focus();
   }, [langOpen]);
+  // First-run setup: move keyboard/screen-reader focus to the step
+  // heading when the setup opens and on every step change, so the
+  // new step is announced instead of silently swapped.
+  useEffect(() => {
+    if (showOnboarding) onboardingHeadingRef.current?.focus({ preventScroll: true });
+  }, [showOnboarding, onboardingStep]);
   // Data sections load when their tab is first opened; content loads
   // right after mount because the home screen shows Hourly Light and
   // Figure of the Day from it.
@@ -2754,6 +2776,118 @@ export default function App({ initialStrings = null } = {}) {
       )}
     </div>
   );
+
+  // Optional first-run setup (UI/UX P0-4): three skippable steps —
+  // language, place, notifications — each explaining why a
+  // permission is asked before it is asked. No account anywhere;
+  // every choice writes the same local settings used later, and
+  // skipping the whole setup is always one tap away.
+  if (showOnboarding) {
+    const step = onboardingLib.clampOnboardingStep(onboardingStep);
+    const advance = () => (onboardingLib.isLastOnboardingStep(step)
+      ? finishOnboarding()
+      : setOnboardingStep(onboardingLib.nextOnboardingStep(step)));
+    return (
+      <div className="app onboarding">
+        <header className="topbar">
+          <h1>{tr('appName')}</h1>
+          <p className="motto">﴿وَهَيِّئْ لَنَا مِنْ أَمْرِنَا رَشَدًا﴾</p>
+          <p className="tagline">{tr('tagline')}</p>
+        </header>
+        <section className="card onboarding-card" aria-label={tr('onboardingTitle')}
+          onKeyDown={(e) => { if (e.key === 'Escape') finishOnboarding(); }}>
+          <div className="row spread onboarding-top">
+            <p className="onboarding-stepof" aria-live="polite">
+              {tr('onboardingStepOf')
+                .replace('{step}', fmtNum(lang, step + 1))
+                .replace('{total}', fmtNum(lang, onboardingLib.ONBOARDING_STEP_COUNT))}
+            </p>
+            <button className="onboarding-skipsetup" onClick={finishOnboarding}>{tr('onboardingSkipSetup')}</button>
+          </div>
+          <div className="onboarding-dots" aria-hidden="true">
+            {onboardingLib.ONBOARDING_STEPS.map((name, i) => (
+              <span key={name} className={i === step ? 'dot active' : 'dot'} />
+            ))}
+          </div>
+          <h2 ref={onboardingHeadingRef} tabIndex={-1} className="onboarding-heading">
+            {step === 0 ? tr('onboardingTitle') : step === 1 ? tr('locationSection') : tr('notifications')}
+          </h2>
+          {step === 0 && (<>
+            <p className="onboarding-text">{tr('onboardingIntro')}</p>
+            <p className="onboarding-text">{tr('onboardingLanguageWhy')}</p>
+            <div className="langmenu onboarding-languages" role="group" aria-label={tr('language')}>
+              {LANGUAGES.map((l) => (
+                <button key={l.code} lang={l.code} dir={l.dir}
+                  className={l.code === lang ? 'active' : ''}
+                  aria-pressed={l.code === lang}
+                  onClick={() => chooseLanguage(l.code)}>
+                  {l.native}{l.code === lang ? ' ✓' : ''}
+                </button>
+              ))}
+            </div>
+          </>)}
+          {step === 1 && (<>
+            <p className="onboarding-text">{tr('onboardingLocationWhy')}</p>
+            <p className="onboarding-chosen">
+              {tr('onboardingLocationChosen').replace('{place}', cityDisplay)}
+            </p>
+            <button className="primary" onClick={useGps}><Icon name="pin" size={18} /> {tr('useMyLocation')}</button>
+            <h3>{tr('searchCity')}</h3>
+            <div className="row">
+              <SearchBox value={placeQuery} onChange={setPlaceQuery} placeholder={tr('citySearchPlaceholder')} />
+              <button className="primary" onClick={doPlaceSearch}>{tr('search')}</button>
+            </div>
+            {placeState === 'loading' && <p>{tr('loading')}</p>}
+            {placeState === 'error' && <p className="notice" role="alert">{tr('error')}</p>}
+            {placeState === 'empty' && <p className="notice">{tr('noPlaceResults')}</p>}
+            {placeResults.map((r, i) => (
+              <button key={i} className="listitem" onClick={() => applyLocation(r.name, r.lat, r.lng, r.tz || locationLib.deviceTimeZone(), r.countryCode)}>
+                <Icon name="pin" size={16} /> {r.name}
+              </button>
+            ))}
+            <p className="notice">{tr('placeSearchNote')}</p>
+            <label className="row spread">{tr('changeCity')}
+              <select value={store.cityName} onChange={(e) => chooseCity(e.target.value)} aria-label={tr('changeCity')}>
+                {!currentCity && <option value={store.cityName}>{store.cityName}</option>}
+                {CITIES.map((c) => <option key={c.name} value={c.name}>{cityLabel(c, lang)}</option>)}
+              </select>
+            </label>
+            {gpsError && <p className="notice" role="alert">{gpsError}</p>}
+          </>)}
+          {step === 2 && (<>
+            <p className="onboarding-text">{tr('onboardingNotificationsWhy')}</p>
+            {!nativeNotif && notifPerm === 'unsupported' && <p className="notice" role="alert">{tr('notifUnsupported')}</p>}
+            {notifPerm === 'denied' && <p className="notice" role="alert">{tr(nativeNotif ? 'nativePermissionDenied' : 'permissionDenied')}</p>}
+            {notifPerm === 'granted' && <p className="notice">{tr('permissionGranted')}</p>}
+            <label className="row"><input type="checkbox" checked={!!notifSettings.prayer} onChange={(e) => setPrayerMaster(e.target.checked)} /> {tr('notifPrayer')}</label>
+            <label className="row"><input type="checkbox" checked={!!notifSettings.adhkar} onChange={(e) => toggleNotif('adhkar', e.target.checked)} /> {tr('notifAdhkar')}</label>
+            {nativeNotif && notifPerm === 'granted' && nativeNotif.exactAlarm !== 'granted' && (
+              <>
+                <p className="notice">{tr('exactAlarmNotice')}</p>
+                <button onClick={async () => applyNativeNotifState(
+                  await nativeNotifLib.openNativeExactAlarmSettings(),
+                )}>
+                  <Icon name="bell" size={18} /> {tr('exactAlarmButton')}
+                </button>
+              </>
+            )}
+            <p className="notice">{tr(nativeNotif ? 'nativeNotifLimits' : 'notifLimits')}</p>
+          </>)}
+          <div className="row onboarding-actions">
+            {step > 0 && (
+              <button className="onboarding-back" onClick={() => setOnboardingStep(onboardingLib.prevOnboardingStep(step))}>
+                ← {tr('back')}
+              </button>
+            )}
+            <button className="onboarding-skip" onClick={advance}>{tr('onboardingSkip')}</button>
+            <button className="primary onboarding-next" onClick={advance}>
+              {onboardingLib.isLastOnboardingStep(step) ? tr('onboardingStart') : tr('onboardingNext')}
+            </button>
+          </div>
+        </section>
+      </div>
+    );
+  }
 
   return (
     <div className="app">

@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
 import { LANGUAGES, loadStringBundle } from './i18n.js';
 import { applyAppearance, appearanceFromStored } from './lib/appearance.js';
+import { detectLanguage } from './lib/onboarding.js';
 import './index.css';
 
 // Preload only the chosen language's strings (plus en/ar fallbacks)
@@ -13,10 +14,14 @@ import './index.css';
 function storedLang() {
   try {
     const parsed = JSON.parse(localStorage.getItem('al-rushd-v1') ?? 'null');
-    return LANGUAGES.some((l) => l.code === parsed?.lang) ? parsed.lang : 'ar';
-  } catch {
-    return 'ar';
-  }
+    if (LANGUAGES.some((l) => l.code === parsed?.lang)) return parsed.lang;
+  } catch { /* fall through to device language */ }
+  // New install: preload the device language so first-run setup
+  // opens in the user's own language, not Arabic by default.
+  return detectLanguage(
+    navigator.languages ?? [navigator.language],
+    LANGUAGES.map((l) => l.code),
+  );
 }
 
 // Apply the saved appearance (light mode / interface text size)
