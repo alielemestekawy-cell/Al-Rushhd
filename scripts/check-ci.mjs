@@ -120,6 +120,20 @@ for (const needle of ["homeCardIsOpen('wisdom', false)", "homeCardIsOpen('person
 for (const needle of ['MORE_GROUPS', 'more-group', 'globalSearch', 'searchDhikr', 'parseAyahReference', 'openGlobalDhikr', 'openGlobalAyah']) {
   check(appSource.includes(needle), `App.jsx organized-More/global-search missing: ${needle}`);
 }
+// Light mode + whole-interface text size (UI/UX P0-3): navy/gold
+// dark stays the default identity, light is the user's own choice,
+// and interface font sizes stay in rem so the root size scales
+// every screen (mushaf/adhkar keep their own px controls).
+for (const needle of ['applyAppearance', 'normalizeTheme', 'normalizeUiFontSize', 'themeLight', 'uiFontSize', 'appearance-choices']) {
+  check(appSource.includes(needle), `App.jsx appearance missing: ${needle}`);
+}
+check(read('src/main.jsx').includes('appearanceFromStored'),
+  'main.jsx must apply the saved appearance before first render');
+check(read('index.html').includes('data-theme') || read('index.html').includes('dataset.theme'),
+  'index.html must apply the saved theme before first paint');
+for (const key of ['appearance', 'themeDark', 'themeLight', 'uiFontSize', 'sizeExtraLarge']) {
+  check(referenceKeys.includes(key), `missing appearance string ${key}`);
+}
 check(appSource.indexOf('id="home-goal"') < appSource.indexOf('id="home-wisdom"')
   && appSource.indexOf('id="home-wisdom"') < appSource.indexOf('id="home-person"'),
   'Hourly Light / Figure of the Day must stay below the daily goal on home');
@@ -163,6 +177,13 @@ const css = read('src/index.css');
 check(css.includes(':focus-visible'), 'visible focus style is missing');
 check(css.includes('.more-group-title') && css.includes('.global-result'),
   'organized-More group / global-search styles are missing');
+check(css.includes('html[data-theme="light"]') && css.includes('.appearance-choices'),
+  'light-mode / appearance-control styles are missing');
+const pxFontSizes = [...css.matchAll(/font-size:[^;}]+/g)]
+  .map((match) => match[0])
+  .filter((decl) => decl.includes('px') && !decl.includes('--adhkar-font'));
+check(pxFontSizes.length === 0,
+  `interface font-size must stay in rem for whole-interface scaling: ${pxFontSizes.join(', ')}`);
 check(css.includes('.topbar.compact') && css.includes('.collapsible-toggle'),
   'calm-home compact header / collapsible card styles are missing');
 check(/button\{[^}]*min-height:44px/.test(css), 'buttons must keep a 44px minimum height');
