@@ -488,12 +488,13 @@ function KhatmahCard({ tr, lang, plan, lastReadPage, onCreate, onLog, onUndo, on
         )}
         <button onClick={() => onExtend(7)}>{tr('khatmahExtend')}</button>
         {confirmDelete ? (
-          <>
+          <span role="alertdialog" aria-label={tr('khatmahDelete')}
+            onKeyDown={(e) => { if (e.key === 'Escape') { setConfirmDelete(false); setTimeout(() => document.getElementById('khatmah-delete')?.focus(), 0); } }}>
             <button onClick={() => { setConfirmDelete(false); onDelete(); }}>{tr('khatmahDelete')}؟</button>
-            <button onClick={() => setConfirmDelete(false)}>{tr('cancel')}</button>
-          </>
+            <button autoFocus onClick={() => { setConfirmDelete(false); setTimeout(() => document.getElementById('khatmah-delete')?.focus(), 0); }}>{tr('cancel')}</button>
+          </span>
         ) : (
-          <button onClick={() => setConfirmDelete(true)}>{tr('khatmahDelete')}</button>
+          <button id="khatmah-delete" aria-expanded={confirmDelete} onClick={() => setConfirmDelete(true)}>{tr('khatmahDelete')}</button>
         )}
       </div>
       <p className="notice">{tr('khatmahNote')}</p>
@@ -699,15 +700,16 @@ function FamilyKhatmahCard({ tr, lang, families, onChange, onOpenJuz }) {
           </div>
           <div className="row family-actions">
             {confirmDelete ? (
-              <>
+              <span role="alertdialog" aria-label={tr('familyDelete')}
+                onKeyDown={(e) => { if (e.key === 'Escape') { setConfirmDelete(false); setTimeout(() => document.getElementById('family-delete')?.focus(), 0); } }}>
                 <button onClick={() => {
                   onChange(familyLib.removeFamily(families, family.id));
                   setConfirmDelete(false); setSelectedId(null);
                 }}>{tr('familyDeleteConfirm')}</button>
-                <button onClick={() => setConfirmDelete(false)}>{tr('cancel')}</button>
-              </>
+                <button autoFocus onClick={() => { setConfirmDelete(false); setTimeout(() => document.getElementById('family-delete')?.focus(), 0); }}>{tr('cancel')}</button>
+              </span>
             ) : (
-              <button onClick={() => setConfirmDelete(true)}>{tr('familyDelete')}</button>
+              <button id="family-delete" aria-expanded={confirmDelete} onClick={() => setConfirmDelete(true)}>{tr('familyDelete')}</button>
             )}
           </div>
         </section>
@@ -1070,6 +1072,10 @@ export default function App({ initialStrings = null } = {}) {
       .finally(() => { lazyPending.current[key] = null; });
   };
   const [langOpen, setLangOpen] = useState(false);
+  const mainRef = useRef(null);
+  const langBtnRef = useRef(null);
+  const prevTabRef = useRef(tab);
+  const panelTriggerRef = useRef(null);
   const [adhkarKind, setAdhkarKind] = useState('sabah');
   const [hisnChapter, setHisnChapter] = useState(null);
   const [hisnQuery, setHisnQuery] = useState('');
@@ -1156,6 +1162,7 @@ export default function App({ initialStrings = null } = {}) {
   }, [lang, stringBundle]);
   const chooseLanguage = async (code) => {
     setLangOpen(false);
+    langBtnRef.current?.focus();
     if (code === lang) return;
     // Load first so the UI never flashes fallback text mid-switch;
     // if the chunk cannot load, still switch — the effect above
@@ -1166,6 +1173,18 @@ export default function App({ initialStrings = null } = {}) {
     } catch { /* effect retries after the switch */ }
     setStore((st) => ({ ...st, lang: code }));
   };
+  // Accessibility focus management: a tab change moves keyboard /
+  // screen-reader focus to the new main region (not on first load),
+  // and opening the language list focuses the current language.
+  useEffect(() => {
+    if (prevTabRef.current === tab) return;
+    prevTabRef.current = tab;
+    mainRef.current?.focus({ preventScroll: true });
+  }, [tab]);
+  useEffect(() => {
+    if (!langOpen) return;
+    document.querySelector('#langmenu [aria-current="true"]')?.focus();
+  }, [langOpen]);
   // Data sections load when their tab is first opened; content loads
   // right after mount because the home screen shows Hourly Light and
   // Figure of the Day from it.
@@ -2161,7 +2180,24 @@ export default function App({ initialStrings = null } = {}) {
      verse-synced reciters and highlighting in the reader below.
      Juz'/page starts are embedded from AlQuran Cloud meta (quranApi.js). */
   const curAyahMeta = ayahs.find((a) => a.n === (playingAyah ?? targetAyah)) ?? ayahs[0] ?? null;
-  const togglePanel = (name) => setMushafPanel((cur) => (cur === name ? null : name));
+  const togglePanel = (name, event) => {
+    const trigger = event?.currentTarget ?? null;
+    if (mushafPanel === name) {
+      setMushafPanel(null);
+      setTimeout(() => trigger?.focus(), 0);
+      return;
+    }
+    panelTriggerRef.current = trigger;
+    setMushafPanel(name);
+    setTimeout(() => {
+      const panel = document.getElementById('mushaf-panel');
+      (panel?.querySelector('input, select, textarea, button:not([disabled])') ?? panel)?.focus();
+    }, 0);
+  };
+  const closePanelToTrigger = () => {
+    setMushafPanel(null);
+    setTimeout(() => panelTriggerRef.current?.focus(), 0);
+  };
   const openStart = ([sn, an]) => { setMushafPanel(null); openSurah(sn, an); };
   const saveMushafBookmark = () => {
     if (surah === null) return;
@@ -2198,7 +2234,7 @@ export default function App({ initialStrings = null } = {}) {
     }
   };
   const mushafTools = (
-    <div className="mushaf-app">
+    <div className="mushaf-app" onKeyDown={(e) => { if (e.key === 'Escape' && mushafPanel) closePanelToTrigger(); }}>
       {surah !== null && (
         <div className="mushaf-topbar" aria-label={`${tr('juz')} ${curAyahMeta?.juz ?? '—'} · ${tr('page')} ${curAyahMeta?.page ?? '—'} · ${SURAHS[surah - 1]?.name}`}>
           <span>{tr('juz')} {fmtNum(lang, curAyahMeta?.juz ?? '—')}</span>
@@ -2207,19 +2243,19 @@ export default function App({ initialStrings = null } = {}) {
         </div>
       )}
       <div className="mushaf-toolbar" role="toolbar" aria-label={tr('mushafTools')}>
-        <button aria-pressed={mushafPanel === 'search'} onClick={() => togglePanel('search')}><Icon name="search" size={20} />{tr('search')}</button>
+        <button aria-pressed={mushafPanel === 'search'} aria-expanded={mushafPanel === 'search'} aria-controls="mushaf-panel" onClick={(e) => togglePanel('search', e)}><Icon name="search" size={20} />{tr('search')}</button>
         <button disabled={surah === null} onClick={saveMushafBookmark}><Icon name="bookmark" size={20} />{tr('saveBookmark')}</button>
-        <button aria-pressed={mushafPanel === 'bookmarks'} onClick={() => togglePanel('bookmarks')}><Icon name="bookmark" size={20} />{tr('bookmarks')}{store.bookmarks.length ? ` (${fmtNum(lang, store.bookmarks.length)})` : ''}</button>
-        <button aria-pressed={mushafPanel === 'index'} onClick={() => togglePanel('index')}><Icon name="list" size={20} />{tr('mushafIndex')}</button>
-        <button aria-pressed={mushafPanel === 'juz'} onClick={() => togglePanel('juz')}><Icon name="book" size={20} />{tr('ajza')}</button>
-        <button aria-pressed={mushafPanel === 'pages'} onClick={() => togglePanel('pages')}><Icon name="pages" size={20} />{tr('mushafPages')}</button>
-        <button aria-pressed={mushafPanel === 'settings'} onClick={() => togglePanel('settings')}><Icon name="sun" size={20} />{tr('brightness')} · {tr('fontSize')}</button>
+        <button aria-pressed={mushafPanel === 'bookmarks'} aria-expanded={mushafPanel === 'bookmarks'} aria-controls="mushaf-panel" onClick={(e) => togglePanel('bookmarks', e)}><Icon name="bookmark" size={20} />{tr('bookmarks')}{store.bookmarks.length ? ` (${fmtNum(lang, store.bookmarks.length)})` : ''}</button>
+        <button aria-pressed={mushafPanel === 'index'} aria-expanded={mushafPanel === 'index'} aria-controls="mushaf-panel" onClick={(e) => togglePanel('index', e)}><Icon name="list" size={20} />{tr('mushafIndex')}</button>
+        <button aria-pressed={mushafPanel === 'juz'} aria-expanded={mushafPanel === 'juz'} aria-controls="mushaf-panel" onClick={(e) => togglePanel('juz', e)}><Icon name="book" size={20} />{tr('ajza')}</button>
+        <button aria-pressed={mushafPanel === 'pages'} aria-expanded={mushafPanel === 'pages'} aria-controls="mushaf-panel" onClick={(e) => togglePanel('pages', e)}><Icon name="pages" size={20} />{tr('mushafPages')}</button>
+        <button aria-pressed={mushafPanel === 'settings'} aria-expanded={mushafPanel === 'settings'} aria-controls="mushaf-panel" onClick={(e) => togglePanel('settings', e)}><Icon name="sun" size={20} />{tr('brightness')} · {tr('fontSize')}</button>
         <button onClick={shareMushaf}><Icon name="share" size={20} />{tr('share')}</button>
-        <button aria-pressed={mushafPanel === 'settings'} onClick={() => togglePanel('settings')}><Icon name="gear" size={20} />{tr('settings')}</button>
+        <button aria-pressed={mushafPanel === 'settings'} aria-expanded={mushafPanel === 'settings'} aria-controls="mushaf-panel" onClick={(e) => togglePanel('settings', e)}><Icon name="gear" size={20} />{tr('settings')}</button>
       </div>
       {shareMsg && <p className="notice" role="status">{shareMsg}</p>}
       {mushafPanel === 'index' && (
-        <div className="mushaf-panel">
+        <div id="mushaf-panel" className="mushaf-panel" role="region" aria-label={tr('mushafIndex')} tabIndex={-1}>
           <SearchBox value={surahQuery} onChange={setSurahQuery} placeholder={tr('surahSearch')} />
           <div className="mushaf-scroll">
             {SURAHS.filter((x) => matches(surahQuery, x.name, x.englishName, String(x.n))).map((x) => (
@@ -2229,14 +2265,14 @@ export default function App({ initialStrings = null } = {}) {
         </div>
       )}
       {mushafPanel === 'juz' && (
-        <div className="mushaf-panel mushaf-grid">
+        <div id="mushaf-panel" className="mushaf-panel mushaf-grid" role="region" aria-label={tr('ajza')} tabIndex={-1}>
           {quranApi.JUZ_STARTS.map(([sn, an], i) => (
             <button key={i} onClick={() => openStart([sn, an])}>{tr('juz')} {fmtNum(lang, i + 1)}<small><span className="surah-name">{SURAHS[sn - 1]?.name}</span> · {fmtNum(lang, an)}</small></button>
           ))}
         </div>
       )}
       {mushafPanel === 'pages' && (
-        <div className="mushaf-panel">
+        <div id="mushaf-panel" className="mushaf-panel" role="region" aria-label={tr('mushafPages')} tabIndex={-1}>
           <div className="row">
             <input type="number" min="1" max="604" value={pageInput} dir="ltr" aria-label={tr('goToPage')}
               placeholder="1–604" onChange={(e) => setPageInput(e.target.value)} />
@@ -2251,7 +2287,7 @@ export default function App({ initialStrings = null } = {}) {
         </div>
       )}
       {mushafPanel === 'search' && (
-        <div className="mushaf-panel">
+        <div id="mushaf-panel" className="mushaf-panel" role="region" aria-label={tr('search')} tabIndex={-1}>
           <p className="notice search-hint">{tr('searchTextHint')}</p>
           <div className="row">
             <SearchBox value={verseQuery} onChange={(v) => { setVerseQuery(v); setSearched(false); setVerseResults([]); setVerseSearchTotal(0); }} placeholder={tr('verseSearch')} onEnter={() => doVerseSearch()} />
@@ -2296,7 +2332,7 @@ export default function App({ initialStrings = null } = {}) {
         </div>
       )}
       {mushafPanel === 'bookmarks' && (
-        <div className="mushaf-panel">
+        <div id="mushaf-panel" className="mushaf-panel" role="region" aria-label={tr('bookmarks')} tabIndex={-1}>
           <div className="row spread">
             <h3 className="panel-title">{tr('bookmarks')}{store.bookmarks.length ? ` (${fmtNum(lang, store.bookmarks.length)})` : ''}</h3>
             {store.bookmarks.length > 0 && (
@@ -2322,7 +2358,7 @@ export default function App({ initialStrings = null } = {}) {
         </div>
       )}
       {mushafPanel === 'settings' && (
-        <div className="mushaf-panel">
+        <div id="mushaf-panel" className="mushaf-panel" role="region" aria-label={tr('settings')} tabIndex={-1}>
           <label className="row spread">{tr('brightness')} {fmtNum(lang, store.quranBrightness ?? 100)}%
             <input type="range" min="60" max="130" step="5" value={store.quranBrightness ?? 100} aria-label={tr('brightness')}
               onChange={(e) => setStore((st) => ({ ...st, quranBrightness: Number(e.target.value) }))} />
@@ -2347,7 +2383,7 @@ export default function App({ initialStrings = null } = {}) {
     <div className="app">
       <header className="topbar">
         <div className="langrow">
-          <button className="langbtn" onClick={() => setLangOpen(!langOpen)} aria-label={tr('language')} aria-expanded={langOpen}>
+          <button ref={langBtnRef} className="langbtn" onClick={() => setLangOpen(!langOpen)} aria-label={tr('language')} aria-haspopup="true" aria-expanded={langOpen} aria-controls="langmenu">
             <Icon name="globe" size={18} /> {LANGUAGES.find((l) => l.code === lang)?.native}
           </button>
           <button className={`dedbtn${tab === 'dedication' ? ' active' : ''}`} onClick={() => { setLangOpen(false); setTab('dedication'); }}
@@ -2360,15 +2396,16 @@ export default function App({ initialStrings = null } = {}) {
         <p className="tagline">{tr('tagline')}</p>
       </header>
       {langOpen && (
-        <div className="langmenu" role="menu">
+        <div id="langmenu" className="langmenu" role="group" aria-label={tr('language')}
+          onKeyDown={(e) => { if (e.key === 'Escape') { setLangOpen(false); langBtnRef.current?.focus(); } }}>
           {LANGUAGES.map((l) => (
-            <button key={l.code} className={l.code === lang ? 'active' : ''} onClick={() => chooseLanguage(l.code)}>
+            <button key={l.code} className={l.code === lang ? 'active' : ''} aria-current={l.code === lang ? 'true' : undefined} onClick={() => chooseLanguage(l.code)}>
               {l.native}{l.code === lang ? ' ✓' : ''}
             </button>
           ))}
         </div>
       )}
-      <main>
+      <main ref={mainRef} tabIndex={-1}>
         {storageFailed && <p className="notice" role="alert">{tr('storageSaveFailed')}</p>}
         {tab === 'dedication' && (<section>
           <button className="back" onClick={() => setTab('home')}>← {tr('back')}</button>
@@ -2729,14 +2766,27 @@ export default function App({ initialStrings = null } = {}) {
                 <p className="mushaf-basmala">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</p>
               )}
               <div className="mushaf-text">
-              {ayahs.slice(mushafGroup * MUSHAF_GROUP_SIZE, mushafGroup * MUSHAF_GROUP_SIZE + MUSHAF_GROUP_SIZE).map((a) => (
+              {ayahs.slice(mushafGroup * MUSHAF_GROUP_SIZE, mushafGroup * MUSHAF_GROUP_SIZE + MUSHAF_GROUP_SIZE).map((a, i, group) => {
+                // One Tab stop for the whole 15-ayah group (roving
+                // tabindex); ArrowLeft/Right move in RTL reading order.
+                const roving = group.some((x) => x.n === targetAyah) ? targetAyah : group[0]?.n;
+                return (
                 <span key={a.n} id={`ayah-${a.n}`} className={`mushaf-ayah${a.n === playingAyah ? ' playing' : a.n === targetAyah ? ' current' : ''}${isBookmarked(surah, a.n) ? ' bookmarked' : ''}`}
-                  role="button" tabIndex="0" aria-label={`${tr('verse')} ${a.n}${isBookmarked(surah, a.n) ? ` — ${tr('bookmarks')}` : ''}`}
+                  role="button" tabIndex={a.n === roving ? 0 : -1} lang="ar"
+                  aria-label={`${tr('verse')} ${a.n}: ${a.text}${isBookmarked(surah, a.n) ? ` — ${tr('bookmarks')}` : ''}`}
                   onClick={() => openAyahInsight(a)}
-                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openAyahInsight(a); } }}>
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openAyahInsight(a); return; }
+                    const dest = e.key === 'ArrowLeft' ? group[i + 1]
+                      : e.key === 'ArrowRight' ? group[i - 1]
+                      : e.key === 'Home' ? group[0]
+                      : e.key === 'End' ? group[group.length - 1] : null;
+                    if (dest) { e.preventDefault(); document.getElementById(`ayah-${dest.n}`)?.focus(); }
+                  }}>
                   {a.text} <span className="ayahnum" aria-hidden="true"><span>{String(a.n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d])}</span></span>{' '}
                 </span>
-              ))}
+                );
+              })}
               </div>
               {ayahs.length > 0 && (
                 <footer className="mushaf-footer">
@@ -3185,13 +3235,14 @@ export default function App({ initialStrings = null } = {}) {
           <p>{tr('tapToCount')} · {tr('total')}: {fmtNum(lang, tasbih.total)}</p>
           <div className="row center">
             {[33, 99, 100].map((n) => <button key={n} className={tasbihTarget === n ? 'primary' : ''} onClick={() => setStore((s) => ({ ...s, tasbih: { ...s.tasbih, targets: { ...s.tasbih.targets, [tasbihName]: n } } }))}>{fmtNum(lang, n)}</button>)}
-            <button onClick={() => setConfirmReset(true)}>{tr('reset')}</button>
+            <button id="tasbih-reset" aria-expanded={confirmReset} onClick={() => setConfirmReset(true)}>{tr('reset')}</button>
           </div>
           {confirmReset && (
-            <div className="row center" role="alertdialog" aria-label={tr('confirmReset')}>
+            <div className="row center" role="alertdialog" aria-label={tr('confirmReset')}
+              onKeyDown={(e) => { if (e.key === 'Escape') { setConfirmReset(false); setTimeout(() => document.getElementById('tasbih-reset')?.focus(), 0); } }}>
               <span>{tr('confirmReset')}</span>
-              <button className="primary" onClick={() => { setStore((s) => ({ ...s, tasbih: { ...s.tasbih, counts: { ...s.tasbih.counts, [tasbihName]: 0 } } })); setConfirmReset(false); }}>{tr('reset')}</button>
-              <button onClick={() => setConfirmReset(false)}>{tr('cancel')}</button>
+              <button className="primary" onClick={() => { setStore((s) => ({ ...s, tasbih: { ...s.tasbih, counts: { ...s.tasbih.counts, [tasbihName]: 0 } } })); setConfirmReset(false); setTimeout(() => document.getElementById('tasbih-reset')?.focus(), 0); }}>{tr('reset')}</button>
+              <button autoFocus onClick={() => { setConfirmReset(false); setTimeout(() => document.getElementById('tasbih-reset')?.focus(), 0); }}>{tr('cancel')}</button>
             </div>
           )}
         </section>))}
