@@ -90,6 +90,7 @@ const CITIES = asArray(prayerLib.CITIES).map((c) => ({
   country: pick(c, ['country'], ''),
   nameEn: pick(c, ['nameEn'], ''),
   countryEn: pick(c, ['countryEn'], ''),
+  countryCode: pick(c, ['countryCode'], ''),
   tz: pick(c, ['tz', 'timeZone'], ''),
   lat: Number(pick(c, ['lat', 'latitude'], NaN)),
   lng: Number(pick(c, ['lng', 'lon', 'longitude'], NaN)),
@@ -101,10 +102,10 @@ const PRAYER_KEYS = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
 const FIVE_PRAYERS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
 /** Normalize whatever calcPrayerTimes returns into {key: Date}. */
-function prayerTimesFor({ lat, lng, date, method, tz }) {
+function prayerTimesFor({ lat, lng, date, method, tz, madhab, adjustments }) {
   let raw = null;
   try {
-    raw = prayerLib.calcPrayerTimes?.({ lat, lng, date, method, tz });
+    raw = prayerLib.calcPrayerTimes?.({ lat, lng, date, method, tz, madhab, adjustments });
   } catch {
     raw = null;
   }
@@ -163,6 +164,10 @@ const DEFAULT_STORE = {
   lat: CITIES[0]?.lat ?? 21.4225,
   lng: CITIES[0]?.lng ?? 39.8262,
   method: METHODS[0]?.id ?? 'MWL',
+  methodMode: 'auto', // 'auto' = by country/location, 'manual' = method above
+  madhab: 'auto', // 'auto' | 'standard' | 'hanafi' (Asr shadow factor)
+  prayerAdjustments: { fajr: 0, sunrise: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 },
+  countryCode: CITIES[0]?.countryCode ?? '',
   tz: CITIES[0]?.tz ?? 'Asia/Riyadh',
   hisnFavs: [],
   adhan: false,
@@ -185,7 +190,19 @@ function loadStore() {
     const raw = localStorage.getItem(STORE_KEY);
     if (!raw) return DEFAULT_STORE;
     const parsed = JSON.parse(raw);
-    return { ...DEFAULT_STORE, ...parsed, tasbih: { ...DEFAULT_STORE.tasbih, ...(parsed.tasbih ?? {}), custom: Array.isArray(parsed.tasbih?.custom) ? parsed.tasbih.custom.filter((x) => typeof x === 'string' && x.trim()) : [] }, todos: Array.isArray(parsed.todos) ? parsed.todos : [], bookmarks: Array.isArray(parsed.bookmarks) ? parsed.bookmarks : [], goals: { ...DEFAULT_STORE.goals, ...(parsed.goals ?? {}) }, notifications: { ...notifLib.DEFAULT_NOTIFICATIONS, ...(parsed.notifications ?? {}) } };
+    // Migration (2026-12-28): existing users keep exactly the method
+    // and Asr calculation they already had — their stored method
+    // becomes a manual choice and the madhab stays 'standard' — until
+    // they themselves switch to automatic. New installs start on auto.
+    const knownCity = CITIES.find((c) => c.name === parsed.cityName);
+    const prayerMigration = {
+      methodMode: parsed.methodMode === 'auto' || parsed.methodMode === 'manual' ? parsed.methodMode : 'manual',
+      method: METHODS.some((m) => m.id === parsed.method) ? parsed.method : DEFAULT_STORE.method,
+      madhab: ['auto', 'standard', 'hanafi'].includes(parsed.madhab) ? parsed.madhab : 'standard',
+      prayerAdjustments: prayerLib.normalizeAdjustments?.(parsed.prayerAdjustments) ?? { ...DEFAULT_STORE.prayerAdjustments },
+      countryCode: typeof parsed.countryCode === 'string' && parsed.countryCode ? parsed.countryCode : (knownCity?.countryCode ?? ''),
+    };
+    return { ...DEFAULT_STORE, ...parsed, ...prayerMigration, tasbih: { ...DEFAULT_STORE.tasbih, ...(parsed.tasbih ?? {}), custom: Array.isArray(parsed.tasbih?.custom) ? parsed.tasbih.custom.filter((x) => typeof x === 'string' && x.trim()) : [] }, todos: Array.isArray(parsed.todos) ? parsed.todos : [], bookmarks: Array.isArray(parsed.bookmarks) ? parsed.bookmarks : [], goals: { ...DEFAULT_STORE.goals, ...(parsed.goals ?? {}) }, notifications: { ...notifLib.DEFAULT_NOTIFICATIONS, ...(parsed.notifications ?? {}) } };
   } catch {
     return DEFAULT_STORE;
   }
@@ -374,12 +391,23 @@ export default function App() {
       document.getElementById(`great-${openGreat}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, [tab, openGreat]);
 
-  const times = useMemo(() => prayerTimesFor({ lat: store.lat, lng: store.lng, date: now, method: store.method, tz: store.tz }), [store.lat, store.lng, store.method, store.tz, now]);
+  // Effective prayer calculation: automatic by country/location unless
+  // the user picked a method/madhab manually. Minute adjustments are
+  // applied inside calcPrayerTimes, so home, adhan and notifications
+  // all agree.
+  const place = { countryCode: store.countryCode, tz: store.tz, lat: store.lat, lng: store.lng };
+  const autoMethodId = prayerLib.resolveAutoMethod?.(place) ?? store.method;
+  const effectiveMethod = store.methodMode === 'auto' ? autoMethodId : store.method;
+  const autoMadhab = prayerLib.resolveAutoMadhab?.(place) ?? 'standard';
+  const effectiveMadhab = store.madhab === 'auto' ? autoMadhab : (store.madhab ?? 'standard');
+  const prayerArgs = { lat: store.lat, lng: store.lng, method: effectiveMethod, tz: store.tz, madhab: effectiveMadhab, adjustments: store.prayerAdjustments };
+  const times = useMemo(() => prayerTimesFor({ ...prayerArgs, date: now }), [store.lat, store.lng, effectiveMethod, effectiveMadhab, store.prayerAdjustments, store.tz, now]);
   const next = useMemo(() => {
     for (const k of FIVE_PRAYERS) if (times[k] && times[k] > now) return { key: k, at: times[k] };
-    const tomorrow = prayerTimesFor({ lat: store.lat, lng: store.lng, date: new Date(now.getTime() + 86400000), method: store.method, tz: store.tz });
+    const tomorrow = prayerTimesFor({ ...prayerArgs, date: new Date(now.getTime() + 86400000) });
     return { key: 'fajr', at: tomorrow.fajr };
-  }, [times, now, store]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [times, now, store.lat, store.lng, effectiveMethod, effectiveMadhab, store.prayerAdjustments, store.tz]);
   useEffect(() => {
     if (!store.adhan || !next.at) return;
     const key = `${todayKey()}-${next.key}`;
@@ -406,7 +434,7 @@ export default function App() {
     if (!anyOn || notifLib.notifPermission() !== 'granted') { notifLib.syncScheduleToSW([]); return undefined; }
     const base = new Date();
     const prayerDays = Array.from({ length: 7 }, (_, i) => {
-      const t = prayerTimesFor({ lat: store.lat, lng: store.lng, date: new Date(base.getTime() + i * 86400000), method: store.method, tz: store.tz });
+      const t = prayerTimesFor({ ...prayerArgs, date: new Date(base.getTime() + i * 86400000) });
       return Object.fromEntries(FIVE_PRAYERS.map((k) => [k, t[k]]));
     });
     const events = notifLib.buildEvents({
@@ -443,7 +471,7 @@ export default function App() {
       }, Math.max(0, e.at - Date.now())));
     return () => timers.forEach(clearTimeout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [notifSettings, lang, store.lat, store.lng, store.method, store.tz, store.todos, dayStamp]);
+  }, [notifSettings, lang, store.lat, store.lng, effectiveMethod, effectiveMadhab, store.prayerAdjustments, store.tz, store.todos, dayStamp]);
 
   const day = store.wird[todayKey()] ?? emptyWirdDay();
   const setDay = (patch) => setStore((s) => ({ ...s, wird: { ...s.wird, [todayKey()]: { ...(s.wird[todayKey()] ?? emptyWirdDay()), ...patch } } }));
@@ -473,15 +501,17 @@ export default function App() {
   });
   const wisdom = WISDOM.length ? WISDOM[(dayOfYear() * 24 + now.getHours()) % WISDOM.length] : null;
   const person = GREATS.length ? GREATS[dayOfYear() % GREATS.length] : null;
-  const methodObj = METHODS.find((m) => m.id === store.method);
+  const methodObj = METHODS.find((m) => m.id === effectiveMethod);
   const methodName = (lang === 'ar' && methodObj?.nameAr) ? methodObj.nameAr : (methodObj?.name ?? '');
+  const autoMethodObj = METHODS.find((m) => m.id === autoMethodId);
+  const autoMethodName = (lang === 'ar' && autoMethodObj?.nameAr) ? autoMethodObj.nameAr : (autoMethodObj?.name ?? '');
   const currentCity = CITIES.find((c) => c.name === store.cityName);
   const cityDisplay = currentCity ? cityLabel(currentCity, lang) : store.cityName;
-  const chooseCity = (name) => { const c = CITIES.find((x) => x.name === name); if (c) setStore((s) => ({ ...s, cityName: c.name, lat: c.lat, lng: c.lng, tz: c.tz || s.tz })); };
-  const applyLocation = (name, lat, lng, tz) => {
+  const chooseCity = (name) => { const c = CITIES.find((x) => x.name === name); if (c) setStore((s) => ({ ...s, cityName: c.name, lat: c.lat, lng: c.lng, tz: c.tz || s.tz, countryCode: c.countryCode ?? '' })); };
+  const applyLocation = (name, lat, lng, tz, countryCode = '') => {
     if (!locationLib.validCoords(lat, lng)) { setGpsError(tr('invalidCoords')); return; }
     setGpsError(''); setPlaceResults([]);
-    setStore((s) => ({ ...s, cityName: name, lat, lng, tz: tz || s.tz }));
+    setStore((s) => ({ ...s, cityName: name, lat, lng, tz: tz || s.tz, countryCode: countryCode || '' }));
   };
   const useGps = () => {
     if (!navigator.geolocation) { setGpsError(tr('gpsError')); return; }
@@ -513,7 +543,7 @@ export default function App() {
       {placeState === 'error' && <p className="notice" role="alert">{tr('error')}</p>}
       {placeState === 'empty' && <p className="notice">{tr('noPlaceResults')}</p>}
       {placeResults.map((r, i) => (
-        <button key={i} className="listitem" onClick={() => applyLocation(r.name, r.lat, r.lng, r.tz || locationLib.deviceTimeZone())}>
+        <button key={i} className="listitem" onClick={() => applyLocation(r.name, r.lat, r.lng, r.tz || locationLib.deviceTimeZone(), r.countryCode)}>
           <Icon name="pin" size={16} /> {r.name}
         </button>
       ))}
@@ -875,7 +905,7 @@ export default function App() {
             <h2 className="next-name">{tr(next.key)}</h2>
             <p className="next-time nowrap" dir="ltr">{fmtTime(lang, next.at, store.tz)}</p>
             <Countdown target={next.at} label={tr('remainingAdhan')} />
-            <p className="remaining-note">{tr('remainingAdhan')} — {store.method === 'Makkah' ? tr('ummAlQura') : methodName}</p>
+            <p className="remaining-note">{tr('remainingAdhan')} — {effectiveMethod === 'Makkah' ? tr('ummAlQura') : methodName}</p>
             <div className="times">
               {FIVE_PRAYERS.map((k) => <div key={k} className={next.key === k ? 'time active' : 'time'} aria-current={next.key === k ? 'true' : undefined}><span>{tr(k)}</span><strong className="nowrap" dir="ltr">{fmtTime(lang, times[k], store.tz)}</strong></div>)}
             </div>
@@ -1386,10 +1416,40 @@ export default function App() {
             </select>
           </label>
           <label className="row spread">{tr('method')}
-            <select value={store.method} onChange={(e) => setStore((s) => ({ ...s, method: e.target.value }))}>
+            <select value={store.methodMode === 'auto' ? 'auto' : store.method} aria-label={tr('method')}
+              onChange={(e) => setStore((s) => (e.target.value === 'auto' ? { ...s, methodMode: 'auto' } : { ...s, methodMode: 'manual', method: e.target.value }))}>
+              <option value="auto">{tr('autoMethod')} — {autoMethodName}</option>
               {METHODS.map((m) => <option key={m.id} value={m.id}>{lang === 'ar' && m.nameAr ? m.nameAr : m.name}</option>)}
             </select>
           </label>
+          {store.methodMode === 'auto' && <p className="notice">{tr('autoMethodNote').replace('{method}', autoMethodName)}</p>}
+          <label className="row spread">{tr('madhab')}
+            <select value={store.madhab ?? 'standard'} aria-label={tr('madhab')}
+              onChange={(e) => setStore((s) => ({ ...s, madhab: e.target.value }))}>
+              <option value="auto">{tr('madhabAuto')} — {tr(autoMadhab === 'hanafi' ? 'madhabHanafi' : 'madhabStandard')}</option>
+              <option value="standard">{tr('madhabStandard')}</option>
+              <option value="hanafi">{tr('madhabHanafi')}</option>
+            </select>
+          </label>
+          <p className="notice">{tr('madhabNote')}</p>
+          <h3>{tr('prayerAdjustments')}</h3>
+          <p className="notice">{tr('adjustmentsNote')}</p>
+          <div className="adjustgrid">
+            {PRAYER_KEYS.map((k) => (
+              <label key={k} className="adjustrow">
+                <span>{tr(k)}</span>
+                <span className="adjustinput">
+                  <input type="number" min="-30" max="30" step="1" inputMode="numeric" dir="ltr"
+                    value={store.prayerAdjustments?.[k] ?? 0} aria-label={`${tr('prayerAdjustments')} — ${tr(k)}`}
+                    onChange={(e) => setStore((s) => ({ ...s, prayerAdjustments: { ...DEFAULT_STORE.prayerAdjustments, ...(s.prayerAdjustments ?? {}), [k]: prayerLib.clampAdjustment?.(e.target.value) ?? 0 } }))} />
+                  <span>{tr('minutes')}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+          {PRAYER_KEYS.some((k) => (store.prayerAdjustments?.[k] ?? 0) !== 0) && (
+            <button className="primary" onClick={() => setStore((s) => ({ ...s, prayerAdjustments: { ...DEFAULT_STORE.prayerAdjustments } }))}>{tr('resetAdjustments')}</button>
+          )}
           <label className="row"><input type="checkbox" checked={store.adhan} onChange={(e) => setStore((s) => ({ ...s, adhan: e.target.checked }))} /> {tr('adhan')}</label>
           {locationPicker}
           <p className="notice">{tr('noDonations')}</p>

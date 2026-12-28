@@ -390,3 +390,10 @@ input[type=time],input[type=date],input[type=text]{
 .trust-card h3{margin:0 0 6px;color:var(--gold)}
 .trust-card p{margin:0;line-height:1.9}
 .trust-links{text-align:center;line-height:2}
+
+/* Prayer calculation settings: per-prayer minute adjustments */
+.adjustgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;margin:10px 0}
+.adjustrow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.adjustinput{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:14px}
+.adjustinput input[type=number]{width:76px;padding:11px;border:1px solid var(--line-soft);border-radius:14px;background:var(--bg2);color:var(--ink);min-height:44px;text-align:center}
+@media (max-width:420px){.adjustgrid{grid-template-columns:1fr}}
