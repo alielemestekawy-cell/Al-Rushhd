@@ -6,9 +6,29 @@
 <title>سياسة الخصوصية | Privacy Policy — رشد | Rushd</title>
 <meta name="description" content="سياسة خصوصية تطبيق رشد: لا حسابات، لا تتبع، لا إعلانات، لا جمع تبرعات. البيانات على جهاز المستخدم، مع إفصاح كامل عن الخدمات الخارجية. Rushd privacy policy: no accounts, no tracking, no ads, no donations, with full disclosure of external services." />
 <meta name="theme-color" content="#0b1d33" />
+<meta name="color-scheme" content="dark" />
+<script>
+  // Follow the app's saved appearance (light mode / interface text
+  // size) so this page never flashes navy for a light-mode user.
+  // Navy/gold dark stays the default; choice is read on-device only.
+  try {
+    var saved = JSON.parse(localStorage.getItem('al-rushd-v1') || 'null') || {};
+    var theme = saved.theme === 'light' ? 'light' : 'dark';
+    var sizes = { s: '93.75%', m: '100%', l: '112.5%', xl: '125%' };
+    var size = sizes[saved.uiFontSize] ? saved.uiFontSize : 'm';
+    var root = document.documentElement;
+    root.dataset.theme = theme;
+    root.dataset.uiFont = size;
+    root.style.colorScheme = theme;
+    root.style.fontSize = sizes[size];
+    document.querySelector('meta[name="theme-color"]').setAttribute('content', theme === 'light' ? '#f7f1df' : '#0b1d33');
+    document.querySelector('meta[name="color-scheme"]').setAttribute('content', theme);
+  } catch (e) { /* identity theme stays */ }
+</script>
 <link rel="icon" href="/icons/icon-192.png" />
 <style>
   :root { --navy:#0b1d33; --navy2:#122c4a; --gold:#d4af37; --gold-l:#e8c96e; --cream:#f5eedd; --muted:#c9d4e3; }
+  :root[data-theme="light"] { --navy:#f7f1df; --navy2:#fffaf0; --gold:#7d621a; --gold-l:#6b4e12; --cream:#14273f; --muted:#46586e; }
   * { box-sizing: border-box; }
   body { margin:0; background:var(--navy); color:var(--cream);
          font-family:"Segoe UI", Tahoma, "Noto Naskh Arabic", "Noto Sans Arabic", system-ui, sans-serif;
@@ -70,7 +90,8 @@
     <li>الورد والهدف اليومي والسلسلة، ومتتبع الصلاة والقضاء، وخطة الختمة،
     ومتتبع صيام رمضان وقضائه.</li>
     <li>علامات المصحف وموضع القراءة الأخير وسجل بحث الآيات الأخير، وحجم
-    الخط والسطوع وإعدادات النطق اللاتيني وصوت الأذكار.</li>
+    الخط والسطوع وإعدادات النطق اللاتيني وصوت الأذكار، والمظهر (الداكن/
+    الفاتح) وحجم خط الواجهة.</li>
     <li>مهامك التي تكتبها بنفسك ومواعيدها وتذكيراتها، وإعدادات الإشعارات
     والتذكيرات المخصصة.</li>
     <li>الختمات العائلية التي تنشئها أو تنضم إليها (العنوان وأسماء
@@ -207,7 +228,8 @@
       <li>Wird, daily goal and streak; prayer and qada tracker; khatmah
       plan; Ramadan fasting and qada tracker.</li>
       <li>Mushaf bookmarks, last reading position, recent verse searches,
-      font size and brightness, transliteration and adhkar-voice settings.</li>
+      font size and brightness, transliteration and adhkar-voice settings,
+      and appearance (dark/light) and interface text size.</li>
       <li>Tasks you write yourself with their dates and reminders, and
       notification and custom-reminder settings.</li>
       <li>Family khatmahs you create or join (title, participant names,
