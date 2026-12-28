@@ -244,7 +244,8 @@ const DEFAULT_STORE = {
   familyKhatmahs: [], // family khatmahs shared by code; no accounts/server — device only
   imsakMinutes: 10, // precaution minutes before Fajr in the imsakia, device only
   adhkar: {}, // { 'YYYY-MM-DD': { sabah:{i:count}, masa:{i:count} } }
-  hisnCounts: {}, // { 'chapterIdx:itemIdx': count }
+  hisnCounts: {}, // { 'chapterIdx:itemIdx': count } for hisnCountsDate only
+  hisnCountsDate: '', // civil day hisnCounts belongs to; a new day resets them
   tasbih: { idx: 0, counts: {}, targets: {}, total: 0, date: '', custom: [] }, // custom: user-added adhkar, device only
   notifications: notifLib.normalizeNotifications(),
   bookmarks: [], // [{ surah, ayah, text?, page?, juz?, createdAt? }] — many, device only
@@ -455,7 +456,7 @@ function KhatmahCard({ tr, lang, plan, lastReadPage, onCreate, onLog, onUndo, on
       <ProgressBar value={info.percent} />
       <p className="khatmah-quota">
         {tr('khatmahTodayQuota')}: <strong>{fmtNum(lang, info.quota)} {tr('pages')}</strong>
-        {' '}({tr('page')} {fmtNum(lang, info.quotaFrom)}–{fmtNum(lang, info.quotaTo)})
+        {info.quota > 0 && <>{' '}({tr('page')} {fmtNum(lang, info.quotaFrom)}–{fmtNum(lang, info.quotaTo)})</>}
         {info.todayLogged > 0 && <> · {tr('today')}: {fmtNum(lang, info.todayLogged)} {tr('pages')}</>}
       </p>
       <div className="khatmah-stats">
@@ -525,7 +526,8 @@ function FamilyKhatmahCard({ tr, lang, families, onChange, onOpenJuz }) {
       name: createName,
     });
     if (!created) return;
-    onChange([created, ...families].slice(0, familyLib.MAX_FAMILIES));
+    if (families.length >= familyLib.MAX_FAMILIES) { setMessage(tr('familyLimitReached')); return; }
+    onChange([created, ...families]);
     setSelectedId(created.id);
     setCreateTitle(''); setCreateName(''); setMessage('');
   };
@@ -533,6 +535,7 @@ function FamilyKhatmahCard({ tr, lang, families, onChange, onOpenJuz }) {
     const incoming = familyLib.decodeFamilyCode(importText);
     if (!incoming) { setMessage(tr('familyInvalidCode')); return; }
     const merged = familyLib.mergeFamily(families, incoming);
+    if (!merged.family) { setMessage(tr('familyLimitReached')); return; }
     onChange(merged.list);
     setSelectedId(merged.family.id);
     setImportText('');
@@ -1117,6 +1120,7 @@ export default function App({ initialStrings = null } = {}) {
   const [pageInput, setPageInput] = useState('');
   const [ayahInsight, setAyahInsight] = useState(null); // { surah, ayah, text, status, data } — tapped-ayah tafsir/translation panel
   const insightReqRef = useRef(0);
+  const surahReqRef = useRef(0); // drops stale surah loads when a newer open wins
   const [shareMsg, setShareMsg] = useState(''); // 'next' | 'prev' — Madinah-mushaf page-turn animation direction
   const [todoForm, setTodoForm] = useState({ text: '', date: todayKey(), time: '09:00', priority: 'normal', repeat: 'once', remind: true });
   const [todoFilter, setTodoFilter] = useState('active');
@@ -1132,6 +1136,7 @@ export default function App({ initialStrings = null } = {}) {
   const [placeState, setPlaceState] = useState('');
   const [manualLat, setManualLat] = useState('');
   const [manualLng, setManualLng] = useState('');
+  const [manualTz, setManualTz] = useState(''); // '' = follow current place until picked for manual coords
   const [customForm, setCustomForm] = useState({ text: '', time: '08:00', date: todayKey(), repeat: 'daily', weekday: new Date().getDay() });
   const firedNotifs = useRef(null);
   const audioRef = useRef(null);
@@ -1545,7 +1550,10 @@ export default function App({ initialStrings = null } = {}) {
     [store.fastingTracker],
   );
   const fastingSummary = useMemo(
-    () => ramadanLib.fastingSummary(fastingTracker, ramadanInfo?.days.map((d) => d.dateKey) ?? []),
+    () => ramadanLib.fastingSummary(
+      fastingTracker,
+      (ramadanInfo?.summaryDays ?? ramadanInfo?.days ?? []).map((d) => d.dateKey),
+    ),
     [fastingTracker, ramadanInfo],
   );
   const imsakMinutes = ramadanLib.normalizeImsakMinutes(store.imsakMinutes);
@@ -1712,12 +1720,12 @@ export default function App({ initialStrings = null } = {}) {
         <input type="number" step="any" inputMode="decimal" value={manualLng} onChange={(e) => setManualLng(e.target.value)} placeholder={tr('longitude')} aria-label={tr('longitude')} dir="ltr" />
       </div>
       <label className="row spread">{tr('timezone')}
-        <select value={store.tz} onChange={(e) => setStore((s) => ({ ...s, tz: e.target.value }))} aria-label={tr('timezone')}>
-          {[...new Set([store.tz, ...locationLib.timeZones()])].map((z) => <option key={z} value={z}>{z}</option>)}
+        <select value={manualTz || store.tz} onChange={(e) => setManualTz(e.target.value)} aria-label={tr('timezone')}>
+          {[...new Set([manualTz || store.tz, store.tz, ...locationLib.timeZones()])].map((z) => <option key={z} value={z}>{z}</option>)}
         </select>
       </label>
       <button className="primary" disabled={manualLat === '' || manualLng === ''}
-        onClick={() => applyLocation(tr('manualLocation'), Number(manualLat), Number(manualLng), store.tz)}>
+        onClick={() => applyLocation(tr('manualLocation'), Number(manualLat), Number(manualLng), manualTz || store.tz)}>
         {tr('applyLocation')}
       </button>
       {gpsError && <p className="notice" role="alert">{gpsError}</p>}
@@ -1823,15 +1831,18 @@ export default function App({ initialStrings = null } = {}) {
   async function openSurah(n, ayah = 1) {
     const maxAyah = AYAH_COUNTS[n - 1] || ayah;
     const target = Math.max(1, Math.min(maxAyah, Number(ayah) || 1));
+    const req = surahReqRef.current + 1;
+    surahReqRef.current = req;
     stopSync(); closeAyahInsight();
     setSurah(n); setTargetAyah(target); setMushafGroup(groupOfAyah(target)); setPageTurn(''); setQuranState('loading'); setAyahs([]);
     try {
       const list = await quranApi.fetchSurah(n, lang);
+      if (surahReqRef.current !== req) return; // a newer surah open won
       setAyahs(list); setQuranState('');
       // Only a surah that actually loaded becomes the resume point; a
       // failed open never overwrites where the reader left off.
       saveLastRead(n, target, list);
-    } catch { setQuranState('error'); }
+    } catch { if (surahReqRef.current === req) setQuranState('error'); }
   }
   async function doVerseSearch(queryOverride) {
     const q = String(queryOverride ?? verseQuery).trim();
@@ -1930,18 +1941,27 @@ export default function App({ initialStrings = null } = {}) {
     setStore((s) => ({ ...s, adhkar: { ...s.adhkar, [todayKey()]: { ...(s.adhkar[todayKey()] ?? {}), [adhkarKind]: nextCounts } } }));
     setDay({ [adhkarKind]: false });
   };
+  // Hisn counters belong to one civil day (like morning/evening adhkar):
+  // yesterday's counts never carry into today.
+  const hisnToday = todayKey();
+  const hisnCounts = store.hisnCountsDate === hisnToday && store.hisnCounts && typeof store.hisnCounts === 'object'
+    ? store.hisnCounts : {};
   const bumpHisn = (chapter, i, target) => {
     const key = `${chapter}:${i}`;
-    if ((store.hisnCounts[key] ?? 0) + 1 === target) setCountAnnounce(tr('completed'));
+    if ((hisnCounts[key] ?? 0) + 1 === target) setCountAnnounce(tr('completed'));
     setStore((s) => {
-      const cur = s.hisnCounts[key] ?? 0;
+      const base = s.hisnCountsDate === hisnToday && s.hisnCounts ? s.hisnCounts : {};
+      const cur = base[key] ?? 0;
       if (cur >= target) return s;
-      return { ...s, hisnCounts: { ...s.hisnCounts, [key]: cur + 1 } };
+      return { ...s, hisnCountsDate: hisnToday, hisnCounts: { ...base, [key]: cur + 1 } };
     });
   };
   const resetHisn = (chapter, i) => {
     const key = `${chapter}:${i}`;
-    setStore((s) => ({ ...s, hisnCounts: { ...s.hisnCounts, [key]: 0 } }));
+    setStore((s) => {
+      const base = s.hisnCountsDate === hisnToday && s.hisnCounts ? s.hisnCounts : {};
+      return { ...s, hisnCountsDate: hisnToday, hisnCounts: { ...base, [key]: 0 } };
+    });
   };
 
   /* Individual-dhikr favorites, by dhikr id, stored only on this device.
@@ -2071,10 +2091,10 @@ export default function App({ initialStrings = null } = {}) {
     const item = list[autoHisn.index];
     if (!item) { setAutoHisn(null); return undefined; }
     const target = numOf(item.count, 1);
-    const cur = store.hisnCounts[`${autoHisn.chapter}:${autoHisn.index}`] ?? 0;
+    const cur = hisnCounts[`${autoHisn.chapter}:${autoHisn.index}`] ?? 0;
     if (cur >= target) {
       const nextIndex = list.findIndex((a, j) => j > autoHisn.index
-        && (store.hisnCounts[`${autoHisn.chapter}:${j}`] ?? 0) < numOf(a.count, 1));
+        && (hisnCounts[`${autoHisn.chapter}:${j}`] ?? 0) < numOf(a.count, 1));
       const id = setTimeout(() => {
         if (nextIndex === -1) { setAutoHisn(null); return; }
         setHisnItemQuery('');
@@ -2087,7 +2107,7 @@ export default function App({ initialStrings = null } = {}) {
     if (target === 1) return undefined; // single-count dhikr: wait for the user's tap
     const id = setInterval(() => bumpHisn(autoHisn.chapter, autoHisn.index, target), autoIntervalMs);
     return () => clearInterval(id);
-  }, [autoHisn, hisnChapter, store.hisnCounts, autoIntervalMs]);
+  }, [autoHisn, hisnChapter, hisnCounts, autoIntervalMs]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const tasbih = store.tasbih;
   const tasbihCustom = Array.isArray(tasbih.custom) ? tasbih.custom : [];
@@ -2568,7 +2588,7 @@ export default function App({ initialStrings = null } = {}) {
           <p className="notice">{tr('virtueNote')}</p>
           {currentHisnItems.length === 0 && <Empty text={tr('noResults')} />}
           {currentHisnItems.map(({ item: a, index: i }) => {
-            const key = `${hisnChapter}:${i}`; const target = numOf(a.count, 1); const cur = store.hisnCounts[key] ?? 0;
+            const key = `${hisnChapter}:${i}`; const target = numOf(a.count, 1); const cur = hisnCounts[key] ?? 0;
             const running = autoHisn?.chapter === hisnChapter && autoHisn?.index === i;
             return (
               <article key={`${hisnChapter}-${a.id}-${i}`} id={`hisn-${hisnChapter}-${i}`} className={'card dhikr' + (running ? ' auto-running' : '')}>
@@ -2630,7 +2650,7 @@ export default function App({ initialStrings = null } = {}) {
           {quranState === 'loading' && <p>{tr('loading')}</p>}
           {quranState === 'error' && <p className="notice">{tr('error')}</p>}
           {surah === null ? null : (<>
-            <button className="back" onClick={() => { setSurah(null); setMushafPanel('index'); }}>← {tr('mushafIndex')}</button>
+            <button className="back" onClick={() => { surahReqRef.current += 1; setSurah(null); setMushafPanel('index'); }}>← {tr('mushafIndex')}</button>
             <h3><span className="surah-name">{SURAHS[surah - 1]?.name}</span> · {SURAHS[surah - 1]?.englishName}</h3>
             <div className="row mushafbar">
               <button disabled={surah <= 1} onClick={() => openSurah(surah - 1)}>{tr('previousSurah')}</button>
