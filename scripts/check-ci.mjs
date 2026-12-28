@@ -229,6 +229,23 @@ for (const key of ['iFeel', 'iFeelHint', 'feelingWorry', 'feelingDistress', 'fee
   'feelingJoy']) {
   check(referenceKeys.includes(key), `missing I-feel string ${key}`);
 }
+// Spoken qibla guidance (UI/UX P2-3): local device voice only,
+// compass heading session-only and never stored.
+for (const needle of ['qibla-voice', 'qiblaSpoken', 'startQiblaGuidance',
+  'stopQiblaGuidance', 'deviceorientationabsolute']) {
+  check(appSource.includes(needle), `App.jsx spoken qibla guidance missing: ${needle}`);
+}
+check(read('src/lib/qiblaVoice.js').includes('localService === true'),
+  'qibla voice must only use a local device voice');
+check(!/localStorage[^\n]*[Hh]eading/.test(appSource),
+  'compass heading must never be stored');
+for (const key of ['qiblaSpoken', 'qiblaSpeakDirection', 'qiblaStartGuidance',
+  'qiblaStopGuidance', 'qiblaVoiceNote', 'qiblaVoiceUnavailable', 'qiblaBearing',
+  'qiblaTurnRight', 'qiblaTurnLeft', 'qiblaFacing', 'qiblaCompassUnavailable',
+  'dirNorth', 'dirNorthEast', 'dirEast', 'dirSouthEast', 'dirSouth',
+  'dirSouthWest', 'dirWest', 'dirNorthWest']) {
+  check(referenceKeys.includes(key), `missing spoken-qibla string ${key}`);
+}
 // Tablet + landscape two-column layout (UI/UX P1-4): wide screens
 // split home and card lists into two columns, short landscape
 // reclaims height, and the Mushaf stays one readable column.
@@ -295,6 +312,8 @@ check(css.includes('.mushaf-theme-night') && css.includes('.mushaf-theme-white')
   'mushaf page theme styles are missing');
 check(css.includes('.feelings-chips') && css.includes('.feeling-chip.active'),
   'I-feel chip styles are missing');
+check(css.includes('.qibla-voice') && css.includes('.qibla-guidance'),
+  'spoken qibla guidance styles are missing');
 check(css.includes('.empty-state') && css.includes('.loading-state')
   && css.includes('.completion-note') && css.includes('.skeleton-bar'),
   'empty / loading / calm-completion state styles are missing');
