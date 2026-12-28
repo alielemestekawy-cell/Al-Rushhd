@@ -430,6 +430,8 @@ export default function App() {
   const suppressAyahClickRef = useRef(0);
   const [mushafPanel, setMushafPanel] = useState('index'); // index|juz|pages|search|settings|null
   const [pageInput, setPageInput] = useState('');
+  const [ayahInsight, setAyahInsight] = useState(null); // { surah, ayah, text, status, data } — tapped-ayah tafsir/translation panel
+  const insightReqRef = useRef(0);
   const [shareMsg, setShareMsg] = useState(''); // 'next' | 'prev' — Madinah-mushaf page-turn animation direction
   const [todoForm, setTodoForm] = useState({ text: '', date: todayKey(), time: '09:00', priority: 'normal', repeat: 'once', remind: true });
   const [todoFilter, setTodoFilter] = useState('active');
@@ -696,10 +698,29 @@ export default function App() {
     const next = Math.max(0, Math.min(total - 1, g));
     const first = next * MUSHAF_GROUP_SIZE + 1;
     setPageTurn(next > mushafGroup ? 'next' : next < mushafGroup ? 'prev' : '');
-    setMushafGroup(next); setTargetAyah(first);
+    setMushafGroup(next); setTargetAyah(first); closeAyahInsight();
     saveLastRead(surah, first);
     if (scroll) setTimeout(() => document.getElementById('mushaf-article')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
   };
+  // Ayah tap (fifth P0): tapping an ayah keeps saving the reading place
+  // and now also opens its Tafsir al-Muyassar + meaning translation
+  // (quranApi.fetchAyahInsight). A request counter drops stale replies
+  // when the reader taps another ayah or navigates away mid-fetch.
+  const closeAyahInsight = () => { insightReqRef.current += 1; setAyahInsight(null); };
+  async function openAyahInsight(a) {
+    if (surah === null || !a) return;
+    setTargetAyah(a.n); saveLastRead(surah, a.n);
+    const req = insightReqRef.current + 1;
+    insightReqRef.current = req;
+    setAyahInsight({ surah, ayah: a.n, text: a.text, status: 'loading', data: null });
+    setTimeout(() => document.getElementById('ayah-insight')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 80);
+    try {
+      const data = await quranApi.fetchAyahInsight(surah, a.n, lang);
+      if (insightReqRef.current === req) setAyahInsight({ surah, ayah: a.n, text: a.text, status: '', data });
+    } catch {
+      if (insightReqRef.current === req) setAyahInsight({ surah, ayah: a.n, text: a.text, status: 'error', data: null });
+    }
+  }
   // Finger swipe on the mushaf page (Ali's request): drag horizontally and
   // the page follows the finger with a 3D turn; releasing past a clear
   // threshold (or a quick flick) flips to the next/previous 15-ayah group,
@@ -762,7 +783,7 @@ export default function App() {
   async function openSurah(n, ayah = 1) {
     const maxAyah = Number(SURAHS[n - 1]?.ayahs) || ayah;
     const target = Math.max(1, Math.min(maxAyah, Number(ayah) || 1));
-    stopSync();
+    stopSync(); closeAyahInsight();
     setSurah(n); setTargetAyah(target); setMushafGroup(groupOfAyah(target)); setPageTurn(''); setQuranState('loading'); setAyahs([]);
     try {
       const list = await quranApi.fetchSurah(n, lang);
@@ -829,7 +850,7 @@ export default function App() {
     syncRef.current = { surah: surahNum, ayah: n, edition, errors: syncRef.current.errors ?? 0 };
     el.src = quranApi.ayahAudioUrl(edition, a.global);
     el.play().catch(() => {});
-    setPlayingAyah(n); setSyncPaused(false); setTargetAyah(n); if (groupOfAyah(n) !== mushafGroup) setPageTurn(groupOfAyah(n) > mushafGroup ? 'next' : 'prev'); setMushafGroup(groupOfAyah(n));
+    setPlayingAyah(n); setSyncPaused(false); setTargetAyah(n); closeAyahInsight(); if (groupOfAyah(n) !== mushafGroup) setPageTurn(groupOfAyah(n) > mushafGroup ? 'next' : 'prev'); setMushafGroup(groupOfAyah(n));
     saveLastRead(surahNum, n, list);
     setTimeout(() => document.getElementById(`ayah-${n}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
     const nextA = list.find((x) => x.n === n + 1); // preload the next ayah for a gapless step
@@ -1279,7 +1300,7 @@ export default function App() {
                 <Icon name="bookmark" size={16} /> {isBookmarked(surah, targetAyah) ? '✓' : ''}
               </button>
             </div>
-            {ayahs.length > 0 && <p className="notice">{tr('tapAyahSave')}</p>}
+            {ayahs.length > 0 && <p className="notice">{tr('ayahTapHint')}</p>}
             <div className="card">
               <h3>{tr('syncedRecitation')}</h3>
               <div className="row syncbar">
@@ -1345,8 +1366,8 @@ export default function App() {
               {ayahs.slice(mushafGroup * MUSHAF_GROUP_SIZE, mushafGroup * MUSHAF_GROUP_SIZE + MUSHAF_GROUP_SIZE).map((a) => (
                 <span key={a.n} id={`ayah-${a.n}`} className={`mushaf-ayah${a.n === playingAyah ? ' playing' : a.n === targetAyah ? ' current' : ''}${isBookmarked(surah, a.n) ? ' bookmarked' : ''}`}
                   role="button" tabIndex="0" aria-label={`${tr('verse')} ${a.n}${isBookmarked(surah, a.n) ? ` — ${tr('bookmarks')}` : ''}`}
-                  onClick={() => { setTargetAyah(a.n); saveLastRead(surah, a.n); }}
-                  onKeyDown={(e) => { if (e.key === 'Enter') { setTargetAyah(a.n); saveLastRead(surah, a.n); } }}>
+                  onClick={() => openAyahInsight(a)}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openAyahInsight(a); } }}>
                   {a.text} <span className="ayahnum" aria-hidden="true"><span>{String(a.n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d])}</span></span>{' '}
                 </span>
               ))}
@@ -1360,6 +1381,33 @@ export default function App() {
               )}
             </article>
             </div>
+            {ayahInsight && ayahInsight.surah === surah && (
+              <section id="ayah-insight" className="card ayah-insight" aria-live="polite">
+                <div className="row spread">
+                  <h3>{tr('ayahInsight')} · <span className="surah-name">{SURAHS[surah - 1]?.name}</span> · {tr('verse')} {fmtNum(lang, ayahInsight.ayah)}</h3>
+                  <button onClick={closeAyahInsight}>{tr('hide')}</button>
+                </div>
+                <p className="arabic" lang="ar" dir="rtl">{ayahInsight.text}</p>
+                {ayahInsight.status === 'loading' && <p>{tr('loading')}</p>}
+                {ayahInsight.status === 'error' && (<>
+                  <p className="notice" role="alert">{tr('error')}</p>
+                  <button className="primary" onClick={() => openAyahInsight(ayahs.find((x) => x.n === ayahInsight.ayah))}>{tr('retry')}</button>
+                </>)}
+                {ayahInsight.data && (<>
+                  <h4>{tr('tafsirMuyassar')}</h4>
+                  {lang !== 'ar' && <p className="notice">{tr('tafsirArabicOnly')}</p>}
+                  <p className="insight-tafsir" lang="ar" dir="rtl">{ayahInsight.data.tafsir}</p>
+                  <p className="source">{tr('insightSource').replace('{edition}', ayahInsight.data.tafsirEditionName ? `${ayahInsight.data.tafsirEditionName} (${ayahInsight.data.tafsirEdition})` : ayahInsight.data.tafsirEdition)}</p>
+                  <h4>{tr('meaningTranslation')}</h4>
+                  {lang === 'ar' ? <p className="notice">{tr('translationArabicOriginal')}</p>
+                    : ayahInsight.data.translationAvailable ? (<>
+                      <p className="translation" dir={dirOf(lang)}>{ayahInsight.data.translation}</p>
+                      <p className="source">{tr('insightSource').replace('{edition}', ayahInsight.data.translationEditionName ? `${ayahInsight.data.translationEditionName} (${ayahInsight.data.translationEdition})` : ayahInsight.data.translationEdition)}</p>
+                    </>)
+                    : <p className="notice">{tr('translationUnavailable')}</p>}
+                </>)}
+              </section>
+            )}
             {ayahs.slice(mushafGroup * MUSHAF_GROUP_SIZE, mushafGroup * MUSHAF_GROUP_SIZE + MUSHAF_GROUP_SIZE).some((a) => a.translation) &&
               ayahs.slice(mushafGroup * MUSHAF_GROUP_SIZE, mushafGroup * MUSHAF_GROUP_SIZE + MUSHAF_GROUP_SIZE).map((a) => a.translation && (
               <p key={a.n} className="translation"><strong>{fmtNum(lang, a.n)}.</strong> {a.translation}</p>

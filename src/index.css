@@ -435,3 +435,11 @@ input[type=time],input[type=date],input[type=text]{
 .bookmark-snippet{display:block;color:var(--muted);font-family:var(--quran);line-height:1.9;margin-top:4px}
 .mushaf-page .mushaf-ayah.bookmarked{box-shadow:inset 0 -3px 0 rgba(138,109,47,.75)}
 .mushaf-page .mushaf-ayah.bookmarked .ayahnum{color:#8a6d2f}
+
+/* Ayah tap: Tafsir al-Muyassar + meaning translation (fifth P0, 2026-12-28) */
+.ayah-insight h3{margin:0;color:var(--gold)}
+.ayah-insight h4{margin:18px 0 6px;color:var(--gold);font-size:18px}
+.ayah-insight .arabic{margin:10px 0 4px}
+.insight-tafsir{font-family:var(--serif);font-size:19px;line-height:2.05;text-align:justify;margin:6px 0}
+.ayah-insight .source{margin:4px 0 0}
+.ayah-insight button{min-height:44px}
