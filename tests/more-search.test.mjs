@@ -1,0 +1,128 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  MORE_GROUPS,
+  MORE_ITEM_IDS,
+  matchesSearch,
+  normalizeSearchText,
+  parseAyahReference,
+  searchDhikr,
+  searchSections,
+  searchSurahs,
+} from '../src/lib/moreSearch.js';
+
+test('More is four titled groups holding the fifteen destinations once', () => {
+  assert.deepEqual(MORE_GROUPS.map((g) => g.id), ['quran', 'trackers', 'tools', 'settings']);
+  assert.deepEqual(MORE_GROUPS.map((g) => g.labelKey), [
+    'moreGroupQuranWird', 'moreGroupTrackers', 'moreGroupTools', 'moreGroupSettingsTrust',
+  ]);
+  assert.equal(MORE_ITEM_IDS.length, 15);
+  assert.equal(new Set(MORE_ITEM_IDS).size, 15);
+  assert.deepEqual([...MORE_ITEM_IDS].sort(), [
+    'audio', 'family', 'greats', 'khatmah', 'library', 'notifications',
+    'offline', 'qibla', 'quran', 'ramadan', 'settings', 'tasbih',
+    'todos', 'tracker', 'trust',
+  ]);
+});
+
+test('search folding ignores tashkeel and common Arabic variants', () => {
+  assert.equal(normalizeSearchText('ٱلرَّحْمَٰنِ'), 'الرحمن');
+  assert.equal(matchesSearch('الرحمن', 'بسم الله الرحمن الرحيم'), true);
+  assert.equal(matchesSearch('صلاه', 'الصلاة'), true);
+  assert.equal(matchesSearch('QIBLA', 'Qibla direction'), true);
+  assert.equal(matchesSearch('زكاة', 'الصلاة'), false);
+  assert.equal(matchesSearch('دخول المنزل', 'الذكر عند دخول المنزل'), true);
+  assert.equal(matchesSearch('دخول المسجد', 'الذكر عند دخول المنزل'), false);
+});
+
+test('section search ranks exact and prefix labels first', () => {
+  const sections = [
+    { id: 'audio', label: 'Qur’an Audio Library', aliases: ['المكتبة الصوتية'] },
+    { id: 'quran', label: 'Qur’an & Wird', aliases: ['القرآن الكريم والورد'] },
+    { id: 'library', label: 'Islamic Library', aliases: ['المكتبة الإسلامية'] },
+    { id: 'tasbih', label: 'Tasbih', aliases: ['السبحة'] },
+  ];
+  assert.deepEqual(searchSections('library', sections).map((s) => s.id), ['library', 'audio']);
+  assert.deepEqual(searchSections('السبحة', sections).map((s) => s.id), ['tasbih']);
+  assert.deepEqual(searchSections('قرآن', sections).map((s) => s.id), ['quran']);
+  assert.deepEqual(searchSections('', sections), []);
+  assert.deepEqual(searchSections('زكاة', sections), []);
+});
+
+const dhikrFixture = {
+  sabah: [
+    { id: 1, text: 'أعوذ بكلمات الله التامات من شر ما خلق' },
+    { id: 2, text: 'سبحان الله وبحمده' },
+  ],
+  masa: [
+    { id: 1, text: 'أعوذ بكلمات الله التامات من شر ما خلق' },
+    { id: 3, text: 'أمسينا وأمسى الملك لله' },
+  ],
+  chapters: [
+    {
+      id: 27, title: 'أذكار الصباح والمساء', titleEn: 'Morning and evening',
+      adhkar: [
+        { id: 1, text: 'أعوذ بكلمات الله التامات من شر ما خلق' },
+        { id: 4, text: 'اللهم بك أصبحنا وبك أمسينا' },
+      ],
+    },
+    {
+      id: 11, title: 'الذكر عند دخول المنزل', titleEn: 'Entering the home',
+      adhkar: [{ id: 5, text: 'بسم الله ولجنا وبسم الله خرجنا' }],
+    },
+  ],
+};
+
+test('dhikr search dedupes by id and opens the first surface', () => {
+  const { results, total } = searchDhikr('كلمات الله', dhikrFixture);
+  assert.equal(total, 1);
+  assert.equal(results[0].kind, 'dhikr');
+  assert.equal(results[0].surface, 'adhkar');
+  assert.equal(results[0].adhkarKind, 'sabah');
+  assert.equal(results[0].index, 0);
+});
+
+test('dhikr search reaches Hisn-only items and matching chapters', () => {
+  const item = searchDhikr('ولجنا', dhikrFixture);
+  assert.equal(item.total, 1);
+  assert.deepEqual(
+    [item.results[0].surface, item.results[0].chapterIdx, item.results[0].index],
+    ['hisn', 1, 0],
+  );
+  const chapter = searchDhikr('دعاء دخول المنزل', dhikrFixture);
+  assert.equal(chapter.results[0].kind, 'chapter');
+  assert.equal(chapter.results[0].chapterIdx, 1);
+  const limited = searchDhikr('الله', { ...dhikrFixture, limit: 2 });
+  assert.equal(limited.results.length, 2);
+  assert.ok(limited.total > 2);
+});
+
+test('surah search matches name, transliteration and number', () => {
+  const surahs = [
+    { n: 1, name: 'الفاتحة', englishName: 'Al-Fatiha' },
+    { n: 2, name: 'البقرة', englishName: 'Al-Baqara' },
+    { n: 18, name: 'الكهف', englishName: 'Al-Kahf' },
+  ];
+  const fields = (s) => [s.name, s.englishName, String(s.n)];
+  assert.deepEqual(searchSurahs('الكهف', surahs, fields).map((s) => s.n), [18]);
+  assert.deepEqual(searchSurahs('kahf', surahs, fields).map((s) => s.n), [18]);
+  assert.deepEqual(searchSurahs('2', surahs, fields).map((s) => s.n), [2]);
+});
+
+test('ayah references parse numeric, Arabic digits and surah names', () => {
+  const counts = [7, 286, 200];
+  counts[17] = 110;
+  const surahs = [
+    { n: 2, name: 'البقرة', englishName: 'Al-Baqara' },
+    { n: 18, name: 'الكهف', englishName: 'Al-Kahf' },
+  ];
+  assert.deepEqual(parseAyahReference('2:255', counts, surahs), { surah: 2, ayah: 255 });
+  assert.deepEqual(parseAyahReference('٢:٢٥٥', counts, surahs), { surah: 2, ayah: 255 });
+  assert.deepEqual(parseAyahReference('البقرة 255', counts, surahs), { surah: 2, ayah: 255 });
+  assert.deepEqual(parseAyahReference('سورة الكهف 10', counts, surahs), { surah: 18, ayah: 10 });
+  assert.deepEqual(parseAyahReference('Al-Kahf 10', counts, surahs), { surah: 18, ayah: 10 });
+  assert.equal(parseAyahReference('2:999', counts, surahs), null);
+  assert.equal(parseAyahReference('999:1', counts, surahs), null);
+  assert.equal(parseAyahReference('الرحمن', counts, surahs), null);
+  assert.equal(parseAyahReference('', counts, surahs), null);
+});
