@@ -772,3 +772,22 @@ html[data-theme="light"] .mushaf-page{box-shadow:0 14px 34px rgba(107,78,18,.28)
 .onboarding-card .primary{margin:6px 0}
 .onboarding-actions{flex-wrap:wrap;margin-top:20px}
 .onboarding-next{margin-inline-start:auto}
+
+/* Counting vibration + full-area tap (UI/UX P0-5, 2026-12-28):
+   tapping anywhere on a dhikr card or the tasbih screen counts
+   (controls excluded in src/lib/haptics.js). Manipulation touch
+   action removes the double-tap zoom delay so rapid counting is
+   not swallowed; the tasbih card stretches toward the full
+   screen height above the bottom navigation. Press feedback is
+   a quiet outline only, and reduced motion removes it. */
+.tap-count{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.dhikr.tap-count{cursor:pointer}
+.dhikr.tap-count:active{outline:2px solid var(--gold);outline-offset:2px}
+.tasbih-screen{min-height:calc(100dvh - 220px);cursor:pointer}
+.tasbihbtn{touch-action:manipulation}
+.tasbihbtn:active{transform:scale(.98)}
+.counter{touch-action:manipulation}
+@media(prefers-reduced-motion:reduce){
+  .dhikr.tap-count:active{outline:none}
+  .tasbihbtn:active{transform:none}
+}

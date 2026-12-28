@@ -27,6 +27,7 @@ import * as homeLayoutLib from './lib/homeLayout.js';
 import * as moreSearchLib from './lib/moreSearch.js';
 import * as appearanceLib from './lib/appearance.js';
 import * as onboardingLib from './lib/onboarding.js';
+import * as hapticsLib from './lib/haptics.js';
 import { LANGUAGES, dirOf, loadStringBundle, translateFrom } from './i18n.js';
 import { loadContentLocale } from './data/content-i18n/index.js';
 
@@ -272,6 +273,7 @@ const DEFAULT_STORE = {
   onboardingDone: false, // optional 3-step first-run setup; existing stores migrate to true — device only
   theme: 'dark', // 'dark' (navy/gold identity, default) | 'light' — device only
   uiFontSize: 'm', // 's' | 'm' | 'l' | 'xl' whole-interface text size — device only
+  vibration: true, // counting vibration (tasbih/adhkar); off in Settings, device only
 };
 
 function normalizeStore(parsed) {
@@ -288,7 +290,7 @@ function normalizeStore(parsed) {
       countryCode: typeof parsed.countryCode === 'string' && parsed.countryCode ? parsed.countryCode : (knownCity?.countryCode ?? ''),
     };
     const wirdNorm = dailyGoal.normalizeWird(parsed.wird);
-    return { ...DEFAULT_STORE, ...parsed, ...prayerMigration, prayerTracker: prayerTrackerLib.seedFromWird(parsed.prayerTracker, wirdNorm), tasbih: { ...DEFAULT_STORE.tasbih, ...(parsed.tasbih ?? {}), custom: Array.isArray(parsed.tasbih?.custom) ? parsed.tasbih.custom.filter((x) => typeof x === 'string' && x.trim()) : [] }, todos: Array.isArray(parsed.todos) ? parsed.todos : [], bookmarks: normalizeBookmarks(parsed.bookmarks), lastRead: normalizeQuranPosition(parsed.lastRead), mushafBookmark: normalizeQuranPosition(parsed.mushafBookmark, { withText: true }), quranSearchHistory: Array.isArray(parsed.quranSearchHistory) ? [...new Set(parsed.quranSearchHistory.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim()))].slice(0, 8) : [], adhkarFavs: Array.isArray(parsed.adhkarFavs) ? [...new Set(parsed.adhkarFavs.map((x) => String(x)).filter(Boolean))] : [], autoCounterInterval: [1, 2, 3, 5, 10].includes(Number(parsed.autoCounterInterval)) ? Number(parsed.autoCounterInterval) : 2, adhkarVoiceRate: adhkarVoice.normalizeVoiceRate(parsed.adhkarVoiceRate), showTranslit: typeof parsed.showTranslit === 'boolean' ? parsed.showTranslit : null, adhkarFontSize: transliterateLib.normalizeAdhkarFontSize(parsed.adhkarFontSize), goals: dailyGoal.normalizeGoals(parsed.goals), wird: wirdNorm, khatmah: khatmahLib.normalizeKhatmah(parsed.khatmah), familyKhatmahs: familyLib.normalizeFamilies(parsed.familyKhatmahs), fastingTracker: ramadanLib.normalizeFastingTracker(parsed.fastingTracker), imsakMinutes: ramadanLib.normalizeImsakMinutes(parsed.imsakMinutes), notifications: notifLib.normalizeNotifications(parsed.notifications), seenHome: parsed.seenHome === true, homeOpen: homeLayoutLib.normalizeHomeOpen(parsed.homeOpen), theme: appearanceLib.normalizeTheme(parsed.theme), uiFontSize: appearanceLib.normalizeUiFontSize(parsed.uiFontSize), onboardingDone: onboardingLib.normalizeOnboardingDone(parsed.onboardingDone) };
+    return { ...DEFAULT_STORE, ...parsed, ...prayerMigration, prayerTracker: prayerTrackerLib.seedFromWird(parsed.prayerTracker, wirdNorm), tasbih: { ...DEFAULT_STORE.tasbih, ...(parsed.tasbih ?? {}), custom: Array.isArray(parsed.tasbih?.custom) ? parsed.tasbih.custom.filter((x) => typeof x === 'string' && x.trim()) : [] }, todos: Array.isArray(parsed.todos) ? parsed.todos : [], bookmarks: normalizeBookmarks(parsed.bookmarks), lastRead: normalizeQuranPosition(parsed.lastRead), mushafBookmark: normalizeQuranPosition(parsed.mushafBookmark, { withText: true }), quranSearchHistory: Array.isArray(parsed.quranSearchHistory) ? [...new Set(parsed.quranSearchHistory.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim()))].slice(0, 8) : [], adhkarFavs: Array.isArray(parsed.adhkarFavs) ? [...new Set(parsed.adhkarFavs.map((x) => String(x)).filter(Boolean))] : [], autoCounterInterval: [1, 2, 3, 5, 10].includes(Number(parsed.autoCounterInterval)) ? Number(parsed.autoCounterInterval) : 2, adhkarVoiceRate: adhkarVoice.normalizeVoiceRate(parsed.adhkarVoiceRate), showTranslit: typeof parsed.showTranslit === 'boolean' ? parsed.showTranslit : null, adhkarFontSize: transliterateLib.normalizeAdhkarFontSize(parsed.adhkarFontSize), goals: dailyGoal.normalizeGoals(parsed.goals), wird: wirdNorm, khatmah: khatmahLib.normalizeKhatmah(parsed.khatmah), familyKhatmahs: familyLib.normalizeFamilies(parsed.familyKhatmahs), fastingTracker: ramadanLib.normalizeFastingTracker(parsed.fastingTracker), imsakMinutes: ramadanLib.normalizeImsakMinutes(parsed.imsakMinutes), notifications: notifLib.normalizeNotifications(parsed.notifications), seenHome: parsed.seenHome === true, homeOpen: homeLayoutLib.normalizeHomeOpen(parsed.homeOpen), theme: appearanceLib.normalizeTheme(parsed.theme), uiFontSize: appearanceLib.normalizeUiFontSize(parsed.uiFontSize), onboardingDone: onboardingLib.normalizeOnboardingDone(parsed.onboardingDone), vibration: hapticsLib.normalizeVibration(parsed.vibration) };
 }
 
 // Corrupt bytes are preserved under a backup key before the default
@@ -2229,6 +2231,11 @@ export default function App({ initialStrings = null } = {}) {
 
   useEffect(() => { if (tab !== 'quran') stopSync(); }, [tab]); // leaving the Mushaf stops synced playback
 
+  // Counting vibration (UI/UX P0-5): light per count, clearer at
+  // the target; the Settings switch and the reduced-motion
+  // preference both silence it (src/lib/haptics.js).
+  const vibrateForCount = (count, target) =>
+    hapticsLib.vibrateForCount({ enabled: store.vibration, count, target });
   const adhkarList = adhkarKind === 'sabah' ? ADHKAR_SABAH : ADHKAR_MASA;
   const adhkarCounts = store.adhkar[todayKey()]?.[adhkarKind] ?? {};
   const bumpAdhkar = (i, target) => {
@@ -2236,6 +2243,7 @@ export default function App({ initialStrings = null } = {}) {
     if (cur >= target) return;
     const nextCounts = { ...adhkarCounts, [i]: cur + 1 };
     setStore((s) => ({ ...s, adhkar: { ...s.adhkar, [todayKey()]: { ...(s.adhkar[todayKey()] ?? {}), [adhkarKind]: nextCounts } } }));
+    vibrateForCount(cur + 1, target);
     if (cur + 1 >= target) setCountAnnounce(tr('completed'));
     if (adhkarList.every((a, j) => (nextCounts[j] ?? 0) >= numOf(a.count ?? a.repeat, 1))) setDay({ [adhkarKind]: true });
   };
@@ -2251,6 +2259,8 @@ export default function App({ initialStrings = null } = {}) {
     ? store.hisnCounts : {};
   const bumpHisn = (chapter, i, target) => {
     const key = `${chapter}:${i}`;
+    if ((hisnCounts[key] ?? 0) >= target) return;
+    vibrateForCount((hisnCounts[key] ?? 0) + 1, target);
     if ((hisnCounts[key] ?? 0) + 1 === target) setCountAnnounce(tr('completed'));
     setStore((s) => {
       const base = s.hisnCountsDate === hisnToday && s.hisnCounts ? s.hisnCounts : {};
@@ -2439,6 +2449,12 @@ export default function App({ initialStrings = null } = {}) {
   };
   const tasbihCount = tasbih.counts[tasbihName] ?? 0;
   const tasbihTarget = tasbih.targets[tasbihName] ?? 33;
+  const bumpTasbih = () => {
+    const next = tasbihCount + 1;
+    setStore((s) => ({ ...s, tasbih: { ...s.tasbih, counts: { ...s.tasbih.counts, [tasbihName]: next }, total: s.tasbih.total + 1 } }));
+    vibrateForCount(next, tasbihTarget);
+    if (hapticsLib.isCompletionCount(next, tasbihTarget)) setCountAnnounce(tr('completed'));
+  };
 
   // Calm-home card choices: a saved choice wins; defaults keep the
   // goal open, Ramadan open only inside Ramadan, and Hourly Light /
@@ -2498,7 +2514,7 @@ export default function App({ initialStrings = null } = {}) {
         notifications: ['notifPrayer', 'notifAdhkar', 'notifCustom'],
         offline: ['offlineCore', 'offlineQuran'],
         trust: ['aboutPrivacy', 'noDonations'],
-        settings: ['language', 'method', 'city', 'locationSection', 'appearance', 'themeDark', 'themeLight', 'uiFontSize'],
+        settings: ['language', 'method', 'city', 'locationSection', 'appearance', 'themeDark', 'themeLight', 'uiFontSize', 'vibration'],
       }[id] ?? []),
     })),
   ];
@@ -3084,6 +3100,7 @@ export default function App({ initialStrings = null } = {}) {
           </div>
           <AdhkarVoiceControls tr={tr} lang={lang} available={adhkarVoiceAvailable} rate={adhkarVoice.normalizeVoiceRate(store.adhkarVoiceRate)} onRate={setAdhkarVoiceRate} />
           {accessControls}
+          <p className="notice">{tr('tapAnywhereToCount')}</p>
           <p className="notice">{tr('autoCounterHint')}</p>
           <p className="notice">{tr('virtueNote')}</p>
           {visibleAdhkar.length === 0 && <Empty text={adhkarFavsOnly && !adhkarQuery ? tr('noFavoriteAdhkar') : tr('noResults')} />}
@@ -3091,7 +3108,8 @@ export default function App({ initialStrings = null } = {}) {
             const target = numOf(a.count ?? a.repeat, 1); const cur = adhkarCounts[i] ?? 0;
             const running = autoAdhkar?.kind === adhkarKind && autoAdhkar?.index === i;
             return (
-              <article key={`${adhkarKind}-${a.id}-${i}`} id={`adhkar-${adhkarKind}-${i}`} className={'card dhikr' + (running ? ' auto-running' : '')}>
+              <article key={`${adhkarKind}-${a.id}-${i}`} id={`adhkar-${adhkarKind}-${i}`} className={'card dhikr tap-count' + (running ? ' auto-running' : '')}
+                onClick={(e) => { if (hapticsLib.shouldCountTap(e)) bumpAdhkar(i, target); }}>
                 <div className="dhikr-head">
                   <FavoriteStar active={adhkarFavSet.has(String(a.id))} tr={tr} onToggle={() => toggleAdhkarFav(a)} />
                   <DhikrVoiceButton tr={tr} active={speakingDhikr === `adhkar-${adhkarKind}-${i}`}
@@ -3171,6 +3189,7 @@ export default function App({ initialStrings = null } = {}) {
           <SearchBox value={hisnItemQuery} onChange={setHisnItemQuery} placeholder={tr('searchInChapter')} />
           <AdhkarVoiceControls tr={tr} lang={lang} available={adhkarVoiceAvailable} rate={adhkarVoice.normalizeVoiceRate(store.adhkarVoiceRate)} onRate={setAdhkarVoiceRate} />
           {accessControls}
+          <p className="notice">{tr('tapAnywhereToCount')}</p>
           <p className="notice">{tr('autoCounterHint')}</p>
           <p className="notice">{tr('virtueNote')}</p>
           {currentHisnItems.length === 0 && <Empty text={tr('noResults')} />}
@@ -3178,7 +3197,8 @@ export default function App({ initialStrings = null } = {}) {
             const key = `${hisnChapter}:${i}`; const target = numOf(a.count, 1); const cur = hisnCounts[key] ?? 0;
             const running = autoHisn?.chapter === hisnChapter && autoHisn?.index === i;
             return (
-              <article key={`${hisnChapter}-${a.id}-${i}`} id={`hisn-${hisnChapter}-${i}`} className={'card dhikr' + (running ? ' auto-running' : '')}>
+              <article key={`${hisnChapter}-${a.id}-${i}`} id={`hisn-${hisnChapter}-${i}`} className={'card dhikr tap-count' + (running ? ' auto-running' : '')}
+                onClick={(e) => { if (hapticsLib.shouldCountTap(e)) bumpHisn(hisnChapter, i, target); }}>
                 <div className="dhikr-head">
                   <FavoriteStar active={adhkarFavSet.has(String(a.id))} tr={tr} onToggle={() => toggleAdhkarFav(a)} />
                   <DhikrVoiceButton tr={tr} active={speakingDhikr === `hisn-${hisnChapter}-${i}`}
@@ -3877,7 +3897,9 @@ export default function App({ initialStrings = null } = {}) {
           )}
           <p className="notice">{tr(nativeNotif ? 'nativeNotifLimits' : 'notifLimits')}</p>
         </section>)}
-        {tab === 'tasbih' && (lazyGate('content') ?? (<section className="card center">
+        {tab === 'tasbih' && (lazyGate('content') ?? (<section className="card center tasbih-screen tap-count"
+          onClick={(e) => { if (hapticsLib.shouldCountTap(e)) bumpTasbih(); }}>
+          <p className="sr-only" role="status" aria-live="polite">{countAnnounce}</p>
           <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
           <h2>{tr('tasbih')}</h2>
           <select aria-label={tr('tasbih')} value={tasbihIdx} onChange={(e) => setStore((s) => ({ ...s, tasbih: { ...s.tasbih, idx: Number(e.target.value) } }))}>
@@ -3895,10 +3917,11 @@ export default function App({ initialStrings = null } = {}) {
               <button onClick={deleteDhikr}>{tr('deleteDhikr')}</button>
             </div>
           )}
-          <button className="tasbihbtn" onClick={() => setStore((s) => ({ ...s, tasbih: { ...s.tasbih, counts: { ...s.tasbih.counts, [tasbihName]: tasbihCount + 1 }, total: s.tasbih.total + 1 } }))}>
+          <button className="tasbihbtn" onClick={bumpTasbih}
+            aria-label={`${tr('tapToCount')}: ${tr('countProgress').replace('{count}', fmtNum(lang, tasbihCount)).replace('{target}', fmtNum(lang, tasbihTarget))}`}>
             <span dir="ltr">{fmtNum(lang, tasbihCount)} / {fmtNum(lang, tasbihTarget)}</span>
           </button>
-          <p>{tr('tapToCount')} · {tr('total')}: {fmtNum(lang, tasbih.total)}</p>
+          <p>{tr('tapAnywhereToCount')} · {tr('total')}: {fmtNum(lang, tasbih.total)}</p>
           <div className="row center">
             {[33, 99, 100].map((n) => <button key={n} className={tasbihTarget === n ? 'primary' : ''} onClick={() => setStore((s) => ({ ...s, tasbih: { ...s.tasbih, targets: { ...s.tasbih.targets, [tasbihName]: n } } }))}>{fmtNum(lang, n)}</button>)}
             <button id="tasbih-reset" aria-expanded={confirmReset} onClick={() => setConfirmReset(true)}>{tr('reset')}</button>
@@ -4180,6 +4203,9 @@ export default function App({ initialStrings = null } = {}) {
               ))}
             </span>
           </div>
+          <label className="row"><input type="checkbox" checked={hapticsLib.normalizeVibration(store.vibration)}
+            onChange={(e) => setStore((st) => ({ ...st, vibration: e.target.checked }))} /> {tr('vibration')}</label>
+          <p className="notice">{tr('vibrationHint')}</p>
           <label className="row spread">{tr('city')}
             <select value={store.cityName} onChange={(e) => chooseCity(e.target.value)} aria-label={tr('city')}>
               {!currentCity && <option value={store.cityName}>{store.cityName}</option>}
