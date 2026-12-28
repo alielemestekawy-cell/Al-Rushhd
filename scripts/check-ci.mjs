@@ -264,6 +264,9 @@ check(css.includes('.ayah-menu-actions') && css.includes('.mushaf-ayah.dimmed'),
 check(css.includes('@media (min-width:820px)') && css.includes('.home-layout{display:grid')
   && css.includes('.quran-page{max-width:860px'),
   'tablet/landscape two-column layout styles are missing');
+check(css.includes('.empty-state') && css.includes('.loading-state')
+  && css.includes('.completion-note') && css.includes('.skeleton-bar'),
+  'empty / loading / calm-completion state styles are missing');
 const pxFontSizes = [...css.matchAll(/font-size:[^;}]+/g)]
   .map((match) => match[0])
   .filter((decl) => decl.includes('px') && !decl.includes('--adhkar-font'));
