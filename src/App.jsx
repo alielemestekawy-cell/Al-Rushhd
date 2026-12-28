@@ -32,6 +32,7 @@ import * as miniPlayerLib from './lib/miniPlayer.js';
 import * as ayahMenuLib from './lib/ayahMenu.js';
 import * as feedbackLib from './lib/feedbackStates.js';
 import * as mushafThemeLib from './lib/mushafTheme.js';
+import * as feelingsLib from './lib/feelings.js';
 import { LANGUAGES, dirOf, loadStringBundle, translateFrom } from './i18n.js';
 import { loadContentLocale } from './data/content-i18n/index.js';
 
@@ -1220,6 +1221,7 @@ export default function App({ initialStrings = null } = {}) {
   const [adhkarQuery, setAdhkarQuery] = useState('');
   const [adhkarFavsOnly, setAdhkarFavsOnly] = useState(false);
   const [hisnFavsOnly, setHisnFavsOnly] = useState(false);
+  const [feelingId, setFeelingId] = useState(null); // "I feel…" doorway into Hisn chapters
   const [hisnItemQuery, setHisnItemQuery] = useState('');
   // One global search at the top of More (UI/UX P0-2): sections and
   // adhkar/surahs are searched on-device from lazy data; ayahs use
@@ -2585,6 +2587,13 @@ export default function App({ initialStrings = null } = {}) {
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, lazyData.hisn, store.adhkarFavs]);
+  // "I feel…" (UI/UX P2-2): the chosen feeling only opens existing
+  // Hisn chapters; entries are the shipped items themselves, with
+  // their own sources — no dua text is added anywhere here.
+  const feelingEntries = useMemo(() => (tab !== 'hisn' ? []
+    : feelingsLib.feelingEntries(feelingId, HISN_CHAPTERS)),
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  [tab, lazyData.hisn, feelingId]);
   const visibleAdhkar = useMemo(() => (tab !== 'adhkar' ? [] : adhkarList
     .map((item, index) => ({ item, index }))
     .filter(({ item }) => matches(adhkarQuery, ...dhikrSearchFields(item, ADHKAR_VIRTUES, contentLocale)))
@@ -3529,6 +3538,59 @@ export default function App({ initialStrings = null } = {}) {
           })}
         </section>))}
         {tab === 'hisn' && (lazyGate('hisn') ?? (hisnChapter === null ? (<section className="hisn-page" style={adhkarStyle}>
+          <section className="card feelings-card" aria-label={tr('iFeel')}>
+            <h2>{tr('iFeel')}</h2>
+            <p className="notice">{tr('iFeelHint')}</p>
+            <div className="feelings-chips" role="group" aria-label={tr('iFeel')}>
+              {feelingsLib.FEELINGS.map((feeling) => (
+                <button key={feeling.id} type="button" className={'chip feeling-chip' + (feelingId === feeling.id ? ' active' : '')}
+                  aria-pressed={feelingId === feeling.id}
+                  onClick={() => { stopSpeakingDhikr(); setFeelingId(feelingId === feeling.id ? null : feeling.id); }}>
+                  {tr(feeling.labelKey)}
+                </button>
+              ))}
+            </div>
+          </section>
+          {feelingId && (<>
+            <AdhkarVoiceControls tr={tr} lang={lang} available={adhkarVoiceAvailable} rate={adhkarVoice.normalizeVoiceRate(store.adhkarVoiceRate)} onRate={setAdhkarVoiceRate} />
+            {accessControls}
+            <p className="notice">{tr('tapAnywhereToCount')}</p>
+            {feelingEntries.map(({ item, chapter, chapterIdx, itemIdx }) => {
+              const target = numOf(item.count, 1);
+              const cur = hisnCounts[`${chapterIdx}:${itemIdx}`] ?? 0;
+              return (
+                <article key={`feeling-${item.id}`} className="card dhikr tap-count"
+                  onClick={(e) => { if (hapticsLib.shouldCountTap(e)) bumpHisn(chapterIdx, itemIdx, target); }}>
+                  <div className="dhikr-head">
+                    <FavoriteStar active={adhkarFavSet.has(String(item.id))} tr={tr} onToggle={() => toggleAdhkarFav(item)} />
+                    <span className="source">{chapterTitleOf(chapter)}</span>
+                    <DhikrVoiceButton tr={tr} active={speakingDhikr === `hisn-feeling-${item.id}`}
+                      available={adhkarVoiceAvailable}
+                      onToggle={() => toggleDhikrVoice(`hisn-feeling-${item.id}`, item)} />
+                  </div>
+                  <p className="arabic" lang="ar" dir="rtl">{textOf(item)}</p>
+                  {renderMeaning(item)}
+                  <DhikrTranslit item={item} tr={tr} show={showTranslit} />
+                  <VirtueSource item={item} tr={tr} lang={lang} virtues={ADHKAR_VIRTUES} contentLocale={contentLocale} />
+                  <button className="counter" disabled={cur >= target} onClick={() => bumpHisn(chapterIdx, itemIdx, target)}
+                    aria-label={cur >= target ? tr('completed') : `${tr('tapToCount')}: ${tr('countProgress').replace('{count}', fmtNum(lang, cur)).replace('{target}', fmtNum(lang, target))}`}>
+                    {cur >= target ? tr('completed') : <span dir="ltr">{fmtNum(lang, cur)} / {fmtNum(lang, target)}</span>}
+                  </button>
+                  {cur > 0 && (
+                    <button type="button" className="adhkar-reset" onClick={() => resetHisn(chapterIdx, itemIdx)}>
+                      ↺ {tr('resetCount')}
+                    </button>
+                  )}
+                  <button className="primary" onClick={() => {
+                    setHisnItemQuery('');
+                    setHisnChapter(chapterIdx);
+                    setTimeout(() => document.getElementById(`hisn-${chapterIdx}-${itemIdx}`)
+                      ?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
+                  }}>{chapterTitleOf(chapter)}</button>
+                </article>
+              );
+            })}
+          </>)}
           <SearchBox value={hisnQuery} onChange={setHisnQuery} placeholder={tr('adhkarSearch')} />
           <button className={hisnFavsOnly ? 'primary' : 'back'} aria-pressed={hisnFavsOnly} onClick={() => setHisnFavsOnly(!hisnFavsOnly)}>★ {tr('favorites')}</button>
           {hisnFavsOnly && (<>

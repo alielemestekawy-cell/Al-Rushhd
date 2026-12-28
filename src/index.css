@@ -1045,3 +1045,11 @@ html[data-theme="light"] .mushaf-page{box-shadow:0 14px 34px rgba(107,78,18,.28)
 @media(prefers-reduced-motion:reduce){
   .loading-spinner,.skeleton-bar,.completion-medallion{animation:none}
 }
+
+/* "I feel…" doorway into Hisn chapters (UI/UX P2-2): calm chips in
+   the navy/gold identity, both themes; entries reuse dhikr cards. */
+.feelings-card h2{margin:0 0 4px;color:var(--gold)}
+.feelings-card .notice{margin:0 0 10px}
+.feelings-chips{display:flex;flex-wrap:wrap;gap:8px}
+.feeling-chip{font:inherit}
+.feeling-chip.active{border-color:var(--gold);background:rgba(212,175,55,.14);color:var(--gold-bright);font-weight:700}
