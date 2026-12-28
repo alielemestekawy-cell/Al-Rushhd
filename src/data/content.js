@@ -6,8 +6,10 @@
 //   لكل مدخل من المئة ملخص عربي أصلي من 5-6 جمل بصياغة مستقلة من المعرفة التاريخية
 //   العامة، لا منقول من الكتاب. إدراج اسم لا يعني تبني كل ادعاءات الكتاب عنه؛
 //   المداخل المختلف عليها تاريخيا مذكور في ملخصها صراحة أنها مختلف عليها أو رمزية.
-// - LIBRARY: روابط قراءة IslamHouse لـ16 لغة (فحصت كلها وردت 200 عند البناء).
-//   عناوين كتب مذكورة للإنجليزية فقط؛ بقية اللغات رابط فهرس القراءة فقط بلا عناوين.
+// - LIBRARY: رف قراءة IslamHouse لكل لغة من لغات الواجهة الـ15 بالضبط
+//   وبترتيبها (ar en ur bn ml hi fil fr es tr fa id ms sw ne)؛
+//   الفلبينية عند IslamHouse برمز tl (Tagalog). رابط فهرس قراءة فقط
+//   لكل لغة بلا عناوين كتب، حتى لا يوحي عنوان كتاب برابط مباشر له.
 // لا ملفات صوت محلية هنا، ولا أسرار.
 export const WISDOM = [
   {
@@ -731,135 +733,21 @@ export const GREATS = [
 ];
 
 export const LIBRARY = [
-  {
-    "lang": "ar",
-    "name": "العربية",
-    "url": "https://islamhouse.com/read/ar",
-    "books": []
-  },
-  {
-    "lang": "en",
-    "name": "English",
-    "url": "https://islamhouse.com/read/en",
-    "books": [
-      {
-        "title": "Islam - A Brief Treatise on Islam according to the Quran and the Prophetic Sunnah",
-        "url": "https://islamhouse.com/read/en"
-      },
-      {
-        "title": "Fundamentals of the Sunnah",
-        "url": "https://islamhouse.com/read/en"
-      },
-      {
-        "title": "Summary of Prayer's Description",
-        "url": "https://islamhouse.com/read/en"
-      },
-      {
-        "title": "Thirty Facts about Islam",
-        "url": "https://islamhouse.com/read/en"
-      },
-      {
-        "title": "A Brief History of Islam",
-        "url": "https://islamhouse.com/read/en"
-      },
-      {
-        "title": "What is Islam?",
-        "url": "https://islamhouse.com/read/en"
-      },
-      {
-        "title": "The Five Pillars of Islam",
-        "url": "https://islamhouse.com/read/en"
-      },
-      {
-        "title": "Happiness in Islam",
-        "url": "https://islamhouse.com/read/en"
-      }
-    ]
-  },
-  {
-    "lang": "fr",
-    "name": "Français",
-    "url": "https://islamhouse.com/read/fr",
-    "books": []
-  },
-  {
-    "lang": "ur",
-    "name": "اردو",
-    "url": "https://islamhouse.com/read/ur",
-    "books": []
-  },
-  {
-    "lang": "id",
-    "name": "Bahasa Indonesia",
-    "url": "https://islamhouse.com/read/id",
-    "books": []
-  },
-  {
-    "lang": "tr",
-    "name": "Türkçe",
-    "url": "https://islamhouse.com/read/tr",
-    "books": []
-  },
-  {
-    "lang": "es",
-    "name": "Español",
-    "url": "https://islamhouse.com/read/es",
-    "books": []
-  },
-  {
-    "lang": "de",
-    "name": "Deutsch",
-    "url": "https://islamhouse.com/read/de",
-    "books": []
-  },
-  {
-    "lang": "pt",
-    "name": "Português",
-    "url": "https://islamhouse.com/read/pt",
-    "books": []
-  },
-  {
-    "lang": "ru",
-    "name": "Русский",
-    "url": "https://islamhouse.com/read/ru",
-    "books": []
-  },
-  {
-    "lang": "zh",
-    "name": "中文",
-    "url": "https://islamhouse.com/read/zh",
-    "books": []
-  },
-  {
-    "lang": "hi",
-    "name": "हिन्दी",
-    "url": "https://islamhouse.com/read/hi",
-    "books": []
-  },
-  {
-    "lang": "bn",
-    "name": "বাংলা",
-    "url": "https://islamhouse.com/read/bn",
-    "books": []
-  },
-  {
-    "lang": "ms",
-    "name": "Bahasa Melayu",
-    "url": "https://islamhouse.com/read/ms",
-    "books": []
-  },
-  {
-    "lang": "fa",
-    "name": "فارسی",
-    "url": "https://islamhouse.com/read/fa",
-    "books": []
-  },
-  {
-    "lang": "ps",
-    "name": "پښتو",
-    "url": "https://islamhouse.com/read/ps",
-    "books": []
-  }
+  { "lang": "ar", "name": "العربية", "url": "https://islamhouse.com/read/ar" },
+  { "lang": "en", "name": "English", "url": "https://islamhouse.com/read/en" },
+  { "lang": "ur", "name": "اردو", "url": "https://islamhouse.com/read/ur" },
+  { "lang": "bn", "name": "বাংলা", "url": "https://islamhouse.com/read/bn" },
+  { "lang": "ml", "name": "മലയാളം", "url": "https://islamhouse.com/read/ml" },
+  { "lang": "hi", "name": "हिन्दी", "url": "https://islamhouse.com/read/hi" },
+  { "lang": "fil", "name": "Filipino (Tagalog)", "url": "https://islamhouse.com/read/tl" },
+  { "lang": "fr", "name": "Français", "url": "https://islamhouse.com/read/fr" },
+  { "lang": "es", "name": "Español", "url": "https://islamhouse.com/read/es" },
+  { "lang": "tr", "name": "Türkçe", "url": "https://islamhouse.com/read/tr" },
+  { "lang": "fa", "name": "فارسی", "url": "https://islamhouse.com/read/fa" },
+  { "lang": "id", "name": "Bahasa Indonesia", "url": "https://islamhouse.com/read/id" },
+  { "lang": "ms", "name": "Bahasa Melayu", "url": "https://islamhouse.com/read/ms" },
+  { "lang": "sw", "name": "Kiswahili", "url": "https://islamhouse.com/read/sw" },
+  { "lang": "ne", "name": "नेपाली", "url": "https://islamhouse.com/read/ne" }
 ];
 
 export const TASBIH_LIST = [
