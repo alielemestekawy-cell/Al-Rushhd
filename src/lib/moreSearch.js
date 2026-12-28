@@ -1,6 +1,6 @@
 // Organized "More" + one global search (UI/UX P0-2, 2026-12-28).
 //
-// The fifteen More destinations used to be one flat 15-tile grid —
+// The sixteen More destinations used to be one flat 15-tile grid —
 // the heaviest navigation point in the app. They now sit in four
 // titled groups, and one search at the top of More reaches any
 // section, any dhikr (morning/evening or Hisn chapter), any surah,
@@ -22,7 +22,7 @@ export const MORE_GROUPS = [
   {
     id: 'tools',
     labelKey: 'moreGroupTools',
-    items: ['tasbih', 'qibla', 'greats'],
+    items: ['tasbih', 'duas', 'qibla', 'greats'],
   },
   {
     id: 'settings',

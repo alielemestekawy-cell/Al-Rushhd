@@ -52,3 +52,41 @@ export function feelingEntries(feelingId, chapters) {
   }
   return out;
 }
+
+// Supplications section (Ali, 2026-12-28): the same doorway idea,
+// wider — every one of the 132 Hisn chapters sits in exactly one
+// need-based category, so the whole book is reachable by need as
+// well as by chapter order. Still no dua text here: a category only
+// lists chapter numbers, and opening one shows that chapter's own
+// items with their sources.
+const range = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
+export const DUA_CATEGORIES = [
+  { id: 'daily', labelKey: 'duaCatDaily', chapters: [...range(1, 11), ...range(69, 78), ...range(83, 87), 89, 90, 93, 106, 108, 109, ...range(112, 114), 122, 123, 125, 127, 132] },
+  { id: 'prayer', labelKey: 'duaCatPrayer', chapters: [...range(12, 26), 32, 33, 107] },
+  { id: 'morningNight', labelKey: 'duaCatMorningNight', chapters: range(27, 31) },
+  { id: 'hardship', labelKey: 'duaCatHardship', chapters: [...range(34, 39), 41, 43, 46, 53, 82, 124, 126] },
+  { id: 'repentance', labelKey: 'duaCatRepentance', chapters: [40, 42, 44, 45, 88, 92, 94, 128, 129] },
+  { id: 'family', labelKey: 'duaCatFamily', chapters: [...range(47, 52), ...range(54, 60), ...range(79, 81)] },
+  { id: 'nature', labelKey: 'duaCatNature', chapters: [...range(61, 68), 110, 111] },
+  { id: 'travel', labelKey: 'duaCatTravel', chapters: [91, ...range(95, 105)] },
+  { id: 'hajj', labelKey: 'duaCatHajj', chapters: range(115, 121) },
+  { id: 'remembrance', labelKey: 'duaCatRemembrance', chapters: [130, 131] },
+];
+
+export const duaCategoryById = (id) => DUA_CATEGORIES.find((category) => category.id === id) ?? null;
+export const normalizeDuaCategory = (id) => (duaCategoryById(id) ? id : null);
+
+// Chapters of one category that exist in the shipped data, in Hisn
+// order; a missing chapter is skipped, never replaced.
+export function duaChapters(categoryId, chapters) {
+  const category = duaCategoryById(categoryId);
+  if (!category || !Array.isArray(chapters)) return [];
+  const out = [];
+  for (const chapterId of category.chapters) {
+    const chapterIdx = chapters.findIndex(
+      (chapter, index) => Number(chapter?.id ?? index + 1) === chapterId,
+    );
+    if (chapterIdx !== -1) out.push({ chapter: chapters[chapterIdx], chapterIdx });
+  }
+  return out;
+}
