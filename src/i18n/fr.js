@@ -75,7 +75,7 @@ export default {
   "completed": "Terminé, louange à Allah",
   "chapter": "Chapitre",
   "verse": "Verset",
-  "translationNotice": "Note : les traductions de l’interface n’ont pas encore été relues par un traducteur spécialisé ; les textes religieux sont en arabe.",
+  "translationNotice": "Note : les traductions de l’interface et du contenu (Cent Grands, Lumière de l’heure, sens des adhkar, noms des sourates et des récitateurs) ont été préparées avec assistance automatique et pas encore relues par un spécialiste natif ; les textes religieux originaux restent en arabe.",
   "noDonations": "Rushd est gratuit et open source : ni dons, ni publicités, ni comptes, ni suivi. Vos données restent sur votre appareil.",
   "dedication": "Une aumône continue pour l’âme de mon père, Rushdi Ali Elmestekawy, qu’Allah lui fasse largement miséricorde. Ô Allah, pardonne-lui, fais-lui miséricorde, absous-le, honore sa demeure, élargis son entrée, fais de cette œuvre une lumière pour lui dans sa tombe et une élévation de ses degrés, et réunis-nous avec lui dans les Jardins du Délice.",
   "mercyTitle": "Et nous implorons la miséricorde pour tous les musulmans et les croyants",

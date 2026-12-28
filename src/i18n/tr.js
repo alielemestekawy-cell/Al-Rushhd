@@ -75,7 +75,7 @@ export default {
   "completed": "Elhamdülillah, tamamlandı",
   "chapter": "Bölüm",
   "verse": "Ayet",
-  "translationNotice": "Not: uygulama arayüzü çevirileri henüz uzman bir çevirmen tarafından gözden geçirilmemiştir; dinî metinler Arapça gösterilir.",
+  "translationNotice": "Not: arayüz ve içerik çevirileri (Yüz Büyük, Saatin Nuru, zikir anlamları, sure ve okuyucu adları) makine yardımıyla hazırlanmıştır ve henüz uzman ana dil konuşurunca gözden geçirilmemiştir; asıl dinî metinler Arapça kalır.",
   "noDonations": "Rüşd ücretsiz ve açık kaynaklıdır: bağış yok, reklam yok, hesap yok, takip yok. Verileriniz cihazınızda kalır.",
   "dedication": "Babam Rüşdî Ali el-Müstekâvî’nin ruhu için sadaka-i câriye, Allah ona geniş rahmetiyle muamele etsin. Allah’ım, onu bağışla, ona rahmet et, onu affet, makamını şereflendir, girişini genişlet, bu ameli kabrinde onun için bir nur ve derecelerinin yükselmesine vesile kıl ve bizi Cennetü’n-Naîm’de onunla buluştur.",
   "mercyTitle": "Ve bütün Müslümanlar ve müminler için rahmet diliyoruz",

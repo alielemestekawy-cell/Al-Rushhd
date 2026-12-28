@@ -75,7 +75,7 @@ export default {
   "completed": "Imekamilika, alhamdulillah",
   "chapter": "Mlango",
   "verse": "Aya",
-  "translationNotice": "Tanbihi: tafsiri za kiolesura cha programu bado hazijakaguliwa na mtafsiri mtaalamu; maandiko ya dini huonyeshwa kwa Kiarabu.",
+  "translationNotice": "Tanbihi: tafsiri za kiolesura na maudhui (Wakuu Mia, Nuru ya Saa, maana za adhkar, majina ya sura na wasomaji) zimeandaliwa kwa msaada wa mashine na bado hazijakaguliwa na mtaalamu mzawa; maandishi asili ya kidini hubaki Kiarabu.",
   "noDonations": "Rushd ni bure na chanzo huria: hakuna michango, matangazo, akaunti wala ufuatiliaji. Data yako inabaki kwenye kifaa chako.",
   "dedication": "Sadaka endelevu kwa ajili ya roho ya baba yangu, Rushdi Ali Elmestekawy, Mwenyezi Mungu amrehemu kwa rehema pana. Ee Mwenyezi Mungu, msamehe, mrehemu, mstiri, heshimu makazi yake, panua mwingilio wake, ifanye kazi hii kuwa nuru kwake kaburini mwake na kuinuliwa kwa daraja zake, na utukutanishe naye katika Bustani za Neema.",
   "mercyTitle": "Na tunaomba rehema kwa Waislamu na waumini wote",

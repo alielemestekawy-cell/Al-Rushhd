@@ -75,7 +75,7 @@ export default {
   "completed": "Completado, alabado sea Allah",
   "chapter": "Capítulo",
   "verse": "Versículo",
-  "translationNotice": "Nota: las traducciones de la interfaz aún no han sido revisadas por un traductor especializado; los textos religiosos se muestran en árabe.",
+  "translationNotice": "Nota: las traducciones de interfaz y contenido (Cien Grandes, Luz de la hora, significados de adhkar, nombres de suras y recitadores) se prepararon con asistencia automática y aún no las ha revisado un especialista nativo; los textos religiosos originales permanecen en árabe.",
   "noDonations": "Rushd es gratuito y de código abierto: sin donaciones, sin anuncios, sin cuentas, sin rastreo. Tus datos permanecen en tu dispositivo.",
   "dedication": "Una caridad continua por el alma de mi padre, Rushdi Ali Elmestekawy, que Allah tenga amplia misericordia de él. Oh Allah, perdónalo, ten misericordia de él, absuélvelo, honra su morada, ensancha su entrada, haz de esta obra una luz para él en su tumba y una elevación de sus grados, y reúnenos con él en los Jardines de la Delicia.",
   "mercyTitle": "Y pedimos misericordia para todos los musulmanes y creyentes",

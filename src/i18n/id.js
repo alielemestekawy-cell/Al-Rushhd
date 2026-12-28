@@ -75,7 +75,7 @@ export default {
   "completed": "Selesai, alhamdulillah",
   "chapter": "Bab",
   "verse": "Ayat",
-  "translationNotice": "Catatan: terjemahan antarmuka aplikasi belum ditinjau oleh penerjemah ahli; teks keagamaan ditampilkan dalam bahasa Arab.",
+  "translationNotice": "Catatan: terjemahan antarmuka dan konten (Seratus Tokoh Agung, Cahaya Setiap Jam, makna dzikir, nama surah dan qari) disiapkan dengan bantuan mesin dan belum ditinjau spesialis penutur asli; teks agama asli tetap bahasa Arab.",
   "noDonations": "Rushd gratis dan sumber terbuka: tanpa donasi, tanpa iklan, tanpa akun, tanpa pelacakan. Data Anda tetap di perangkat Anda.",
   "dedication": "Sedekah jariyah untuk arwah ayah saya, Rushdi Ali Elmestekawy, semoga Allah melimpahkan rahmat yang luas kepadanya. Ya Allah, ampunilah dia, rahmatilah dia, maafkanlah dia, muliakanlah tempatnya, lapangkanlah pintu masuknya, jadikanlah amal ini cahaya baginya di kuburnya dan peninggi derajatnya, dan pertemukanlah kami dengannya di Taman Kenikmatan.",
   "mercyTitle": "Dan kami memohon rahmat bagi seluruh kaum muslimin dan mukminin",

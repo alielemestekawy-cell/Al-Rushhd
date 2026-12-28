@@ -75,7 +75,7 @@ export default {
   "completed": "Natapos, papuri kay Allah",
   "chapter": "Kabanata",
   "verse": "Talata",
-  "translationNotice": "Paalala: ang mga salin ng interface ay hindi pa nasusuri ng dalubhasang tagasalin; ang mga tekstong panrelihiyon ay nasa Arabik.",
+  "translationNotice": "Paalala: ang salin ng interface at nilalaman (Dakilang Sandaang, Liwanag ng Oras, kahulugan ng adhkar, pangalan ng surah at reciter) ay inihanda sa tulong ng makina at hindi pa nasusuri ng katutubong espesyalista; nananatili sa Arabic ang orihinal na tekstong panrelihiyon.",
   "noDonations": "Libre at open source ang Rushd: walang donasyon, walang ads, walang account, walang tracking. Nananatili ang iyong datos sa iyong device.",
   "dedication": "Isang patuloy na kawanggawa para sa kaluluwa ng aking ama, si Rushdi Ali Elmestekawy, kaawaan siya ni Allah nang malawak. O Allah, patawarin Mo siya, kaawaan Mo siya, ipagpaumanhin Mo siya, parangalan ang kanyang hantungan, palawakin ang kanyang pagpasok, gawing liwanag para sa kanya sa kanyang libingan ang gawaing ito at pagtaas ng kanyang antas, at pagtagpuin Mo kami sa kanya sa mga Hardin ng Kaligayahan.",
   "mercyTitle": "At nananalangin kami ng awa para sa lahat ng Muslim at mananampalataya",

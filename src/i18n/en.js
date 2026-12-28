@@ -75,7 +75,7 @@ export default {
   "completed": "Completed, praise be to Allah",
   "chapter": "Chapter",
   "verse": "Verse",
-  "translationNotice": "Note: the app interface translations have not yet been reviewed by a specialist translator; religious texts are shown in Arabic.",
+  "translationNotice": "Note: interface and content translations (Great Hundred, Hourly Light, adhkar meanings, surah and reciter names) were prepared with machine assistance and have not yet been reviewed by a native specialist; original religious texts remain in Arabic.",
   "noDonations": "Rushd is free and open source: no donations, no ads, no accounts, no tracking. Your data stays on your device.",
   "dedication": "A continuing charity for the soul of my father, Rushdi Ali Elmestekawy, may Allah have mercy on him. O Allah, forgive him, have mercy on him, pardon him, honour his resting place, widen his entrance, make this work a light for him in his grave and a raising of his ranks, and reunite us with him in the Gardens of Bliss.",
   "mercyTitle": "And we pray for mercy for all Muslims and believers",
