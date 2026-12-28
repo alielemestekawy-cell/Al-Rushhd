@@ -566,3 +566,27 @@ const DEDICATION_STRINGS = {
 for (const [code, extra] of Object.entries(DEDICATION_STRINGS)) {
   if (STRINGS[code]) Object.assign(STRINGS[code], extra);
 }
+
+/* Per-prayer notifications (third P0, 2026-12-28): each prayer has its
+   own on/off switch and minutes-before value. Same machine-assisted
+   status as above. */
+const PRAYER_NOTIFICATION_STRINGS = {
+  ar: { notifPrayerEach:'اختر كل صلاة ووقت تنبيهها على حدة.', prayerBeforeNotifBody:'{name} بعد {duration} — {time}' },
+  en: { notifPrayerEach:'Choose each prayer and its alert time separately.', prayerBeforeNotifBody:'{name} in {duration} — {time}' },
+  ur: { notifPrayerEach:'ہر نماز اور اس کی اطلاع کا وقت الگ منتخب کریں۔', prayerBeforeNotifBody:'{name} {duration} میں — {time}' },
+  bn: { notifPrayerEach:'প্রতিটি নামাজ ও তার বিজ্ঞপ্তির সময় আলাদাভাবে বেছে নিন।', prayerBeforeNotifBody:'{duration} পরে {name} — {time}' },
+  ml: { notifPrayerEach:'ഓരോ നമസ്കാരവും അതിന്റെ അറിയിപ്പ് സമയവും പ്രത്യേകം തിരഞ്ഞെടുക്കുക.', prayerBeforeNotifBody:'{duration} കഴിഞ്ഞ് {name} — {time}' },
+  hi: { notifPrayerEach:'हर नमाज़ और उसकी सूचना का समय अलग-अलग चुनें।', prayerBeforeNotifBody:'{name} {duration} में — {time}' },
+  fil: { notifPrayerEach:'Piliin nang hiwalay ang bawat salah at oras ng abiso nito.', prayerBeforeNotifBody:'{name} sa loob ng {duration} — {time}' },
+  fr: { notifPrayerEach:'Choisissez chaque prière et son heure d’alerte séparément.', prayerBeforeNotifBody:'{name} dans {duration} — {time}' },
+  es: { notifPrayerEach:'Elige cada oración y su hora de aviso por separado.', prayerBeforeNotifBody:'{name} en {duration} — {time}' },
+  tr: { notifPrayerEach:'Her namazı ve bildirim zamanını ayrı ayrı seçin.', prayerBeforeNotifBody:'{name} {duration} içinde — {time}' },
+  fa: { notifPrayerEach:'هر نماز و زمان اعلان آن را جداگانه انتخاب کنید.', prayerBeforeNotifBody:'{name} تا {duration} دیگر — {time}' },
+  id: { notifPrayerEach:'Pilih setiap salat dan waktu notifikasinya secara terpisah.', prayerBeforeNotifBody:'{name} dalam {duration} — {time}' },
+  ms: { notifPrayerEach:'Pilih setiap solat dan masa pemberitahuannya secara berasingan.', prayerBeforeNotifBody:'{name} dalam {duration} — {time}' },
+  sw: { notifPrayerEach:'Chagua kila swala na wakati wa arifa yake kivyake.', prayerBeforeNotifBody:'{name} baada ya {duration} — {time}' },
+  ne: { notifPrayerEach:'प्रत्येक नमाज र त्यसको सूचना समय छुट्टाछुट्टै छान्नुहोस्।', prayerBeforeNotifBody:'{duration} पछि {name} — {time}' },
+};
+for (const [code, extra] of Object.entries(PRAYER_NOTIFICATION_STRINGS)) {
+  if (STRINGS[code]) Object.assign(STRINGS[code], extra);
+}

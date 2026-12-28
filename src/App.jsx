@@ -176,7 +176,7 @@ const DEFAULT_STORE = {
   adhkar: {}, // { 'YYYY-MM-DD': { sabah:{i:count}, masa:{i:count} } }
   hisnCounts: {}, // { 'chapterIdx:itemIdx': count }
   tasbih: { idx: 0, counts: {}, targets: {}, total: 0, date: '', custom: [] }, // custom: user-added adhkar, device only
-  notifications: { ...notifLib.DEFAULT_NOTIFICATIONS },
+  notifications: notifLib.normalizeNotifications(),
   bookmarks: [], // [{ surah, ayah, text }]
   lastRead: null, // { surah, ayah }
   quranFont: 26, // Mushaf reader font size (px)
@@ -202,7 +202,7 @@ function loadStore() {
       prayerAdjustments: prayerLib.normalizeAdjustments?.(parsed.prayerAdjustments) ?? { ...DEFAULT_STORE.prayerAdjustments },
       countryCode: typeof parsed.countryCode === 'string' && parsed.countryCode ? parsed.countryCode : (knownCity?.countryCode ?? ''),
     };
-    return { ...DEFAULT_STORE, ...parsed, ...prayerMigration, tasbih: { ...DEFAULT_STORE.tasbih, ...(parsed.tasbih ?? {}), custom: Array.isArray(parsed.tasbih?.custom) ? parsed.tasbih.custom.filter((x) => typeof x === 'string' && x.trim()) : [] }, todos: Array.isArray(parsed.todos) ? parsed.todos : [], bookmarks: Array.isArray(parsed.bookmarks) ? parsed.bookmarks : [], goals: { ...DEFAULT_STORE.goals, ...(parsed.goals ?? {}) }, notifications: { ...notifLib.DEFAULT_NOTIFICATIONS, ...(parsed.notifications ?? {}) } };
+    return { ...DEFAULT_STORE, ...parsed, ...prayerMigration, tasbih: { ...DEFAULT_STORE.tasbih, ...(parsed.tasbih ?? {}), custom: Array.isArray(parsed.tasbih?.custom) ? parsed.tasbih.custom.filter((x) => typeof x === 'string' && x.trim()) : [] }, todos: Array.isArray(parsed.todos) ? parsed.todos : [], bookmarks: Array.isArray(parsed.bookmarks) ? parsed.bookmarks : [], goals: { ...DEFAULT_STORE.goals, ...(parsed.goals ?? {}) }, notifications: notifLib.normalizeNotifications(parsed.notifications) };
   } catch {
     return DEFAULT_STORE;
   }
@@ -292,6 +292,15 @@ const Empty = ({ text }) => <p className="empty">{text}</p>;
 const fmtNum = (lang, n) => Number(n ?? 0).toLocaleString(lang === 'ar' ? 'ar-SA-u-nu-latn' : lang);
 const fmtTime = (lang, d, tz) =>
   d ? d.toLocaleTimeString(lang === 'ar' ? 'ar-SA-u-nu-latn' : lang, { hour: '2-digit', minute: '2-digit', ...(tz ? { timeZone: tz } : {}) }) : '—';
+const fmtMinuteDuration = (lang, minutes) => {
+  try {
+    return new Intl.NumberFormat(lang === 'ar' ? 'ar-SA-u-nu-latn' : lang, {
+      style: 'unit', unit: 'minute', unitDisplay: 'long',
+    }).format(minutes);
+  } catch {
+    return `${minutes}`;
+  }
+};
 const ayahWord = (lang, n, fallback) => (lang === 'ar' ? (n >= 3 && n <= 10 ? 'آيات' : 'آية') : fallback);
 function hijriDate(lang, date = new Date()) {
   for (const loc of [`${lang}-u-ca-islamic-umalqura`, 'ar-SA-u-ca-islamic-umalqura', 'en-u-ca-islamic-umalqura']) {
@@ -417,18 +426,57 @@ export default function App() {
     }
   }, [now, next, store.adhan]);
 
-  const notifSettings = store.notifications ?? notifLib.DEFAULT_NOTIFICATIONS;
-  const setNotif = (patch) => setStore((s) => ({ ...s, notifications: { ...notifLib.DEFAULT_NOTIFICATIONS, ...(s.notifications ?? {}), ...patch } }));
+  const notifSettings = notifLib.normalizeNotifications(store.notifications);
+  const setNotif = (patch) => setStore((s) => ({
+    ...s,
+    notifications: notifLib.normalizeNotifications({ ...(s.notifications ?? {}), ...patch }),
+  }));
+  const requestNotifIfNeeded = async (value) => {
+    if (value && notifLib.notifPermission() === 'default') {
+      setNotifPerm(await notifLib.requestNotifPermission());
+    }
+  };
   const toggleNotif = async (key, value) => {
-    if (value && notifLib.notifPermission() === 'default') setNotifPerm(await notifLib.requestNotifPermission());
+    await requestNotifIfNeeded(value);
     setNotif({ [key]: value });
+  };
+  const setPrayerMaster = async (value) => {
+    await requestNotifIfNeeded(value);
+    setStore((s) => {
+      const current = notifLib.normalizeNotifications(s.notifications);
+      const prayers = value && !FIVE_PRAYERS.some((key) => current.prayers[key].enabled)
+        ? Object.fromEntries(FIVE_PRAYERS.map((key) => [key, { ...current.prayers[key], enabled: true }]))
+        : current.prayers;
+      return { ...s, notifications: { ...current, prayer: value, prayers } };
+    });
+  };
+  const setPrayerNotification = (key, patch) => setStore((s) => {
+    const current = notifLib.normalizeNotifications(s.notifications);
+    const prayers = {
+      ...current.prayers,
+      [key]: { ...current.prayers[key], ...patch },
+    };
+    const anyEnabled = FIVE_PRAYERS.some((prayer) => prayers[prayer].enabled);
+    return {
+      ...s,
+      notifications: {
+        ...current,
+        prayer: patch.enabled === true ? true : (anyEnabled ? current.prayer : false),
+        prayers,
+      },
+    };
+  });
+  const togglePrayerNotification = async (key, value) => {
+    await requestNotifIfNeeded(value);
+    setPrayerNotification(key, { enabled: value });
   };
   // Local notification schedule: page timers while open + the same
   // 7-day schedule handed to the Service Worker (see lib/notifications.js
   // for the honest platform limits shown in the UI).
   const dayStamp = todayKey(now);
   useEffect(() => {
-    const anyOn = notifSettings.prayer || notifSettings.adhkar || notifSettings.wisdom
+    const anyOn = (notifSettings.prayer && FIVE_PRAYERS.some((key) => notifSettings.prayers[key].enabled))
+      || notifSettings.adhkar || notifSettings.wisdom
       || (notifSettings.custom ?? []).some((r) => r.enabled)
       || (store.todos ?? []).some((t) => t.remind && !t.done);
     if (!anyOn || notifLib.notifPermission() !== 'granted') { notifLib.syncScheduleToSW([]); return undefined; }
@@ -441,7 +489,12 @@ export default function App() {
       settings: notifSettings, now: base, prayerDays, todos: store.todos ?? [],
       labels: {
         prayerTitle: (k) => tr(k),
-        prayerBody: (k, at) => tr('prayerNotifBody').replace('{name}', tr(k)).replace('{time}', fmtTime(lang, at, store.tz)),
+        prayerBody: (k, at, before = 0) => (before > 0
+          ? tr('prayerBeforeNotifBody')
+            .replace('{name}', tr(k))
+            .replace('{duration}', fmtMinuteDuration(lang, before))
+            .replace('{time}', fmtTime(lang, at, store.tz))
+          : tr('prayerNotifBody').replace('{name}', tr(k)).replace('{time}', fmtTime(lang, at, store.tz))),
         adhkarTitle: (k) => tr(k),
         adhkarBody: () => tr('adhkarNotifBody'),
         wisdomTitle: tr('lightOfHour'),
@@ -1330,12 +1383,29 @@ export default function App() {
             </button>
           )}
           <h3>{tr('notifPrayer')}</h3>
-          <label className="row"><input type="checkbox" checked={!!notifSettings.prayer} onChange={(e) => toggleNotif('prayer', e.target.checked)} /> {tr('notifPrayer')}</label>
-          <label className="row spread">{tr('notifBefore')}
-            <select value={notifSettings.prayerBefore} disabled={!notifSettings.prayer} onChange={(e) => setNotif({ prayerBefore: Number(e.target.value) })} aria-label={tr('notifBefore')}>
-              {[0, 5, 10, 15, 30].map((n) => <option key={n} value={n}>{fmtNum(lang, n)} {tr('minutes')}</option>)}
-            </select>
-          </label>
+          <label className="row"><input type="checkbox" checked={!!notifSettings.prayer} onChange={(e) => setPrayerMaster(e.target.checked)} /> {tr('notifPrayer')}</label>
+          <p className="notice prayer-notif-note">{tr('notifPrayerEach')}</p>
+          {FIVE_PRAYERS.map((key) => {
+            const prayerSetting = notifSettings.prayers[key];
+            const rowDisabled = !notifSettings.prayer || !prayerSetting.enabled;
+            return (
+              <div key={key} className={`row spread reminderrow prayer-notif-row${rowDisabled ? ' disabled' : ''}`}>
+                <label className="row prayer-notif-name">
+                  <input type="checkbox" checked={prayerSetting.enabled} disabled={!notifSettings.prayer}
+                    aria-label={`${tr('notifPrayer')}: ${tr(key)}`}
+                    onChange={(e) => togglePrayerNotification(key, e.target.checked)} />
+                  <span>{tr(key)}</span>
+                </label>
+                <select value={prayerSetting.before} disabled={rowDisabled}
+                  onChange={(e) => setPrayerNotification(key, { before: Number(e.target.value) })}
+                  aria-label={`${tr(key)} — ${tr('notifBefore')}`}>
+                  {notifLib.PRAYER_BEFORE_OPTIONS.map((n) => (
+                    <option key={n} value={n}>{fmtNum(lang, n)} {tr('minutes')}</option>
+                  ))}
+                </select>
+              </div>
+            );
+          })}
           <h3>{tr('notifAdhkar')}</h3>
           <label className="row"><input type="checkbox" checked={!!notifSettings.adhkar} onChange={(e) => toggleNotif('adhkar', e.target.checked)} /> {tr('notifAdhkar')}</label>
           <label className="row spread">{tr('sabahTime')}

@@ -404,3 +404,11 @@ input[type=time],input[type=date],input[type=text]{
 .adjustinput{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:14px}
 .adjustinput input[type=number]{width:76px;padding:11px;border:1px solid var(--line-soft);border-radius:14px;background:var(--bg2);color:var(--ink);min-height:44px;text-align:center}
 @media (max-width:420px){.adjustgrid{grid-template-columns:1fr}}
+
+/* Per-prayer notification settings (third P0, 2026-12-28) */
+.prayer-notif-note{text-align:start;padding:0}
+.prayer-notif-row{gap:12px}
+.prayer-notif-name{flex:1;min-width:0;margin:0;cursor:pointer}
+.prayer-notif-row select{flex:none;min-width:118px}
+.prayer-notif-row.disabled .prayer-notif-name{color:var(--muted)}
+.prayer-notif-row select:disabled{opacity:.55}
