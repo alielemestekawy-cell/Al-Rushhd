@@ -384,3 +384,9 @@ input[type=time],input[type=date],input[type=text]{
 .banner-name{font-family:var(--quran)}
 .dhikrform input[type=text]{flex:1;min-width:0}
 .dhikrform button{flex:none}
+
+/* Trust & Sources page (P0 competitor review, 2026-12-28). */
+.trust-card{margin:12px 0;text-align:start}
+.trust-card h3{margin:0 0 6px;color:var(--gold)}
+.trust-card p{margin:0;line-height:1.9}
+.trust-links{text-align:center;line-height:2}

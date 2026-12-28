@@ -13,6 +13,7 @@ import * as quranApi from './lib/quranApi.js';
 import * as notifLib from './lib/notifications.js';
 import * as locationLib from './lib/location.js';
 import { LANGUAGES, STRINGS, t as translate, dirOf } from './i18n.js';
+import { TRUST } from './data/trust.js';
 
 /* ------------------------------------------------------------------ */
 /* Defensive data normalization                                        */
@@ -710,7 +711,8 @@ export default function App() {
   const tasbihTarget = tasbih.targets[tasbihName] ?? 33;
 
   const nav = [['home', 'navHome', 'home'], ['wird', 'navWird', 'wird'], ['adhkar', 'navAdhkar', 'adhkar'], ['hisn', 'navHisn', 'hisn'], ['more', 'navMore', 'more']];
-  const moreItems = [['quran', 'quranWird', 'book'], ['audio', 'audioLibrary', 'headphones'], ['todos', 'todos', 'todo'], ['tasbih', 'tasbih', 'beads'], ['qibla', 'qibla', 'compass'], ['library', 'library', 'library'], ['greats', 'greats', 'star'], ['notifications', 'notifications', 'bell'], ['settings', 'settings', 'gear']];
+  const moreItems = [['quran', 'quranWird', 'book'], ['audio', 'audioLibrary', 'headphones'], ['todos', 'todos', 'todo'], ['tasbih', 'tasbih', 'beads'], ['qibla', 'qibla', 'compass'], ['library', 'library', 'library'], ['greats', 'greats', 'star'], ['notifications', 'notifications', 'bell'], ['trust', 'trustSources', 'hisn'], ['settings', 'settings', 'gear']];
+  const trust = TRUST[lang] ?? TRUST.en;
 
   /* Mushaf as an app-in-the-app (Ali's screenshot, 2026-12-27): top bar
      (juz' · page · surah), index / ajza' / pages, save & go-to bookmark,
@@ -1357,6 +1359,22 @@ export default function App() {
               }}>{tr('addReminder')}</button>
           </div>
           <p className="notice">{tr('notifLimits')}</p>
+        </section>)}
+        {tab === 'trust' && (<section>
+          <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
+          <h2>{trust.title}</h2>
+          <p className="notice">{trust.intro}</p>
+          {trust.sections.map(([heading, body]) => (
+            <article key={heading} className="card trust-card">
+              <h3>{heading}</h3>
+              <p>{body}</p>
+            </article>
+          ))}
+          <p className="trust-links">
+            <a href="https://github.com/alielemestekawy-cell/Al-Rushhd/issues" target="_blank" rel="noreferrer">{trust.report}</a>
+            {' · '}<a href="privacy/">{tr('aboutPrivacy')}</a>
+            {' · '}<a href="https://github.com/alielemestekawy-cell/Al-Rushhd" target="_blank" rel="noreferrer">GitHub</a>
+          </p>
         </section>)}
         {tab === 'settings' && (<section className="card">
           <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
