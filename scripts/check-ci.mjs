@@ -98,6 +98,13 @@ check(read('public/sw.js').includes('LOCALIZED_CONTENT_CHUNK'),
   'sw.js must exclude localized content chunks from install precache');
 check(read('src/App.jsx').includes('contentLocaleSlowLang'),
   'App.jsx must stop gating sections on a slow localized-content chunk');
+// A stored non-Arabic language starts in "loading" state before any
+// fetch begins; the loader must track the in-flight fetch itself or
+// a refresh never loads the chunk and meanings stay in English.
+check(read('src/App.jsx').includes('contentLocaleLoadRef'),
+  'App.jsx must track the in-flight localized-content load explicitly');
+check(!read('src/App.jsx').includes("localizedContent.status !== 'error'"),
+  'App.jsx must not treat initial "loading" state as a load in flight');
 
 // 2) Native Android wiring.
 const pkg = JSON.parse(read('package.json'));
