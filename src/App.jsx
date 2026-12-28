@@ -3108,9 +3108,11 @@ export default function App() {
             <p>{tr('offlineQuranDesc')}</p>
             {!quranApi.editionFor(lang) && lang !== 'ar' && <p className="notice">{tr('offlineNoTranslation')}</p>}
             <p className="offline-status">
-              {offlineState?.quran
+              {offlineState?.quran && offlineLib.packServes(offlineState.quran, lang, quranApi.editionFor(lang))
                 ? `✓ ${tr('offlineReady')} · ${fmtNum(lang, offlineState.quran.surahCount)} ${tr('surahs')} · ${fmtNum(lang, offlineState.quran.ayahCount)} ${tr('ayahs')}`
-                : tr('offlineNotReady')}
+                : offlineState?.quran
+                  ? tr('offlineOtherLanguage')
+                  : tr('offlineNotReady')}
             </p>
             {offlineState?.quran?.bytes ? (
               <p className="notice">{tr('offlineSize')}: <span dir="ltr">{offlineLib.formatBytes(offlineState.quran.bytes)}</span>
