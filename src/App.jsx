@@ -3201,7 +3201,7 @@ export default function App({ initialStrings = null } = {}) {
             <p className="dedication">{tr('mercyText')}</p>
           </section>
         </section>)}
-        {tab === 'home' && (<>
+        {tab === 'home' && (<div className="home-layout">
           {/* Single hero (UI/UX P0-1): next prayer + countdown first,
               today's times quiet below, city change folded away. */}
           <section className="card prayer-card" aria-label={tr('prayerTimes')}>
@@ -3227,6 +3227,7 @@ export default function App({ initialStrings = null } = {}) {
               </div>
             </details>
           </section>
+          <div className="home-secondary">
           {/* Secondary home sections in the user's own order
               (UI/UX P1-2); hidden ones are left out entirely.
               Definitions stay in default order below. */}
@@ -3321,7 +3322,8 @@ export default function App({ initialStrings = null } = {}) {
           })()}
           <p className="notice">{tr('translationNotice')}</p>
           <p className="notice">{tr('noDonations')}</p>
-        </>)}
+          </div>
+        </div>)}
         {tab === 'wird' && (<section className="card">
           <h2>{tr('dailyGoal')}</h2>
           <DailyGoalSummary tr={tr} lang={lang} day={day} goals={store.goals} streak={goalStreak} />
@@ -3362,7 +3364,7 @@ export default function App({ initialStrings = null } = {}) {
           ))}
           <button className="primary" onClick={() => setTab('khatmah')}>{tr('khatmahPlan')}</button>
         </section>)}
-        {tab === 'adhkar' && (lazyGate('hisn') ?? (<section style={adhkarStyle}>
+        {tab === 'adhkar' && (lazyGate('hisn') ?? (<section className="adhkar-page" style={adhkarStyle}>
           <div className="segmented" role="group" aria-label={tr('adhkar')}>
             <button className={adhkarKind === 'sabah' ? 'active' : ''} aria-pressed={adhkarKind === 'sabah'} onClick={() => { setAutoAdhkar(null); stopSpeakingDhikr(); setAdhkarKind('sabah'); }}>{tr('sabah')}</button>
             <button className={adhkarKind === 'masa' ? 'active' : ''} aria-pressed={adhkarKind === 'masa'} onClick={() => { setAutoAdhkar(null); stopSpeakingDhikr(); setAdhkarKind('masa'); }}>{tr('masa')}</button>
@@ -3415,7 +3417,7 @@ export default function App({ initialStrings = null } = {}) {
             );
           })}
         </section>))}
-        {tab === 'hisn' && (lazyGate('hisn') ?? (hisnChapter === null ? (<section style={adhkarStyle}>
+        {tab === 'hisn' && (lazyGate('hisn') ?? (hisnChapter === null ? (<section className="hisn-page" style={adhkarStyle}>
           <SearchBox value={hisnQuery} onChange={setHisnQuery} placeholder={tr('adhkarSearch')} />
           <button className={hisnFavsOnly ? 'primary' : 'back'} aria-pressed={hisnFavsOnly} onClick={() => setHisnFavsOnly(!hisnFavsOnly)}>★ {tr('favorites')}</button>
           {hisnFavsOnly && (<>
@@ -3457,7 +3459,7 @@ export default function App({ initialStrings = null } = {}) {
               </button>
             </div>
           ))}
-        </section>) : (<section style={adhkarStyle}>
+        </section>) : (<section className="hisn-page" style={adhkarStyle}>
           <p className="sr-only" role="status" aria-live="polite">{countAnnounce}</p>
           <button className="back" onClick={() => { setAutoHisn(null); stopSpeakingDhikr(); setHisnChapter(null); }}>← {tr('back')}</button>
           <h2>{chapterTitleOf(HISN_CHAPTERS[hisnChapter])}</h2>
@@ -3624,7 +3626,7 @@ export default function App({ initialStrings = null } = {}) {
             </section>
           ))}
         </section>)}
-        {tab === 'quran' && (lazyGate('quran') ?? (<section>
+        {tab === 'quran' && (lazyGate('quran') ?? (<section className="quran-page">
           <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
           <h2>{tr('quranWird')}</h2>
           {store.lastRead && (
@@ -3909,7 +3911,7 @@ export default function App({ initialStrings = null } = {}) {
           ))}
           <p className="notice">{tr('trackerNote')}</p>
         </section>)}
-        {tab === 'ramadan' && ramadanInfo && (<section>
+        {tab === 'ramadan' && ramadanInfo && (<section className="ramadan-page">
           <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
           <h2 className="ramadan-title"><Icon name="moon" size={26} /> {tr('ramadanCalendar')}</h2>
 
@@ -4102,7 +4104,7 @@ export default function App({ initialStrings = null } = {}) {
             <p className="notice">{tr('imsakiaNote')}</p>
           </section>
         </section>)}
-        {tab === 'audio' && (lazyGate('quran') ?? (<section>
+        {tab === 'audio' && (lazyGate('quran') ?? (<section className="audio-page">
           <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
           <h2>{tr('audioLibrary')}</h2>
           <p className="notice">{tr('syncedNote')}</p>
@@ -4245,7 +4247,7 @@ export default function App({ initialStrings = null } = {}) {
           <p className="notice">{tr('qiblaHint')}</p>
           {locationPicker}
         </section>)}
-        {tab === 'library' && (lazyGate('content') ?? (<section>
+        {tab === 'library' && (lazyGate('content') ?? (<section className="library-page">
           <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
           <h2>{tr('library')}</h2>
           {[...LIBRARY].sort((a, b) => (b.lang === lang) - (a.lang === lang)).map((shelf) => (
@@ -4255,7 +4257,7 @@ export default function App({ initialStrings = null } = {}) {
             </div>
           ))}
         </section>))}
-        {tab === 'greats' && (lazyGate('content') ?? (<section>
+        {tab === 'greats' && (lazyGate('content') ?? (<section className="greats-page">
           <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
           <h2>{tr('greats')}</h2>
           <p className="notice">{tr('greatsSourceNote')}</p>
@@ -4458,7 +4460,7 @@ export default function App({ initialStrings = null } = {}) {
           </article>
           <p className="notice">{tr('offlineLimits')}</p>
         </section>)}
-        {tab === 'trust' && (lazyGate('trust') ?? (<section>
+        {tab === 'trust' && (lazyGate('trust') ?? (<section className="trust-page">
           <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
           <h2>{trust.title}</h2>
           <p className="notice">{trust.intro}</p>

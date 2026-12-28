@@ -849,3 +849,78 @@ html[data-theme="light"] .mushaf-page{box-shadow:0 14px 34px rgba(107,78,18,.28)
 }
 .mini-player-controls .mini-player-rate{font-weight:700;font-size:0.9375rem;width:auto;padding:0 10px}
 .mini-player-error{margin:4px 0 0;text-align:center;color:var(--muted);font-size:0.875rem}
+
+/* Tablet + landscape two-column layout (UI/UX P1-4, 2026-12-28).
+   Wide screens (>=820px: tablets, desktop) and short landscape
+   screens (>=720px wide, <=620px tall: phones/tablets on their
+   side) use the width instead of one narrow phone column:
+   home splits into a sticky prayer column beside the secondary
+   cards, card lists (adhkar, Hisn, Greats, library, trust) and
+   the More groups flow in two columns, and reading/form screens
+   (Mushaf, audio, Ramadan, single cards) stay one centred
+   readable column. DOM/reading order never changes, RTL follows
+   the grid direction, and below these widths nothing changes. */
+@media (min-width:820px), (min-width:720px) and (orientation:landscape) and (max-height:620px){
+  .app{max-width:1180px;padding:22px 24px 112px}
+  .app.onboarding{max-width:760px}
+  .app.has-mini-player{padding-bottom:224px}
+  .topbar h1{font-size:clamp(2.75rem,6vw,3.5rem)}
+  .topbar.compact h1{font-size:clamp(1.875rem,4vw,2.5rem)}
+  .bottomnav{max-width:860px;border-inline:1px solid var(--line-soft);border-radius:20px 20px 0 0}
+  .mini-player{max-width:844px}
+  .langmenu{grid-template-columns:repeat(5,1fr)}
+  .grid{grid-template-columns:repeat(4,1fr)}
+  /* Home: prayer hero sticky in one column, the user's secondary
+     cards (quick access, goal, Ramadan, Hourly Light, Figure)
+     stacked in the other, in their chosen order. */
+  .home-layout{display:grid;grid-template-columns:minmax(320px,5fr) minmax(0,7fr);gap:20px;align-items:start}
+  .home-layout .prayer-card{position:sticky;top:16px;margin:0}
+  .home-secondary{min-width:0}
+  .home-secondary .quickaccess{margin-top:0;grid-template-columns:repeat(3,1fr)}
+  /* Two-column card lists; controls and headings span both. */
+  .adhkar-page,.hisn-page,.greats-page,.library-page,.trust-page{
+    display:grid;grid-template-columns:1fr 1fr;gap:0 18px;align-items:start;
+  }
+  .adhkar-page>*,.hisn-page>*,.greats-page>*,.library-page>*,.trust-page>*{grid-column:1/-1;min-width:0}
+  .adhkar-page>.card.dhikr,.hisn-page>.card.dhikr,.hisn-page>.hisnrow,
+  .greats-page>.card.great,.library-page>.card,.trust-page>.trust-card{
+    grid-column:auto;margin:8px 0;
+  }
+  .hisn-page>.hisnrow{margin:4px 0}
+  /* More: search spans both columns, the four groups pair up,
+     tiles stay two per group, results pair up under headings. */
+  .more-page{display:grid;grid-template-columns:1fr 1fr;gap:0 22px;align-items:start}
+  .more-page>*{min-width:0}
+  .more-search-card{grid-column:1/-1}
+  .more-grid{grid-template-columns:repeat(2,1fr)}
+  .global-results{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align-items:start}
+  .global-results>*{grid-column:1/-1;min-width:0}
+  .global-results>.global-result{grid-column:auto}
+  /* Reading and form screens: one centred readable column. */
+  .quran-page{max-width:860px;margin:0 auto}
+  .mushaf-toolbar{grid-template-columns:repeat(6,1fr)}
+  .audio-page,.ramadan-page{max-width:920px;margin:0 auto}
+  main>.card{max-width:920px;margin-inline:auto}
+  .hero{max-width:820px;margin-inline:auto}
+  .adjustgrid{grid-template-columns:repeat(3,1fr)}
+  .family-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+}
+/* Short landscape (phone on its side): reclaim vertical room so
+   content, not chrome, owns the height. Targets stay >=44px. */
+@media (orientation:landscape) and (max-height:620px){
+  .app{padding-top:10px;padding-bottom:96px}
+  .app.has-mini-player{padding-bottom:208px}
+  .topbar{padding-top:0}
+  .topbar h1{font-size:2rem;line-height:1.25}
+  .topbar.compact h1{font-size:1.625rem}
+  .motto{font-size:1rem;line-height:1.6}
+  .tagline{font-size:0.8125rem;line-height:1.5;margin:0}
+  .next-name{font-size:3rem}
+  .countdown{font-size:2.5rem}
+  .bottomnav{padding-top:4px}
+  .mini-player{bottom:calc(60px + env(safe-area-inset-bottom))}
+  .tasbih-screen{min-height:calc(100dvh - 215px)}
+  .tasbihbtn{width:150px;height:150px;margin:10px auto}
+  .compassdial{width:190px;height:190px}
+  .compassdial .compass{font-size:4.25rem}
+}
