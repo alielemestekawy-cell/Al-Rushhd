@@ -438,4 +438,5 @@ export default {
   "shareAyah": "Ayeti paylaş",
   "hideOtherAyahs": "Tilavet sırasında diğer ayetleri gizle",
   "hideOtherAyahsHint": "Senkronize tilavet sırasında yalnızca geçerli ayet net görünür, diğerleri soluklaşır. Seçiminiz yalnızca cihazınızda saklanır.",
+  "emptySearchHint": "Başka bir kelime deneyin veya aramayı temizleyin.",
 };

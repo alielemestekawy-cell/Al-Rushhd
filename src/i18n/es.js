@@ -438,4 +438,5 @@ export default {
   "shareAyah": "Compartir aleya",
   "hideOtherAyahs": "Ocultar las demás aleyas durante la recitación",
   "hideOtherAyahsHint": "Durante la recitación sincronizada solo la aleya actual se verá con claridad y las demás se atenuarán. Tu elección se guarda solo en tu dispositivo.",
+  "emptySearchHint": "Prueba con otra palabra o borra la búsqueda.",
 };

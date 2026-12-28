@@ -438,4 +438,5 @@ export default {
   "shareAyah": "Partager le verset",
   "hideOtherAyahs": "Masquer les autres versets pendant la récitation",
   "hideOtherAyahsHint": "Pendant la récitation synchronisée, seul le verset en cours reste bien visible et les autres s’estompent. Votre choix est enregistré sur votre appareil uniquement.",
+  "emptySearchHint": "Essayez un autre mot, ou effacez la recherche.",
 };

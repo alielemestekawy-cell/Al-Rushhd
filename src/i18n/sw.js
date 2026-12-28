@@ -438,4 +438,5 @@ export default {
   "shareAyah": "Shiriki aya",
   "hideOtherAyahs": "Ficha aya nyingine wakati wa usomaji",
   "hideOtherAyahsHint": "Wakati wa usomaji unaolingana, aya ya sasa pekee itaonekana wazi na nyingine zitafifia. Chaguo lako huhifadhiwa kwenye kifaa chako pekee.",
+  "emptySearchHint": "Jaribu neno lingine, au futa utafutaji.",
 };

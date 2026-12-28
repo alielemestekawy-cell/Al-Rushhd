@@ -438,4 +438,5 @@ export default {
   "shareAyah": "Ibahagi ang ayah",
   "hideOtherAyahs": "Itago ang ibang ayah habang nagbabasa",
   "hideOtherAyahsHint": "Sa sabayang pagbasa, ang kasalukuyang ayah lang ang malinaw na makikita at maglalaho ang iba. Sa iyong device lang naka-save ang iyong pinili.",
+  "emptySearchHint": "Subukan ang ibang salita, o i-clear ang paghahanap.",
 };

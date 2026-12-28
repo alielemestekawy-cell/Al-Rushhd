@@ -438,4 +438,5 @@ export default {
   "shareAyah": "Share ayah",
   "hideOtherAyahs": "Hide other ayahs during recitation",
   "hideOtherAyahsHint": "During synced recitation only the current ayah stays fully visible and the others fade. Your choice is saved on your device only.",
+  "emptySearchHint": "Try another word, or clear the search.",
 };

@@ -438,4 +438,5 @@ export default {
   "shareAyah": "Kongsi ayat",
   "hideOtherAyahs": "Sembunyikan ayat lain semasa tilawah",
   "hideOtherAyahsHint": "Semasa tilawah segerak hanya ayat semasa kekal jelas dan ayat lain menjadi pudar. Pilihan anda disimpan pada peranti anda sahaja.",
+  "emptySearchHint": "Cuba perkataan lain, atau kosongkan carian.",
 };
