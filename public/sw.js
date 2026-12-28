@@ -112,18 +112,46 @@ self.addEventListener("fetch", (event) => {
   if (AUDIO_EXT.test(url.pathname) || request.destination === "audio") return;
 
   // التنقّل بين الصفحات: الشبكة أولًا، وعند انقطاعها النسخة المخزّنة
-  // Page navigations: network first, cached shell when offline
+  // Page navigations: network first, cached copy when offline.
+  // هيكل التطبيق (/ و/index.html فقط) لا يُكتب فوقه إلا رد ناجح لهيكل
+  // التطبيق نفسه؛ أي صفحة أخرى (مثل /privacy/) تُخزَّن تحت مسارها هي،
+  // ورد الخطأ لا يُخزَّن أبدًا — وإلا فتح التطبيق دون اتصال على صفحة
+  // الخصوصية أو صفحة خطأ بدل «رشد».
+  // The app shell (/ and /index.html only) is overwritten solely by a
+  // successful response for the shell itself; any other page (e.g.
+  // /privacy/) is cached under its own path, and error responses are
+  // never cached — otherwise offline launch would show the privacy or
+  // error page instead of Rushd.
   if (request.mode === "navigate") {
+    const isShell = url.pathname === "/" || url.pathname === "/index.html";
     event.respondWith(
       fetch(request)
-        .then((response) => {
-          const copy = response.clone();
-          caches.open(STATIC_CACHE).then((cache) => cache.put("/index.html", copy));
+        .then(async (response) => {
+          if (response && response.ok) {
+            // المسار النهائي بعد أي إعادة توجيه هو ما يُحكم به ويُخزَّن تحته
+            // Judge and cache by the final path after any redirect
+            let finalPath = url.pathname;
+            try { finalPath = new URL(response.url).pathname; } catch { /* keep request path */ }
+            const copy = response.clone();
+            try {
+              const cache = await caches.open(STATIC_CACHE);
+              if (finalPath === "/" || finalPath === "/index.html") {
+                await cache.put("/index.html", copy.clone());
+                await cache.put("/", copy);
+              } else if (url.origin === self.location.origin) {
+                await cache.put(finalPath, copy);
+              }
+            } catch { /* caching must never break navigation */ }
+          }
           return response;
         })
-        .catch(() =>
-          caches.match("/index.html").then((cached) => cached || caches.match("/"))
-        )
+        .catch(async () => {
+          if (!isShell) {
+            const page = await caches.match(url.pathname);
+            if (page) return page;
+          }
+          return (await caches.match("/index.html")) || caches.match("/");
+        })
     );
     return;
   }
