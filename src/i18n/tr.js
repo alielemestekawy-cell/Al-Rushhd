@@ -428,4 +428,9 @@ export default {
   "nowPlaying": "Şimdi çalıyor",
   "playbackSpeed": "Oynatma hızı",
   "seekPosition": "Oynatma konumu",
+  "homeCards": "Ana sayfa kartları",
+  "homeCardsHint": "Ana sayfada hangi kartların görüneceğini ve sıralarını seçin. Namaz vakitleri her zaman üstte kalır ve seçiminiz yalnızca cihazınızda saklanır.",
+  "moveUp": "Yukarı taşı",
+  "moveDown": "Aşağı taşı",
+  "resetHomeCards": "Varsayılan sırayı geri yükle",
 };

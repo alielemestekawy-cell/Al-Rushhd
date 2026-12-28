@@ -428,4 +428,9 @@ export default {
   "nowPlaying": "Lecture en cours",
   "playbackSpeed": "Vitesse de lecture",
   "seekPosition": "Position de lecture",
+  "homeCards": "Cartes de l’accueil",
+  "homeCardsHint": "Choisissez les cartes affichées sur l’accueil et leur ordre. Les horaires de prière restent toujours en haut, et votre choix n’est enregistré que sur votre appareil.",
+  "moveUp": "Monter",
+  "moveDown": "Descendre",
+  "resetHomeCards": "Rétablir l’ordre par défaut",
 };

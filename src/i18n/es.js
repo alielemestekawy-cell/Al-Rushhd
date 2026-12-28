@@ -428,4 +428,9 @@ export default {
   "nowPlaying": "Reproduciendo ahora",
   "playbackSpeed": "Velocidad de reproducción",
   "seekPosition": "Posición de reproducción",
+  "homeCards": "Tarjetas de inicio",
+  "homeCardsHint": "Elige qué tarjetas aparecen en Inicio y su orden. Los horarios de oración siempre quedan arriba, y tu elección se guarda solo en tu dispositivo.",
+  "moveUp": "Subir",
+  "moveDown": "Bajar",
+  "resetHomeCards": "Restaurar el orden predeterminado",
 };

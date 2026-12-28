@@ -428,4 +428,9 @@ export default {
   "nowPlaying": "Now playing",
   "playbackSpeed": "Playback speed",
   "seekPosition": "Playback position",
+  "homeCards": "Home cards",
+  "homeCardsHint": "Choose which cards appear on Home and their order. Prayer times always stay at the top, and your choice is saved only on your device.",
+  "moveUp": "Move up",
+  "moveDown": "Move down",
+  "resetHomeCards": "Restore default order",
 };

@@ -428,4 +428,9 @@ export default {
   "nowPlaying": "Kasalukuyang pinapatugtog",
   "playbackSpeed": "Bilis ng playback",
   "seekPosition": "Posisyon ng playback",
+  "homeCards": "Mga card sa Home",
+  "homeCardsHint": "Piliin kung aling mga card ang lalabas sa Home at ang ayos ng mga ito. Laging nasa itaas ang mga oras ng pagdarasal, at sa device mo lang naka-save ang pinili mo.",
+  "moveUp": "Ilipat pataas",
+  "moveDown": "Ilipat pababa",
+  "resetHomeCards": "Ibalik ang default na ayos",
 };

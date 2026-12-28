@@ -428,4 +428,9 @@ export default {
   "nowPlaying": "Sedang dimainkan",
   "playbackSpeed": "Kelajuan main balik",
   "seekPosition": "Kedudukan main balik",
+  "homeCards": "Kad Laman Utama",
+  "homeCardsHint": "Pilih kad yang dipaparkan di Laman Utama dan susunannya. Waktu solat sentiasa kekal di atas, dan pilihan anda disimpan hanya pada peranti anda.",
+  "moveUp": "Alih ke atas",
+  "moveDown": "Alih ke bawah",
+  "resetHomeCards": "Pulihkan susunan asal",
 };

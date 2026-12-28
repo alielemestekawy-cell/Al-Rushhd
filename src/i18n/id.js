@@ -428,4 +428,9 @@ export default {
   "nowPlaying": "Sedang diputar",
   "playbackSpeed": "Kecepatan putar",
   "seekPosition": "Posisi putar",
+  "homeCards": "Kartu Beranda",
+  "homeCardsHint": "Pilih kartu yang tampil di Beranda dan urutannya. Waktu salat selalu tetap di atas, dan pilihan Anda hanya disimpan di perangkat Anda.",
+  "moveUp": "Pindah ke atas",
+  "moveDown": "Pindah ke bawah",
+  "resetHomeCards": "Pulihkan urutan bawaan",
 };

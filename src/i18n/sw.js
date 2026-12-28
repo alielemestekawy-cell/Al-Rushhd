@@ -428,4 +428,9 @@ export default {
   "nowPlaying": "Inachezwa sasa",
   "playbackSpeed": "Kasi ya uchezaji",
   "seekPosition": "Nafasi ya uchezaji",
+  "homeCards": "Kadi za Nyumbani",
+  "homeCardsHint": "Chagua kadi zinazoonekana Nyumbani na mpangilio wake. Nyakati za sala hubaki juu kila wakati, na chaguo lako huhifadhiwa kwenye kifaa chako tu.",
+  "moveUp": "Hamisha juu",
+  "moveDown": "Hamisha chini",
+  "resetHomeCards": "Rejesha mpangilio wa awali",
 };
