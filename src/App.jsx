@@ -31,6 +31,7 @@ import * as hapticsLib from './lib/haptics.js';
 import * as miniPlayerLib from './lib/miniPlayer.js';
 import * as ayahMenuLib from './lib/ayahMenu.js';
 import * as feedbackLib from './lib/feedbackStates.js';
+import * as mushafThemeLib from './lib/mushafTheme.js';
 import { LANGUAGES, dirOf, loadStringBundle, translateFrom } from './i18n.js';
 import { loadContentLocale } from './data/content-i18n/index.js';
 
@@ -279,6 +280,7 @@ const DEFAULT_STORE = {
   uiFontSize: 'm', // 's' | 'm' | 'l' | 'xl' whole-interface text size — device only
   vibration: true, // counting vibration (tasbih/adhkar); off in Settings, device only
   hideOtherAyahs: false, // focus: fade other ayahs during synced recitation — opt-in, device only
+  mushafTheme: 'madinah', // Mushaf page theme; Madinah cream is the default — device only
 };
 
 function normalizeStore(parsed) {
@@ -295,7 +297,7 @@ function normalizeStore(parsed) {
       countryCode: typeof parsed.countryCode === 'string' && parsed.countryCode ? parsed.countryCode : (knownCity?.countryCode ?? ''),
     };
     const wirdNorm = dailyGoal.normalizeWird(parsed.wird);
-    return { ...DEFAULT_STORE, ...parsed, ...prayerMigration, prayerTracker: prayerTrackerLib.seedFromWird(parsed.prayerTracker, wirdNorm), tasbih: { ...DEFAULT_STORE.tasbih, ...(parsed.tasbih ?? {}), custom: Array.isArray(parsed.tasbih?.custom) ? parsed.tasbih.custom.filter((x) => typeof x === 'string' && x.trim()) : [] }, todos: Array.isArray(parsed.todos) ? parsed.todos : [], bookmarks: normalizeBookmarks(parsed.bookmarks), lastRead: normalizeQuranPosition(parsed.lastRead), mushafBookmark: normalizeQuranPosition(parsed.mushafBookmark, { withText: true }), quranSearchHistory: Array.isArray(parsed.quranSearchHistory) ? [...new Set(parsed.quranSearchHistory.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim()))].slice(0, 8) : [], adhkarFavs: Array.isArray(parsed.adhkarFavs) ? [...new Set(parsed.adhkarFavs.map((x) => String(x)).filter(Boolean))] : [], autoCounterInterval: [1, 2, 3, 5, 10].includes(Number(parsed.autoCounterInterval)) ? Number(parsed.autoCounterInterval) : 2, adhkarVoiceRate: adhkarVoice.normalizeVoiceRate(parsed.adhkarVoiceRate), showTranslit: typeof parsed.showTranslit === 'boolean' ? parsed.showTranslit : null, adhkarFontSize: transliterateLib.normalizeAdhkarFontSize(parsed.adhkarFontSize), goals: dailyGoal.normalizeGoals(parsed.goals), wird: wirdNorm, khatmah: khatmahLib.normalizeKhatmah(parsed.khatmah), familyKhatmahs: familyLib.normalizeFamilies(parsed.familyKhatmahs), fastingTracker: ramadanLib.normalizeFastingTracker(parsed.fastingTracker), imsakMinutes: ramadanLib.normalizeImsakMinutes(parsed.imsakMinutes), notifications: notifLib.normalizeNotifications(parsed.notifications), seenHome: parsed.seenHome === true, homeOpen: homeLayoutLib.normalizeHomeOpen(parsed.homeOpen), homeCards: homeLayoutLib.normalizeHomeCards(parsed.homeCards), theme: appearanceLib.normalizeTheme(parsed.theme), uiFontSize: appearanceLib.normalizeUiFontSize(parsed.uiFontSize), onboardingDone: onboardingLib.normalizeOnboardingDone(parsed.onboardingDone), vibration: hapticsLib.normalizeVibration(parsed.vibration), hideOtherAyahs: ayahMenuLib.normalizeHideOtherAyahs(parsed.hideOtherAyahs) };
+    return { ...DEFAULT_STORE, ...parsed, ...prayerMigration, prayerTracker: prayerTrackerLib.seedFromWird(parsed.prayerTracker, wirdNorm), tasbih: { ...DEFAULT_STORE.tasbih, ...(parsed.tasbih ?? {}), custom: Array.isArray(parsed.tasbih?.custom) ? parsed.tasbih.custom.filter((x) => typeof x === 'string' && x.trim()) : [] }, todos: Array.isArray(parsed.todos) ? parsed.todos : [], bookmarks: normalizeBookmarks(parsed.bookmarks), lastRead: normalizeQuranPosition(parsed.lastRead), mushafBookmark: normalizeQuranPosition(parsed.mushafBookmark, { withText: true }), quranSearchHistory: Array.isArray(parsed.quranSearchHistory) ? [...new Set(parsed.quranSearchHistory.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim()))].slice(0, 8) : [], adhkarFavs: Array.isArray(parsed.adhkarFavs) ? [...new Set(parsed.adhkarFavs.map((x) => String(x)).filter(Boolean))] : [], autoCounterInterval: [1, 2, 3, 5, 10].includes(Number(parsed.autoCounterInterval)) ? Number(parsed.autoCounterInterval) : 2, adhkarVoiceRate: adhkarVoice.normalizeVoiceRate(parsed.adhkarVoiceRate), showTranslit: typeof parsed.showTranslit === 'boolean' ? parsed.showTranslit : null, adhkarFontSize: transliterateLib.normalizeAdhkarFontSize(parsed.adhkarFontSize), goals: dailyGoal.normalizeGoals(parsed.goals), wird: wirdNorm, khatmah: khatmahLib.normalizeKhatmah(parsed.khatmah), familyKhatmahs: familyLib.normalizeFamilies(parsed.familyKhatmahs), fastingTracker: ramadanLib.normalizeFastingTracker(parsed.fastingTracker), imsakMinutes: ramadanLib.normalizeImsakMinutes(parsed.imsakMinutes), notifications: notifLib.normalizeNotifications(parsed.notifications), seenHome: parsed.seenHome === true, homeOpen: homeLayoutLib.normalizeHomeOpen(parsed.homeOpen), homeCards: homeLayoutLib.normalizeHomeCards(parsed.homeCards), theme: appearanceLib.normalizeTheme(parsed.theme), uiFontSize: appearanceLib.normalizeUiFontSize(parsed.uiFontSize), onboardingDone: onboardingLib.normalizeOnboardingDone(parsed.onboardingDone), vibration: hapticsLib.normalizeVibration(parsed.vibration), hideOtherAyahs: ayahMenuLib.normalizeHideOtherAyahs(parsed.hideOtherAyahs), mushafTheme: mushafThemeLib.normalizeMushafTheme(parsed.mushafTheme), quranFont: mushafThemeLib.normalizeMushafFont(parsed.quranFont) };
 }
 
 // Corrupt bytes are preserved under a backup key before the default
@@ -1262,6 +1264,9 @@ export default function App({ initialStrings = null } = {}) {
   const [pageTurn, setPageTurn] = useState('');
   const [mushafDrag, setMushafDrag] = useState(null); // { x, ready, dir, can } while finger-dragging the page
   const mushafDragRef = useRef(null);
+  const mushafPointersRef = useRef(new Map()); // active pointers on the page, for pinch zoom
+  const mushafPinchRef = useRef(null); // { startDistance, startFont } while pinching
+  const [pinchFont, setPinchFont] = useState(null); // live pinch font size, committed on release
   const suppressAyahClickRef = useRef(0);
   const [mushafPanel, setMushafPanel] = useState('index'); // index|juz|pages|search|settings|null
   const [pageInput, setPageInput] = useState('');
@@ -2166,18 +2171,35 @@ export default function App({ initialStrings = null } = {}) {
         onChange={(e) => setStore((st) => ({ ...st, hideOtherAyahs: e.target.checked }))} />
     </label>
   );
-  // Finger swipe on the mushaf page (Ali's request): drag horizontally and
-  // the page follows the finger with a 3D turn; releasing past a clear
-  // threshold (or a quick flick) flips to the next/previous 15-ayah group,
-  // otherwise it settles back. RTL mushaf convention: swipe right = next
-  // group, swipe left = previous. Vertical movement is left to the browser
-  // (touch-action: pan-y) so page scrolling still works, a plain tap still
-  // selects an ayah (clicks after a real drag are suppressed), and the
-  // synced recitation/highlighting are untouched. Arrows stay as they are.
+  // Finger swipe + pinch zoom on the mushaf page. Swipe (Ali's
+  // request): drag horizontally and the page follows the finger with
+  // a 3D turn; releasing past a clear threshold (or a quick flick)
+  // flips to the next/previous 15-ayah group, otherwise it settles
+  // back. RTL mushaf convention: swipe right = next group, swipe
+  // left = previous. Vertical movement is left to the browser
+  // (touch-action: pan-y) so page scrolling still works, a plain tap
+  // still selects an ayah (clicks after a real drag are suppressed),
+  // and the synced recitation/highlighting are untouched. Arrows
+  // stay as they are. Pinch (UI/UX P2-1): a second finger cancels
+  // any swipe and starts a pinch that adjusts the same Mushaf font
+  // size as the settings slider (18-44), live while pinching and
+  // saved on release, so the two controls never disagree.
   const mushafSwipe = {
     onPointerDown: (e) => {
-      if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
-      if (mushafDragRef.current) { mushafDragRef.current = null; setMushafDrag(null); return; } // second finger: cancel
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      mushafPointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (mushafPointersRef.current.size === 2) {
+        // Second finger: cancel the swipe, start the pinch.
+        mushafDragRef.current = null; setMushafDrag(null);
+        const [a, b] = [...mushafPointersRef.current.values()];
+        mushafPinchRef.current = {
+          startDistance: mushafThemeLib.pinchDistance(a, b),
+          startFont: mushafThemeLib.normalizeMushafFont(store.quranFont),
+        };
+        suppressAyahClickRef.current = Date.now();
+        return;
+      }
+      if (!e.isPrimary) return;
       mushafDragRef.current = {
         id: e.pointerId, startX: e.clientX, startY: e.clientY,
         lastX: e.clientX, lastT: performance.now(), velocity: 0,
@@ -2185,6 +2207,19 @@ export default function App({ initialStrings = null } = {}) {
       };
     },
     onPointerMove: (e) => {
+      if (mushafPointersRef.current.has(e.pointerId)) {
+        mushafPointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      }
+      if (mushafPinchRef.current && mushafPointersRef.current.size >= 2) {
+        e.preventDefault();
+        const [a, b] = [...mushafPointersRef.current.values()];
+        setPinchFont(mushafThemeLib.pinchFontSize(
+          mushafPinchRef.current.startFont,
+          mushafPinchRef.current.startDistance,
+          mushafThemeLib.pinchDistance(a, b),
+        ));
+        return;
+      }
       const d = mushafDragRef.current;
       if (!d || e.pointerId !== d.id) return;
       const dx = e.clientX - d.startX;
@@ -2207,6 +2242,18 @@ export default function App({ initialStrings = null } = {}) {
       setMushafDrag({ x: can ? clamped : clamped * 0.3, ready: can && Math.abs(dx) >= threshold, dir, can });
     },
     onPointerUp: (e) => {
+      mushafPointersRef.current.delete(e.pointerId);
+      if (mushafPinchRef.current) {
+        // Commit the pinched size once a finger lifts; the remaining
+        // finger does not become a swipe or a tap.
+        if (pinchFont !== null) {
+          setStore((st) => ({ ...st, quranFont: mushafThemeLib.normalizeMushafFont(pinchFont) }));
+        }
+        mushafPinchRef.current = null; setPinchFont(null);
+        mushafDragRef.current = null; setMushafDrag(null);
+        suppressAyahClickRef.current = Date.now();
+        return;
+      }
       const d = mushafDragRef.current;
       if (!d || e.pointerId !== d.id) return;
       mushafDragRef.current = null;
@@ -2220,7 +2267,19 @@ export default function App({ initialStrings = null } = {}) {
       const target = mushafGroup + (dx > 0 ? 1 : -1);
       if ((Math.abs(dx) >= threshold || flick) && target >= 0 && target < total) goToGroup(target, { scroll: false });
     },
-    onPointerCancel: () => { mushafDragRef.current = null; setMushafDrag(null); },
+    onPointerCancel: (e) => {
+      mushafPointersRef.current.delete(e.pointerId);
+      if (mushafPinchRef.current && mushafPointersRef.current.size < 2) {
+        // Cancelled pinch (browser took the gesture): keep the size
+        // reached so far rather than snapping back.
+        if (pinchFont !== null) {
+          setStore((st) => ({ ...st, quranFont: mushafThemeLib.normalizeMushafFont(pinchFont) }));
+        }
+        mushafPinchRef.current = null; setPinchFont(null);
+        suppressAyahClickRef.current = Date.now();
+      }
+      mushafDragRef.current = null; setMushafDrag(null);
+    },
     onClickCapture: (e) => {
       if (Date.now() - suppressAyahClickRef.current < 400) { e.preventDefault(); e.stopPropagation(); }
     },
@@ -2993,10 +3052,24 @@ export default function App({ initialStrings = null } = {}) {
               onChange={(e) => setStore((st) => ({ ...st, quranBrightness: Number(e.target.value) }))} />
           </label>
           <p className="notice">{tr('brightnessNote')}</p>
-          <label className="row spread">{tr('fontSize')} {fmtNum(lang, store.quranFont ?? 26)}
-            <input type="range" min="18" max="44" step="2" value={store.quranFont ?? 26} aria-label={tr('fontSize')}
-              onChange={(e) => setStore((st) => ({ ...st, quranFont: Number(e.target.value) }))} />
+          <label className="row spread">{tr('fontSize')} {fmtNum(lang, pinchFont ?? store.quranFont ?? 26)}
+            <input type="range" min="18" max="44" step="2" value={pinchFont ?? store.quranFont ?? 26} aria-label={tr('fontSize')}
+              onChange={(e) => setStore((st) => ({ ...st, quranFont: mushafThemeLib.normalizeMushafFont(e.target.value) }))} />
           </label>
+          <p className="notice">{tr('pinchZoomHint')}</p>
+          <div className="row spread mushaf-theme-row">
+            <span id="mushaf-theme-label">{tr('mushafTheme')}</span>
+            <span className="mushaf-theme-choices" role="group" aria-labelledby="mushaf-theme-label">
+              {mushafThemeLib.MUSHAF_THEMES.map((name) => (
+                <button key={name} type="button"
+                  className={`mushaf-theme-choice theme-swatch-${name}${(store.mushafTheme ?? 'madinah') === name ? ' active' : ''}`}
+                  aria-pressed={(store.mushafTheme ?? 'madinah') === name}
+                  onClick={() => setStore((st) => ({ ...st, mushafTheme: name }))}>
+                  {tr(`mushafTheme${name[0].toUpperCase()}${name.slice(1)}`)}
+                </button>
+              ))}
+            </span>
+          </div>
           <label className="row spread">{tr('syncedRecitation')}
             <select value={syncEdition} aria-label={tr('reciters')}
               onChange={(e) => { setSyncEdition(e.target.value); if (playingAyah !== null) playAyah(playingAyah, e.target.value); }}>
@@ -3749,10 +3822,10 @@ export default function App({ initialStrings = null } = {}) {
                 {mushafDrag.dir === 'next' ? `→ ${tr('nextAyahs')}` : `${tr('previousAyahs')} ←`}
               </div>
             )}
-            <article key={`${surah}-${mushafGroup}`} id="mushaf-article" className={`mushaf mushaf-page${pageTurn ? ` turn-${pageTurn}` : ''}${mushafDrag ? ' dragging' : ''}`} lang="ar" dir="rtl"
+            <article key={`${surah}-${mushafGroup}`} id="mushaf-article" className={`mushaf mushaf-page mushaf-theme-${store.mushafTheme ?? 'madinah'}${pageTurn ? ` turn-${pageTurn}` : ''}${mushafDrag ? ' dragging' : ''}${pinchFont !== null ? ' pinching' : ''}`} lang="ar" dir="rtl"
               {...mushafSwipe}
               style={{
-                fontSize: `${store.quranFont ?? 26}px`,
+                fontSize: `${pinchFont ?? store.quranFont ?? 26}px`,
                 ...(mushafDrag ? {
                   transform: `translateX(${mushafDrag.x}px) rotateY(${Math.max(-24, Math.min(24, -mushafDrag.x * 0.06))}deg)`,
                   transformOrigin: mushafDrag.x > 0 ? 'right center' : 'left center',

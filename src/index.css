@@ -51,7 +51,7 @@ input,select,textarea{font:inherit}
    the navy UI and the cream mushaf page (single gold was ~1.3:1 there). */
 :focus-visible{outline:3px solid #6b4e12;outline-offset:2px;box-shadow:0 0 0 6px var(--gold-bright);border-radius:8px}
 main:focus{outline:none;box-shadow:none}
-.mushaf-page .mushaf-ayah:focus-visible{outline:3px solid #6b4e12;outline-offset:1px;box-shadow:0 0 0 5px #fffdf4;background:rgba(217,180,91,.35)}
+.mushaf-page .mushaf-ayah:focus-visible{outline:3px solid var(--mp-accent,#6b4e12);outline-offset:1px;box-shadow:0 0 0 5px var(--mp-medal1,#fffdf4);background:var(--mp-current,rgba(217,180,91,.35))}
 
 /* Header — big gold title, motto, short tagline (original design) */
 .topbar{text-align:center;padding:6px 0 2px}
@@ -286,7 +286,7 @@ input[type=time],input[type=date],input[type=text]{
    otherwise it settles back via this transition. pan-y keeps vertical
    scrolling native; horizontal drags are handled in App.jsx. */
 .mushaf-page{touch-action:pan-y;cursor:grab;transition:transform .28s ease}
-.mushaf-page.dragging{animation:none;transition:none;cursor:grabbing;will-change:transform;user-select:none;-webkit-user-select:none}
+.mushaf-page.dragging,.mushaf-page.pinching{animation:none;transition:none;cursor:grabbing;will-change:transform;user-select:none;-webkit-user-select:none}
 .mushaf-swipe-hint{
   position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:3;pointer-events:none;
   padding:7px 16px;border-radius:999px;font-size:0.9375rem;font-weight:700;white-space:nowrap;
@@ -294,22 +294,72 @@ input[type=time],input[type=date],input[type=text]{
 }
 .mushaf-swipe-hint.ready{opacity:1;color:#141008;background:var(--gold-fill);border-color:var(--gold-fill)}
 @media (prefers-reduced-motion:reduce){.mushaf-page{transition:none}}
+/* Mushaf page themes (UI/UX P2-1, 2026-12-28): every page colour
+   is a --mp-* variable whose default below is the Madinah cream
+   page exactly as before; night/white/sepia only override the
+   variables, so layout, ornament and text never change. */
 .mushaf-page{
-  position:relative;color:#2b2114;border-radius:6px;
+  --mp-ink:#2b2114;--mp-ink2:#3a2a10;--mp-muted:#5a4517;--mp-accent:#6b4e12;
+  --mp-border:#8a6d2f;--mp-frame:rgba(138,109,47,.65);--mp-frame-soft:rgba(138,109,47,.55);
+  --mp-bg1:#fdf8ea;--mp-bg2:#f7eed3;--mp-bg3:#f3e7c8;
+  --mp-banner1:#fbf3da;--mp-banner2:#f1e2ba;--mp-banner-glow:rgba(138,109,47,.20);
+  --mp-medal1:#fffdf4;--mp-medal2:#f3e5bd;
+  --mp-num1:#fffdf4;--mp-num2:#ecd9a4;--mp-num3:#c9a44e;
+  --mp-glow:rgba(180,145,70,.18);--mp-pattern:var(--mp-pattern);
+  --mp-pattern-border:rgba(138,109,47,.75);
+  --mp-hover:rgba(180,145,70,.18);--mp-current:rgba(217,180,91,.30);
+  --mp-playing:rgba(217,180,91,.55);--mp-shadow:rgba(0,0,0,.45);
+  position:relative;color:var(--mp-ink);border-radius:6px;
   padding:34px 30px 26px;
   background:
     radial-gradient(120% 90% at 50% 0%,rgba(217,180,91,.16),transparent 55%),
-    linear-gradient(180deg,#fdf8ea,#f7eed3 60%,#f3e7c8);
-  border:2px solid #8a6d2f;
-  box-shadow:0 14px 34px rgba(0,0,0,.45),inset 0 0 0 6px #fdf8ea,inset 0 0 0 8px rgba(138,109,47,.65),inset 0 0 60px rgba(180,145,70,.18);
+    linear-gradient(180deg,var(--mp-bg1),var(--mp-bg2) 60%,var(--mp-bg3));
+  border:2px solid var(--mp-border);
+  box-shadow:0 14px 34px var(--mp-shadow),inset 0 0 0 6px var(--mp-bg1),inset 0 0 0 8px var(--mp-frame),inset 0 0 60px var(--mp-glow);
   transform-style:preserve-3d;backface-visibility:hidden;
+}
+.mushaf-page.mushaf-theme-night{
+  --mp-ink:#f4ecd8;--mp-ink2:#ecca7a;--mp-muted:#c3cede;--mp-accent:#ecca7a;
+  --mp-border:#d9b45b;--mp-frame:rgba(217,180,91,.55);--mp-frame-soft:rgba(217,180,91,.45);
+  --mp-bg1:#0e2745;--mp-bg2:#0b1d33;--mp-bg3:#081426;
+  --mp-banner1:#132c4a;--mp-banner2:#0b1d33;--mp-banner-glow:rgba(217,180,91,.18);
+  --mp-medal1:#132c4a;--mp-medal2:#0b1d33;
+  --mp-num1:#132c4a;--mp-num2:#8a6d2f;--mp-num3:#d9b45b;
+  --mp-glow:rgba(217,180,91,.14);--mp-pattern:rgba(217,180,91,.08);
+  --mp-pattern-border:rgba(217,180,91,.6);
+  --mp-hover:rgba(217,180,91,.15);--mp-current:rgba(217,180,91,.25);
+  --mp-playing:rgba(217,180,91,.42);
+}
+.mushaf-page.mushaf-theme-white{
+  --mp-ink:#1a1a1a;--mp-ink2:#333333;--mp-muted:#555555;--mp-accent:#6b4e12;
+  --mp-border:#c9b98a;--mp-frame:rgba(160,140,90,.5);--mp-frame-soft:rgba(160,140,90,.42);
+  --mp-bg1:#ffffff;--mp-bg2:#fdfdfa;--mp-bg3:#f7f5ee;
+  --mp-banner1:#ffffff;--mp-banner2:#f5f1e6;--mp-banner-glow:rgba(160,140,90,.16);
+  --mp-medal1:#ffffff;--mp-medal2:#f1e8d2;
+  --mp-num1:#ffffff;--mp-num2:#eee3c8;--mp-num3:#c9a44e;
+  --mp-glow:rgba(180,145,70,.10);--mp-pattern:rgba(160,140,90,.08);
+  --mp-pattern-border:rgba(160,140,90,.6);
+  --mp-hover:rgba(180,145,70,.14);--mp-current:rgba(217,180,91,.28);
+  --mp-playing:rgba(217,180,91,.5);--mp-shadow:rgba(60,50,20,.28);
+}
+.mushaf-page.mushaf-theme-sepia{
+  --mp-ink:#3e2f1c;--mp-ink2:#4a3820;--mp-muted:#63502f;--mp-accent:#7a5a1e;
+  --mp-border:#a8843f;--mp-frame:rgba(140,105,50,.6);--mp-frame-soft:rgba(140,105,50,.5);
+  --mp-bg1:#f3e5c8;--mp-bg2:#ecd9ae;--mp-bg3:#e2c892;
+  --mp-banner1:#f7ecd2;--mp-banner2:#ecd9ae;--mp-banner-glow:rgba(140,105,50,.2);
+  --mp-medal1:#fbf3da;--mp-medal2:#ecd9ae;
+  --mp-num1:#fbf3da;--mp-num2:#e2c892;--mp-num3:#b08a3e;
+  --mp-glow:rgba(160,115,55,.2);--mp-pattern:rgba(140,105,50,.12);
+  --mp-pattern-border:rgba(140,105,50,.7);
+  --mp-hover:rgba(160,115,55,.2);--mp-current:rgba(200,155,70,.34);
+  --mp-playing:rgba(200,155,70,.58);
 }
 .mushaf-page::before{
   content:"";position:absolute;inset:14px;pointer-events:none;border-radius:3px;
-  border:1px solid rgba(138,109,47,.75);
+  border:1px solid var(--mp-pattern-border);
   background:
-    linear-gradient(45deg,transparent 48.8%,rgba(138,109,47,.10) 49.5%,rgba(138,109,47,.10) 50.5%,transparent 51.2%),
-    linear-gradient(-45deg,transparent 48.8%,rgba(138,109,47,.10) 49.5%,rgba(138,109,47,.10) 50.5%,transparent 51.2%);
+    linear-gradient(45deg,transparent 48.8%,var(--mp-pattern) 49.5%,var(--mp-pattern) 50.5%,transparent 51.2%),
+    linear-gradient(-45deg,transparent 48.8%,var(--mp-pattern) 49.5%,var(--mp-pattern) 50.5%,transparent 51.2%);
   background-size:34px 34px;background-position:top left;
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
   -webkit-mask-composite:xor;mask-composite:exclude;padding:7px;
@@ -322,40 +372,40 @@ input[type=time],input[type=date],input[type=text]{
 .surah-banner{
   position:relative;display:grid;grid-template-columns:auto auto 1fr auto auto;
   align-items:center;gap:8px;margin:2px 0 14px;padding:10px 12px;
-  border:2px solid #8a6d2f;border-radius:4px;
+  border:2px solid var(--mp-border);border-radius:4px;
   background:
-    radial-gradient(circle at 12% 50%,rgba(138,109,47,.20),transparent 34%),
-    radial-gradient(circle at 88% 50%,rgba(138,109,47,.20),transparent 34%),
-    linear-gradient(180deg,#fbf3da,#f1e2ba);
-  box-shadow:inset 0 0 0 3px #fdf8ea,inset 0 0 0 4px rgba(138,109,47,.55);
+    radial-gradient(circle at 12% 50%,var(--mp-banner-glow),transparent 34%),
+    radial-gradient(circle at 88% 50%,var(--mp-banner-glow),transparent 34%),
+    linear-gradient(180deg,var(--mp-banner1),var(--mp-banner2));
+  box-shadow:inset 0 0 0 3px var(--mp-bg1),inset 0 0 0 4px var(--mp-frame-soft);
   font-family:var(--serif);
 }
-.banner-name{text-align:center;font-size:clamp(1.5rem,6vw,2.125rem);font-weight:700;line-height:1.5;color:#3a2a10}
-.banner-ornament{color:#6b4e12;display:flex}
+.banner-name{text-align:center;font-size:clamp(1.5rem,6vw,2.125rem);font-weight:700;line-height:1.5;color:var(--mp-ink2)}
+.banner-ornament{color:var(--mp-accent);display:flex}
 .banner-medallion{
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;
   width:58px;height:58px;border-radius:50%;text-align:center;
-  border:2px solid #8a6d2f;background:radial-gradient(circle,#fffdf4,#f3e5bd);
-  box-shadow:inset 0 0 0 3px #fdf8ea,inset 0 0 0 4px rgba(138,109,47,.5);
-  font-size:0.8125rem;line-height:1.35;color:#5a4517;
+  border:2px solid var(--mp-border);background:radial-gradient(circle,var(--mp-medal1),var(--mp-medal2));
+  box-shadow:inset 0 0 0 3px var(--mp-bg1),inset 0 0 0 4px var(--mp-frame-soft);
+  font-size:0.8125rem;line-height:1.35;color:var(--mp-muted);
 }
-.banner-medallion strong{font-size:1.125rem;color:#2b2114}
-.mushaf-basmala{text-align:center;margin:4px 0 10px;font-size:1.12em;line-height:2;color:#2b2114}
+.banner-medallion strong{font-size:1.125rem;color:var(--mp-ink)}
+.mushaf-basmala{text-align:center;margin:4px 0 10px;font-size:1.12em;line-height:2;color:var(--mp-ink)}
 .mushaf-text{position:relative;line-height:2.35;text-align:justify}
 .mushaf-page .mushaf-ayah{border-radius:8px}
-.mushaf-page .mushaf-ayah:hover{background:rgba(180,145,70,.18)}
-.mushaf-page .mushaf-ayah.current{background:rgba(217,180,91,.30);outline:2px solid #6b4e12}
-.mushaf-page .mushaf-ayah.playing{background:rgba(217,180,91,.55);outline:2px solid #6b4e12;color:#2b2114}
+.mushaf-page .mushaf-ayah:hover{background:var(--mp-hover)}
+.mushaf-page .mushaf-ayah.current{background:var(--mp-current);outline:2px solid var(--mp-accent)}
+.mushaf-page .mushaf-ayah.playing{background:var(--mp-playing);outline:2px solid var(--mp-accent);color:var(--mp-ink)}
 .mushaf-page .ayahnum{
   display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;
-  width:1.55em;height:1.55em;margin:0 .12em;font-size:.62em;line-height:1;color:#3a2a10;
-  background:radial-gradient(circle,#fffdf4 52%,#ecd9a4 78%,#c9a44e);
+  width:1.55em;height:1.55em;margin:0 .12em;font-size:.62em;line-height:1;color:var(--mp-ink2);
+  background:radial-gradient(circle,var(--mp-num1) 52%,var(--mp-num2) 78%,var(--mp-num3));
   clip-path:polygon(50% 0,72% 12%,88% 12%,88% 28%,100% 50%,88% 72%,88% 88%,72% 88%,50% 100%,28% 88%,12% 88%,12% 72%,0 50%,12% 28%,12% 12%,28% 12%);
 }
 .mushaf-footer{
   position:relative;display:flex;justify-content:space-between;align-items:center;gap:10px;
-  margin-top:16px;padding-top:10px;border-top:1px solid rgba(138,109,47,.55);
-  font-family:var(--serif);font-size:0.9375rem;color:#5a4517;
+  margin-top:16px;padding-top:10px;border-top:1px solid var(--mp-frame-soft);
+  font-family:var(--serif);font-size:0.9375rem;color:var(--mp-muted);
 }
 @media (max-width:520px){
   .mushaf-page{padding:26px 20px 20px}
@@ -446,8 +496,8 @@ input[type=time],input[type=date],input[type=text]{
 .panel-title{margin:0;color:var(--gold)}
 .bookmark-date{display:block;color:var(--muted);margin-top:2px}
 .bookmark-snippet{display:block;color:var(--muted);font-family:var(--quran);line-height:1.9;margin-top:4px}
-.mushaf-page .mushaf-ayah.bookmarked{box-shadow:inset 0 -3px 0 rgba(138,109,47,.75)}
-.mushaf-page .mushaf-ayah.bookmarked .ayahnum{color:#6b4e12}
+.mushaf-page .mushaf-ayah.bookmarked{box-shadow:inset 0 -3px 0 var(--mp-pattern-border)}
+.mushaf-page .mushaf-ayah.bookmarked .ayahnum{color:var(--mp-accent)}
 
 /* Ayah tap: Tafsir al-Muyassar + meaning translation (fifth P0, 2026-12-28) */
 .ayah-insight h3{margin:0;color:var(--gold)}
@@ -464,6 +514,17 @@ input[type=time],input[type=date],input[type=text]{
 .ayah-focus-toggle input{width:24px;height:24px;accent-color:var(--gold)}
 .mushaf-ayah.dimmed,.translation.dimmed{opacity:.18}
 .mushaf-ayah,.translation{transition:opacity .35s ease}
+/* Mushaf theme choices + pinch zoom (UI/UX P2-1): swatch buttons
+   preview each page colour, pressed state is the reader's choice,
+   44px targets in both interface themes. */
+.mushaf-theme-row{flex-wrap:wrap;gap:10px;margin-top:8px}
+.mushaf-theme-choices{display:inline-flex;flex-wrap:wrap;gap:6px}
+.mushaf-theme-choice{min-height:44px;padding:8px 14px;border:2px solid var(--line-soft);border-radius:999px;cursor:pointer;font:inherit;font-weight:600}
+.mushaf-theme-choice.theme-swatch-madinah{background:#fdf8ea;color:#2b2114}
+.mushaf-theme-choice.theme-swatch-night{background:#0b1d33;color:#f4ecd8}
+.mushaf-theme-choice.theme-swatch-white{background:#ffffff;color:#1a1a1a}
+.mushaf-theme-choice.theme-swatch-sepia{background:#ecd9ae;color:#3e2f1c}
+.mushaf-theme-choice.active{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
 @media (prefers-reduced-motion:reduce){.mushaf-ayah,.translation{transition:none}}
 
 /* Adhkar search, favorites, virtue/source, auto counter (sixth P0, 2026-12-28) */
@@ -567,8 +628,8 @@ input[type=time],input[type=date],input[type=text]{
   :root:not([data-theme="light"]){--muted:#d7e0ee;--gold:#ecca7a;--line:rgba(217,180,91,.85);--line-soft:rgba(217,180,91,.6)}
   :root[data-theme="light"]{--muted:#33465e;--gold:#6b4e12;--gold-bright:#4a3508;--line:rgba(107,78,18,.9);--line-soft:rgba(107,78,18,.65)}
   .source,.notice,.translit{color:var(--muted)}
-  .mushaf-page{border-color:#4a3508}
-  .mushaf-page .mushaf-ayah.current,.mushaf-page .mushaf-ayah.playing{outline-color:#4a3508}
+  .mushaf-page:not(.mushaf-theme-night){border-color:#4a3508}
+  .mushaf-page:not(.mushaf-theme-night) .mushaf-ayah.current,.mushaf-page:not(.mushaf-theme-night) .mushaf-ayah.playing{outline-color:#4a3508}
 }
 
 /* Hijri calendar + Ramadan (first P2, 2026-12-28) */
@@ -742,7 +803,7 @@ html[data-theme="light"] .next-name{text-shadow:0 2px 22px rgba(217,180,91,.5)}
 html[data-theme="light"] .dedbtn{box-shadow:0 6px 18px rgba(107,78,18,.18),inset 0 1px 0 rgba(255,255,255,.8)}
 html[data-theme="light"] .tasbihbtn{box-shadow:0 12px 30px rgba(15,107,71,.35)}
 html[data-theme="light"] .tracker-status.active.excused{color:#fff}
-html[data-theme="light"] .mushaf-page{box-shadow:0 14px 34px rgba(107,78,18,.28),inset 0 0 0 6px #fdf8ea,inset 0 0 0 8px rgba(138,109,47,.65),inset 0 0 60px rgba(180,145,70,.18)}
+html[data-theme="light"] .mushaf-page{box-shadow:0 14px 34px rgba(107,78,18,.28),inset 0 0 0 6px var(--mp-bg1),inset 0 0 0 8px var(--mp-frame),inset 0 0 60px var(--mp-glow)}
 
 /* Appearance controls in Settings: theme and interface text size
    as pressed-state choice buttons, wrapping on narrow screens. */
