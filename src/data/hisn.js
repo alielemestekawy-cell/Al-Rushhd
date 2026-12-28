@@ -2126,7 +2126,7 @@ export const HISN_CHAPTERS = [
     "text": "((مَنْ كَانَ آخِرُ كَلاَمِهِ لاَ إِلَهَ إِلاَّ اللَّهُ دَخَلَ الْجَنَّةَ)).",
     "count": 1,
     "source": "حصن المسلم، باب 52: تلقين المحتضر — hisnmuslim.com/api/ar/52.json",
-    "audio": "https://www.hisnmuslim.com/audio/ar/.mp3",
+    "audio": "https://www.hisnmuslim.com/audio/ar/153.mp3",
     "meaningEn": "i.e. those around the sick should instruct and encourage him to say the shahadah. (He whose last words are: (None has the right to be worshipped except Allah.) will enter Paradise.)",
     "translitEn": "i.e. those around the sick should instruct and encourage him to say the shahadah. (He whose last words are: (La ilaha illal-lah.) will enter Paradise.)"
    }
