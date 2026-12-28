@@ -29,6 +29,7 @@ import * as appearanceLib from './lib/appearance.js';
 import * as onboardingLib from './lib/onboarding.js';
 import * as hapticsLib from './lib/haptics.js';
 import * as miniPlayerLib from './lib/miniPlayer.js';
+import * as ayahMenuLib from './lib/ayahMenu.js';
 import { LANGUAGES, dirOf, loadStringBundle, translateFrom } from './i18n.js';
 import { loadContentLocale } from './data/content-i18n/index.js';
 
@@ -276,6 +277,7 @@ const DEFAULT_STORE = {
   theme: 'dark', // 'dark' (navy/gold identity, default) | 'light' — device only
   uiFontSize: 'm', // 's' | 'm' | 'l' | 'xl' whole-interface text size — device only
   vibration: true, // counting vibration (tasbih/adhkar); off in Settings, device only
+  hideOtherAyahs: false, // focus: fade other ayahs during synced recitation — opt-in, device only
 };
 
 function normalizeStore(parsed) {
@@ -292,7 +294,7 @@ function normalizeStore(parsed) {
       countryCode: typeof parsed.countryCode === 'string' && parsed.countryCode ? parsed.countryCode : (knownCity?.countryCode ?? ''),
     };
     const wirdNorm = dailyGoal.normalizeWird(parsed.wird);
-    return { ...DEFAULT_STORE, ...parsed, ...prayerMigration, prayerTracker: prayerTrackerLib.seedFromWird(parsed.prayerTracker, wirdNorm), tasbih: { ...DEFAULT_STORE.tasbih, ...(parsed.tasbih ?? {}), custom: Array.isArray(parsed.tasbih?.custom) ? parsed.tasbih.custom.filter((x) => typeof x === 'string' && x.trim()) : [] }, todos: Array.isArray(parsed.todos) ? parsed.todos : [], bookmarks: normalizeBookmarks(parsed.bookmarks), lastRead: normalizeQuranPosition(parsed.lastRead), mushafBookmark: normalizeQuranPosition(parsed.mushafBookmark, { withText: true }), quranSearchHistory: Array.isArray(parsed.quranSearchHistory) ? [...new Set(parsed.quranSearchHistory.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim()))].slice(0, 8) : [], adhkarFavs: Array.isArray(parsed.adhkarFavs) ? [...new Set(parsed.adhkarFavs.map((x) => String(x)).filter(Boolean))] : [], autoCounterInterval: [1, 2, 3, 5, 10].includes(Number(parsed.autoCounterInterval)) ? Number(parsed.autoCounterInterval) : 2, adhkarVoiceRate: adhkarVoice.normalizeVoiceRate(parsed.adhkarVoiceRate), showTranslit: typeof parsed.showTranslit === 'boolean' ? parsed.showTranslit : null, adhkarFontSize: transliterateLib.normalizeAdhkarFontSize(parsed.adhkarFontSize), goals: dailyGoal.normalizeGoals(parsed.goals), wird: wirdNorm, khatmah: khatmahLib.normalizeKhatmah(parsed.khatmah), familyKhatmahs: familyLib.normalizeFamilies(parsed.familyKhatmahs), fastingTracker: ramadanLib.normalizeFastingTracker(parsed.fastingTracker), imsakMinutes: ramadanLib.normalizeImsakMinutes(parsed.imsakMinutes), notifications: notifLib.normalizeNotifications(parsed.notifications), seenHome: parsed.seenHome === true, homeOpen: homeLayoutLib.normalizeHomeOpen(parsed.homeOpen), homeCards: homeLayoutLib.normalizeHomeCards(parsed.homeCards), theme: appearanceLib.normalizeTheme(parsed.theme), uiFontSize: appearanceLib.normalizeUiFontSize(parsed.uiFontSize), onboardingDone: onboardingLib.normalizeOnboardingDone(parsed.onboardingDone), vibration: hapticsLib.normalizeVibration(parsed.vibration) };
+    return { ...DEFAULT_STORE, ...parsed, ...prayerMigration, prayerTracker: prayerTrackerLib.seedFromWird(parsed.prayerTracker, wirdNorm), tasbih: { ...DEFAULT_STORE.tasbih, ...(parsed.tasbih ?? {}), custom: Array.isArray(parsed.tasbih?.custom) ? parsed.tasbih.custom.filter((x) => typeof x === 'string' && x.trim()) : [] }, todos: Array.isArray(parsed.todos) ? parsed.todos : [], bookmarks: normalizeBookmarks(parsed.bookmarks), lastRead: normalizeQuranPosition(parsed.lastRead), mushafBookmark: normalizeQuranPosition(parsed.mushafBookmark, { withText: true }), quranSearchHistory: Array.isArray(parsed.quranSearchHistory) ? [...new Set(parsed.quranSearchHistory.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim()))].slice(0, 8) : [], adhkarFavs: Array.isArray(parsed.adhkarFavs) ? [...new Set(parsed.adhkarFavs.map((x) => String(x)).filter(Boolean))] : [], autoCounterInterval: [1, 2, 3, 5, 10].includes(Number(parsed.autoCounterInterval)) ? Number(parsed.autoCounterInterval) : 2, adhkarVoiceRate: adhkarVoice.normalizeVoiceRate(parsed.adhkarVoiceRate), showTranslit: typeof parsed.showTranslit === 'boolean' ? parsed.showTranslit : null, adhkarFontSize: transliterateLib.normalizeAdhkarFontSize(parsed.adhkarFontSize), goals: dailyGoal.normalizeGoals(parsed.goals), wird: wirdNorm, khatmah: khatmahLib.normalizeKhatmah(parsed.khatmah), familyKhatmahs: familyLib.normalizeFamilies(parsed.familyKhatmahs), fastingTracker: ramadanLib.normalizeFastingTracker(parsed.fastingTracker), imsakMinutes: ramadanLib.normalizeImsakMinutes(parsed.imsakMinutes), notifications: notifLib.normalizeNotifications(parsed.notifications), seenHome: parsed.seenHome === true, homeOpen: homeLayoutLib.normalizeHomeOpen(parsed.homeOpen), homeCards: homeLayoutLib.normalizeHomeCards(parsed.homeCards), theme: appearanceLib.normalizeTheme(parsed.theme), uiFontSize: appearanceLib.normalizeUiFontSize(parsed.uiFontSize), onboardingDone: onboardingLib.normalizeOnboardingDone(parsed.onboardingDone), vibration: hapticsLib.normalizeVibration(parsed.vibration), hideOtherAyahs: ayahMenuLib.normalizeHideOtherAyahs(parsed.hideOtherAyahs) };
 }
 
 // Corrupt bytes are preserved under a backup key before the default
@@ -1227,7 +1229,8 @@ export default function App({ initialStrings = null } = {}) {
   const suppressAyahClickRef = useRef(0);
   const [mushafPanel, setMushafPanel] = useState('index'); // index|juz|pages|search|settings|null
   const [pageInput, setPageInput] = useState('');
-  const [ayahInsight, setAyahInsight] = useState(null); // { surah, ayah, text, status, data } — tapped-ayah tafsir/translation panel
+  const [ayahInsight, setAyahInsight] = useState(null); // { surah, ayah, text, status, data } — unified ayah menu (actions + tafsir/translation)
+  const [ayahMenuMsg, setAyahMenuMsg] = useState(''); // copy/share feedback inside the ayah menu
   const insightReqRef = useRef(0);
   const surahReqRef = useRef(0); // drops stale surah loads when a newer open wins
   const [shareMsg, setShareMsg] = useState(''); // 'next' | 'prev' — Madinah-mushaf page-turn animation direction
@@ -2073,14 +2076,14 @@ export default function App({ initialStrings = null } = {}) {
   // and now also opens its Tafsir al-Muyassar + meaning translation
   // (quranApi.fetchAyahInsight). A request counter drops stale replies
   // when the reader taps another ayah or navigates away mid-fetch.
-  const closeAyahInsight = () => { insightReqRef.current += 1; setAyahInsight(null); };
+  const closeAyahInsight = () => { insightReqRef.current += 1; setAyahInsight(null); setAyahMenuMsg(''); };
   async function openAyahInsight(a) {
     if (surah === null || !a) return;
-    setTargetAyah(a.n); saveLastRead(surah, a.n);
+    setTargetAyah(a.n); saveLastRead(surah, a.n); setAyahMenuMsg('');
     const req = insightReqRef.current + 1;
     insightReqRef.current = req;
     setAyahInsight({ surah, ayah: a.n, text: a.text, status: 'loading', data: null });
-    setTimeout(() => document.getElementById('ayah-insight')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 80);
+    setTimeout(() => document.getElementById('ayah-menu')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 80);
     try {
       const data = await quranApi.fetchAyahInsight(surah, a.n, lang);
       if (insightReqRef.current === req) setAyahInsight({ surah, ayah: a.n, text: a.text, status: '', data });
@@ -2088,6 +2091,45 @@ export default function App({ initialStrings = null } = {}) {
       if (insightReqRef.current === req) setAyahInsight({ surah, ayah: a.n, text: a.text, status: 'error', data: null });
     }
   }
+  // Unified ayah menu (UI/UX P1-3): every per-ayah action in one
+  // place — play/pause/resume the synced recitation from this ayah,
+  // bookmark, copy, share, hide-other-ayahs focus — above the
+  // Tafsir/translation that tapping already opened. Playing closes
+  // the menu so the recitation (and the focus fade) owns the page;
+  // pausing keeps it open.
+  const ayahMenuPlay = (a) => {
+    const action = ayahMenuLib.ayahPlayAction({ playingAyah, syncPaused, ayah: a.n });
+    if (action === 'pause') { syncAudioRef.current?.pause(); setSyncPaused(true); return; }
+    if (action === 'resume') { syncAudioRef.current?.play().catch(() => {}); setSyncPaused(false); closeAyahInsight(); return; }
+    playAyah(a.n); // closes the menu itself
+  };
+  const ayahMenuText = (a) => ayahMenuLib.ayahShareText({
+    text: a.text, surahName: SURAHS[surah - 1]?.name, verseLabel: tr('verse'), ayah: a.n,
+  });
+  const copyAyah = async (a) => {
+    const text = ayahMenuText(a);
+    try { await navigator.clipboard.writeText(text); setAyahMenuMsg(tr('copied')); }
+    catch { setAyahMenuMsg(text); }
+  };
+  const shareAyah = async (a) => {
+    const text = ayahMenuText(a);
+    const url = 'https://al-rushd.pages.dev/';
+    try {
+      if (navigator.share) { await navigator.share({ title: `${SURAHS[surah - 1]?.name} · ${tr('verse')} ${a.n}`, text, url }); return; }
+      throw new Error('no-share');
+    } catch (e) {
+      if (e?.name === 'AbortError') return; // user closed the share sheet
+      try { await navigator.clipboard.writeText(`${text}\n${url}`); setAyahMenuMsg(tr('copied')); }
+      catch { setAyahMenuMsg(url); }
+    }
+  };
+  const hideOtherAyahsToggle = () => (
+    <label className="row spread ayah-focus-toggle">
+      <span>{tr('hideOtherAyahs')}</span>
+      <input type="checkbox" checked={store.hideOtherAyahs === true}
+        onChange={(e) => setStore((st) => ({ ...st, hideOtherAyahs: e.target.checked }))} />
+    </label>
+  );
   // Finger swipe on the mushaf page (Ali's request): drag horizontally and
   // the page follows the finger with a 3D turn; releasing past a clear
   // threshold (or a quick flick) flips to the next/previous 15-ayah group,
@@ -3643,6 +3685,8 @@ export default function App({ initialStrings = null } = {}) {
                 </>)}
               </div>
               <p className="notice">{tr('syncedNote')}</p>
+              {hideOtherAyahsToggle()}
+              <p className="notice">{tr('hideOtherAyahsHint')}</p>
             </div>
             {ayahs.length > 0 && (() => {
               const totalGroups = Math.ceil(ayahs.length / MUSHAF_GROUP_SIZE);
@@ -3688,7 +3732,7 @@ export default function App({ initialStrings = null } = {}) {
                 // tabindex); ArrowLeft/Right move in RTL reading order.
                 const roving = group.some((x) => x.n === targetAyah) ? targetAyah : group[0]?.n;
                 return (
-                <span key={a.n} id={`ayah-${a.n}`} className={`mushaf-ayah${a.n === playingAyah ? ' playing' : a.n === targetAyah ? ' current' : ''}${isBookmarked(surah, a.n) ? ' bookmarked' : ''}`}
+                <span key={a.n} id={`ayah-${a.n}`} className={`mushaf-ayah${a.n === playingAyah ? ' playing' : a.n === targetAyah ? ' current' : ''}${isBookmarked(surah, a.n) ? ' bookmarked' : ''}${ayahMenuLib.isAyahDimmed({ enabled: store.hideOtherAyahs, playingAyah, ayah: a.n }) ? ' dimmed' : ''}`}
                   role="button" tabIndex={a.n === roving ? 0 : -1} lang="ar"
                   aria-label={`${tr('verse')} ${a.n}: ${a.text}${isBookmarked(surah, a.n) ? ` — ${tr('bookmarks')}` : ''}`}
                   onClick={() => openAyahInsight(a)}
@@ -3715,12 +3759,35 @@ export default function App({ initialStrings = null } = {}) {
             </article>
             </div>
             {ayahInsight && ayahInsight.surah === surah && (
-              <section id="ayah-insight" className="card ayah-insight" aria-live="polite">
+              <section id="ayah-menu" className="card ayah-insight ayah-menu" aria-live="polite"
+                aria-label={`${tr('ayahMenu')} · ${SURAHS[surah - 1]?.name} · ${tr('verse')} ${ayahInsight.ayah}`}
+                onKeyDown={(e) => { if (e.key === 'Escape') { closeAyahInsight(); document.getElementById(`ayah-${ayahInsight.ayah}`)?.focus(); } }}>
                 <div className="row spread">
-                  <h3>{tr('ayahInsight')} · <span className="surah-name">{SURAHS[surah - 1]?.name}</span> · {tr('verse')} {fmtNum(lang, ayahInsight.ayah)}</h3>
+                  <h3>{tr('ayahMenu')} · <span className="surah-name">{SURAHS[surah - 1]?.name}</span> · {tr('verse')} {fmtNum(lang, ayahInsight.ayah)}</h3>
                   <button onClick={closeAyahInsight}>{tr('hide')}</button>
                 </div>
                 <p className="arabic" lang="ar" dir="rtl">{ayahInsight.text}</p>
+                {(() => {
+                  const a = ayahs.find((x) => x.n === ayahInsight.ayah) ?? { n: ayahInsight.ayah, text: ayahInsight.text };
+                  const playAction = ayahMenuLib.ayahPlayAction({ playingAyah, syncPaused, ayah: a.n });
+                  const marked = isBookmarked(surah, a.n);
+                  return (<>
+                    <div className="ayah-menu-actions">
+                      <button className="primary" onClick={() => ayahMenuPlay(a)}>
+                        <Icon name={playAction === 'pause' ? 'pause' : 'play'} size={16} />{' '}
+                        {playAction === 'pause' ? tr('pause') : playAction === 'resume' ? tr('resume') : `${tr('playFromHere')} · ${tr('verse')} ${fmtNum(lang, a.n)}`}
+                      </button>
+                      <button aria-pressed={marked}
+                        onClick={() => toggleBookmark({ surah, ayah: a.n, text: a.text, page: a.page, juz: a.juz })}>
+                        <Icon name="bookmark" size={16} /> {marked ? tr('removeBookmark') : tr('saveBookmark')}{marked ? ' ✓' : ''}
+                      </button>
+                      <button onClick={() => copyAyah(a)}>{tr('copyAyah')}</button>
+                      <button onClick={() => shareAyah(a)}><Icon name="share" size={16} /> {tr('shareAyah')}</button>
+                    </div>
+                    {hideOtherAyahsToggle()}
+                    {ayahMenuMsg && <p className="notice" role="status">{ayahMenuMsg}</p>}
+                  </>);
+                })()}
                 {ayahInsight.status === 'loading' && <p>{tr('loading')}</p>}
                 {ayahInsight.status === 'error' && (<>
                   <p className="notice" role="alert">{tr('error')}</p>
@@ -3743,7 +3810,7 @@ export default function App({ initialStrings = null } = {}) {
             )}
             {ayahs.slice(mushafGroup * MUSHAF_GROUP_SIZE, mushafGroup * MUSHAF_GROUP_SIZE + MUSHAF_GROUP_SIZE).some((a) => a.translation) &&
               ayahs.slice(mushafGroup * MUSHAF_GROUP_SIZE, mushafGroup * MUSHAF_GROUP_SIZE + MUSHAF_GROUP_SIZE).map((a) => a.translation && (
-              <p key={a.n} className="translation"><strong>{fmtNum(lang, a.n)}.</strong> {a.translation}</p>
+              <p key={a.n} className={`translation${ayahMenuLib.isAyahDimmed({ enabled: store.hideOtherAyahs, playingAyah, ayah: a.n }) ? ' dimmed' : ''}`}><strong>{fmtNum(lang, a.n)}.</strong> {a.translation}</p>
             ))}
             {ayahs.length > MUSHAF_GROUP_SIZE && (() => {
               const totalGroups = Math.ceil(ayahs.length / MUSHAF_GROUP_SIZE);

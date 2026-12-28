@@ -457,6 +457,15 @@ input[type=time],input[type=date],input[type=text]{
 .ayah-insight .source{margin:4px 0 0}
 .ayah-insight button{min-height:44px}
 
+/* Unified ayah menu + hide-other-ayahs focus (UI/UX P1-3, 2026-12-28) */
+.ayah-menu-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.ayah-menu-actions button{min-height:44px;display:inline-flex;align-items:center;gap:6px}
+.ayah-focus-toggle{min-height:44px;gap:10px;margin-top:8px}
+.ayah-focus-toggle input{width:24px;height:24px;accent-color:var(--gold)}
+.mushaf-ayah.dimmed,.translation.dimmed{opacity:.18}
+.mushaf-ayah,.translation{transition:opacity .35s ease}
+@media (prefers-reduced-motion:reduce){.mushaf-ayah,.translation{transition:none}}
+
 /* Adhkar search, favorites, virtue/source, auto counter (sixth P0, 2026-12-28) */
 .adhkar-tools{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
 .dhikr-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
