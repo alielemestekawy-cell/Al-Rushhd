@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { FEELINGS, feelingById, normalizeFeeling, feelingEntries } from '../src/lib/feelings.js';
+import { FEELINGS, feelingById, normalizeFeeling, feelingEntries, DUA_CATEGORIES, duaCategoryById, normalizeDuaCategory, duaChapters } from '../src/lib/feelings.js';
 import { HISN_CHAPTERS } from '../src/data/hisn.js';
 
 const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
@@ -71,4 +71,40 @@ test('no dua text is written in the feelings code itself', () => {
     assert.ok(app.includes(needle), needle);
   }
   assert.ok(css.includes('.feelings-chips') && css.includes('.feeling-chip.active'));
+});
+
+test('supplications categories cover all 132 Hisn chapters exactly once', () => {
+  assert.equal(DUA_CATEGORIES.length, 10);
+  const all = DUA_CATEGORIES.flatMap((category) => category.chapters);
+  assert.equal(all.length, 132);
+  assert.deepEqual([...all].sort((a, b) => a - b), Array.from({ length: 132 }, (_, i) => i + 1));
+  for (const category of DUA_CATEGORIES) {
+    const list = duaChapters(category.id, HISN_CHAPTERS);
+    assert.equal(list.length, category.chapters.length, category.id);
+    for (const { chapter, chapterIdx } of list) {
+      assert.equal(chapter, HISN_CHAPTERS[chapterIdx]);
+      assert.ok(chapter.adhkar.length >= 1, `${category.id}/${chapter.id}`);
+      for (const item of chapter.adhkar) {
+        assert.ok(String(item.source ?? '').trim().length > 0, `${chapter.id}/${item.id} source`);
+      }
+    }
+  }
+  // Known chapters sit in their known categories.
+  const has = (cat, id) => duaChapters(cat, HISN_CHAPTERS).some(({ chapter }) => chapter.id === id);
+  assert.ok(has('hardship', 34) && has('prayer', 24) && has('hajj', 119) && has('travel', 96));
+});
+
+test('unknown supplications category shows nothing, never a guess', () => {
+  assert.equal(normalizeDuaCategory('hardship'), 'hardship');
+  assert.equal(normalizeDuaCategory('riches'), null);
+  assert.equal(duaCategoryById(undefined), null);
+  assert.deepEqual(duaChapters('nope', HISN_CHAPTERS), []);
+  assert.deepEqual(duaChapters('hajj', null), []);
+  const partial = HISN_CHAPTERS.filter((chapter) => chapter.id !== 119);
+  assert.ok(!duaChapters('hajj', partial).some(({ chapter }) => chapter.id === 119));
+  for (const needle of ['duas-card', 'duas-section', "tr('duas')", "tr('duasHint')",
+    'feelingsLib.DUA_CATEGORIES', 'openDuas']) {
+    assert.ok(app.includes(needle), needle);
+  }
+  assert.ok(css.includes('.duas-card .hisnrow'));
 });
