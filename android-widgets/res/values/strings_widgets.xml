@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rushd widget strings. These are only the system-picker labels and
+     the pre-first-open fallback; everything the widgets normally show
+     arrives pre-localized in the app's own 15 languages via the
+     snapshot (src/lib/widgetSnapshot.js). -->
+<resources>
+    <string name="widget_next_prayer_label">Rushd — Next prayer</string>
+    <string name="widget_next_prayer_description">Next prayer time and Hijri date from Rushd, on your device only.</string>
+    <string name="widget_today_label">Rushd — Today</string>
+    <string name="widget_today_description">Hijri date and today\'s goal progress from Rushd, on your device only.</string>
+    <string name="widget_open_app">Open Rushd to refresh</string>
+    <string name="widget_today_goal">Today\'s goal</string>
+</resources>
