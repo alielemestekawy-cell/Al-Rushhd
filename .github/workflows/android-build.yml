@@ -13,6 +13,7 @@ name: Android build (AAB)
 "on":
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -41,6 +42,9 @@ jobs:
       - name: Install dependencies (npm ci)
         run: npm ci
 
+      - name: Unit tests
+        run: npm test
+
       - name: Build web app (npm run build)
         run: npm run build
 
@@ -59,6 +63,17 @@ jobs:
       # and the snapshot plugin. Idempotent; fails loudly if anchors move.
       - name: Install Rushd home-screen widgets
         run: node scripts/install-android-widgets.mjs
+
+      # Native local notifications: the Capacitor plugin supplies the
+      # timed publisher + boot restore receiver; this declares the
+      # exact-alarm special access Rushd asks the user to grant.
+      - name: Install Rushd native notifications
+        run: node scripts/install-android-notifications.mjs
+
+      - name: Verify native notification wiring
+        run: |
+          grep -q 'android.permission.SCHEDULE_EXACT_ALARM' android/app/src/main/AndroidManifest.xml
+          grep -R -q 'local-notifications' android/capacitor.settings.gradle android/app/capacitor.build.gradle
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
@@ -203,6 +218,13 @@ jobs:
             echo "## 🔐 Signed AAB"
             echo "Signing secrets were found; this AAB is signed with the release key."
           } >> "$GITHUB_STEP_SUMMARY"
+
+      # Compile and run Android unit tests before bundling, so Java /
+      # resource / plugin-manifest breakage fails the PR instead of
+      # first appearing in a release build.
+      - name: Android unit tests (Gradle testReleaseUnitTest)
+        working-directory: android
+        run: ./gradlew testReleaseUnitTest --no-daemon
 
       - name: Build release AAB (Gradle bundleRelease)
         working-directory: android

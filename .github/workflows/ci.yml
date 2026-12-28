@@ -1,0 +1,45 @@
+# Rushd (رشد) — pull-request and main-branch guards.
+# Fast web checks only; the Android workflow separately compiles the
+# native shell (widgets + local notifications) on PRs as well.
+
+name: CI
+
+"on":
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    name: Tests, build, i18n, a11y and bundle budget
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies (npm ci)
+        run: npm ci
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Build web app
+        run: npm run build
+
+      - name: Translation, Android wiring, accessibility and bundle guards
+        run: node scripts/check-ci.mjs
