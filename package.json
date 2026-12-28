@@ -7,7 +7,8 @@
   "scripts": {
     "build": "vite build",
     "dev": "vite",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "android:widgets": "node scripts/install-android-widgets.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^7.6.11",
