@@ -20,7 +20,7 @@
  *   No tracking or analytics here: this file only caches app files on-device.
  */
 
-const VERSION = "ar-rushd-v8";
+const VERSION = "ar-rushd-v9";
 const STATIC_CACHE = `${VERSION}-static`;
 const RUNTIME_CACHE = `${VERSION}-runtime`;
 
@@ -45,13 +45,27 @@ const PRECACHE_URLS = [
 // Hashed build assets are only discoverable from the built index.html,
 // so parse it instead of guessing names — without them the shell opens
 // offline but the app itself is missing.
-// كل قطع البناء (بما فيها الكسولة: الحصن والمحتوى واللغات) مذكورة في
-// asset-manifest.json الذي يولّده البناء؛ نخزّنها كلها عند التثبيت حتى
+// قطع البناء (بما فيها الكسولة: الحصن والمحتوى ولغات الواجهة) مذكورة
+// في asset-manifest.json الذي يولّده البناء؛ نخزّنها عند التثبيت حتى
 // يعمل كل قسم دون إنترنت من أول زيارة، رغم أنها لا تُحلَّل إلا عند
-// الحاجة. All build chunks — including lazy Hisn/content/language
-// chunks — are listed in the build's asset-manifest.json; precache
-// every one so each section works offline from the first visit even
-// though it is only parsed when needed.
+// الحاجة. الاستثناء: قطع المحتوى الطويل المترجم (content-<lang>-*.js،
+// 14 قطعة بعدة مئات KB لكل منها) لا تُخزَّن مسبقًا — تخزينها كلها عند
+// التثبيت ينافس على اتصال الهاتف القطعةَ التي يحتاجها المستخدم فعلًا
+// فيقف قسم الأذكار/الحصن على «جارٍ التحميل» (لقطات علي بالبنجالية
+// 2026-12-28). قطعة لغة المستخدم تُخزَّن في كاش التشغيل عند أول تحميل
+// لها، وحزمة دون اتصال الصريحة في التطبيق ما تزال تشملها كلها.
+// Build chunks — including lazy Hisn/content/UI-language chunks — are
+// listed in the build's asset-manifest.json; precache them so each
+// section works offline from the first visit even though they are
+// only parsed when needed. Exception: the localized long-form
+// content chunks (content-<lang>-*.js, 14 chunks of several hundred
+// KB each) are NOT precached — precaching all of them on install
+// competes for the phone's connection with the one chunk the user
+// actually needs and leaves Adhkar/Hisn stuck on "loading" (Ali's
+// Bengali screenshots, 2026-12-28). The user's language chunk is
+// runtime-cached on its first load, and the explicit in-app offline
+// pack still includes every one of them.
+const LOCALIZED_CONTENT_CHUNK = /\/content-(?:en|ur|bn|ml|hi|fil|fr|es|tr|fa|id|ms|sw|ne)-[^/]+\.js$/i;
 function parseManifestAssetUrls(manifest) {
   const urls = new Set();
   for (const entry of Object.values(manifest || {})) {
@@ -59,7 +73,7 @@ function parseManifestAssetUrls(manifest) {
     if (typeof entry.file === "string") urls.add("/" + entry.file.replace(/^\//, ""));
     for (const css of entry.css || []) urls.add("/" + String(css).replace(/^\//, ""));
   }
-  return [...urls].filter((u) => /\.(?:js|css)$/i.test(u));
+  return [...urls].filter((u) => /\.(?:js|css)$/i.test(u) && !LOCALIZED_CONTENT_CHUNK.test(u));
 }
 function parseAssetUrls(html) {
   const urls = new Set();
