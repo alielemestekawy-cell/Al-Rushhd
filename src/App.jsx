@@ -2954,11 +2954,10 @@ export default function App() {
         {tab === 'library' && (<section>
           <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
           <h2>{tr('library')}</h2>
-          {LIBRARY.map((shelf, i) => (
-            <div key={i} className="card">
+          {[...LIBRARY].sort((a, b) => (b.lang === lang) - (a.lang === lang)).map((shelf) => (
+            <div key={shelf.lang} className="card">
               <h3>{pick(shelf, ['name', 'lang'], '')}</h3>
-              {asArray(shelf.books).map((b, j) => <p key={j}><a href={b.url} target="_blank" rel="noreferrer">{pick(b, ['title', 'name'], '')}</a></p>)}
-              {shelf.url && <p><a href={shelf.url} target="_blank" rel="noreferrer">{tr('libraryGateway')}</a></p>}
+              {shelf.url && <p><a href={shelf.url} target="_blank" rel="noreferrer">{tr('libraryGateway').replace('{name}', pick(shelf, ['name', 'lang'], ''))}</a></p>}
             </div>
           ))}
         </section>)}
