@@ -223,6 +223,16 @@ for (const needle of ['feelings-card', 'feeling-chip', 'iFeel', 'iFeelHint', 'fe
 check(read('src/lib/feelings.js').includes('FEELINGS')
   && !/اللهم|يا رب|أعوذ|بسم الله/.test(read('src/lib/feelings.js')),
   'feelings lib must map feelings to chapters without any dua text');
+for (const needle of ['duas-card', 'duas-section', 'DUA_CATEGORIES', 'openDuas']) {
+  check(appSource.includes(needle), `App.jsx supplications section missing: ${needle}`);
+}
+check(read('src/lib/feelings.js').includes('DUA_CATEGORIES'),
+  'supplications categories must map to Hisn chapters without dua text');
+for (const key of ['duas', 'duasHint', 'duaCatDaily', 'duaCatPrayer', 'duaCatMorningNight',
+  'duaCatHardship', 'duaCatRepentance', 'duaCatFamily', 'duaCatNature', 'duaCatTravel',
+  'duaCatHajj', 'duaCatRemembrance']) {
+  check(referenceKeys.includes(key), `missing supplications string ${key}`);
+}
 for (const key of ['iFeel', 'iFeelHint', 'feelingWorry', 'feelingDistress', 'feelingFear',
   'feelingAnger', 'feelingDebt', 'feelingDifficult', 'feelingRepentance', 'feelingWhispers',
   'feelingPain', 'feelingCalamity', 'feelingLonely', 'feelingDecision', 'feelingInjustice',
