@@ -745,6 +745,19 @@ html[data-theme="light"] .mushaf-page{box-shadow:0 14px 34px rgba(107,78,18,.28)
 }
 .appearance-choices button.active{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:700}
 
+/* Home-card customization editor in Settings (UI/UX P1-2): one
+   calm row per section, show/hide checkbox plus up/down buttons
+   with 44px touch targets, identity vars in both themes. */
+.home-cards-editor{margin:6px 0 12px}
+.home-card-row{flex-wrap:wrap;margin:4px 0}
+.home-card-toggle{margin:0;min-height:44px;cursor:pointer}
+.home-card-move{display:inline-flex;gap:6px}
+.home-card-move button{
+  min-width:44px;min-height:44px;padding:8px 12px;border:1px solid var(--line-soft);
+  border-radius:999px;background:var(--card);color:var(--ink);cursor:pointer;
+}
+.home-card-move button:disabled{opacity:.35;cursor:not-allowed}
+
 /* Optional first-run setup (UI/UX P0-4): one calm card, three
    skippable steps, navy/gold identity in both themes via vars. */
 .onboarding{padding-bottom:40px}

@@ -271,6 +271,7 @@ const DEFAULT_STORE = {
   todos: [], // [{ id, text, date, time, priority:'high'|'normal'|'low', repeat:'once'|'daily'|'weekly'|'monthly', anchorDay, spawnedNextId, done, remind, createdAt }]
   seenHome: false, // full header on first open, compact after — device only
   homeOpen: {}, // { goal|ramadan|wisdom|person: bool } saved card choices — device only
+  homeCards: { order: ['quick', 'goal', 'ramadan', 'wisdom', 'person'], hidden: [] }, // home show/hide + order — device only
   onboardingDone: false, // optional 3-step first-run setup; existing stores migrate to true — device only
   theme: 'dark', // 'dark' (navy/gold identity, default) | 'light' — device only
   uiFontSize: 'm', // 's' | 'm' | 'l' | 'xl' whole-interface text size — device only
@@ -291,7 +292,7 @@ function normalizeStore(parsed) {
       countryCode: typeof parsed.countryCode === 'string' && parsed.countryCode ? parsed.countryCode : (knownCity?.countryCode ?? ''),
     };
     const wirdNorm = dailyGoal.normalizeWird(parsed.wird);
-    return { ...DEFAULT_STORE, ...parsed, ...prayerMigration, prayerTracker: prayerTrackerLib.seedFromWird(parsed.prayerTracker, wirdNorm), tasbih: { ...DEFAULT_STORE.tasbih, ...(parsed.tasbih ?? {}), custom: Array.isArray(parsed.tasbih?.custom) ? parsed.tasbih.custom.filter((x) => typeof x === 'string' && x.trim()) : [] }, todos: Array.isArray(parsed.todos) ? parsed.todos : [], bookmarks: normalizeBookmarks(parsed.bookmarks), lastRead: normalizeQuranPosition(parsed.lastRead), mushafBookmark: normalizeQuranPosition(parsed.mushafBookmark, { withText: true }), quranSearchHistory: Array.isArray(parsed.quranSearchHistory) ? [...new Set(parsed.quranSearchHistory.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim()))].slice(0, 8) : [], adhkarFavs: Array.isArray(parsed.adhkarFavs) ? [...new Set(parsed.adhkarFavs.map((x) => String(x)).filter(Boolean))] : [], autoCounterInterval: [1, 2, 3, 5, 10].includes(Number(parsed.autoCounterInterval)) ? Number(parsed.autoCounterInterval) : 2, adhkarVoiceRate: adhkarVoice.normalizeVoiceRate(parsed.adhkarVoiceRate), showTranslit: typeof parsed.showTranslit === 'boolean' ? parsed.showTranslit : null, adhkarFontSize: transliterateLib.normalizeAdhkarFontSize(parsed.adhkarFontSize), goals: dailyGoal.normalizeGoals(parsed.goals), wird: wirdNorm, khatmah: khatmahLib.normalizeKhatmah(parsed.khatmah), familyKhatmahs: familyLib.normalizeFamilies(parsed.familyKhatmahs), fastingTracker: ramadanLib.normalizeFastingTracker(parsed.fastingTracker), imsakMinutes: ramadanLib.normalizeImsakMinutes(parsed.imsakMinutes), notifications: notifLib.normalizeNotifications(parsed.notifications), seenHome: parsed.seenHome === true, homeOpen: homeLayoutLib.normalizeHomeOpen(parsed.homeOpen), theme: appearanceLib.normalizeTheme(parsed.theme), uiFontSize: appearanceLib.normalizeUiFontSize(parsed.uiFontSize), onboardingDone: onboardingLib.normalizeOnboardingDone(parsed.onboardingDone), vibration: hapticsLib.normalizeVibration(parsed.vibration) };
+    return { ...DEFAULT_STORE, ...parsed, ...prayerMigration, prayerTracker: prayerTrackerLib.seedFromWird(parsed.prayerTracker, wirdNorm), tasbih: { ...DEFAULT_STORE.tasbih, ...(parsed.tasbih ?? {}), custom: Array.isArray(parsed.tasbih?.custom) ? parsed.tasbih.custom.filter((x) => typeof x === 'string' && x.trim()) : [] }, todos: Array.isArray(parsed.todos) ? parsed.todos : [], bookmarks: normalizeBookmarks(parsed.bookmarks), lastRead: normalizeQuranPosition(parsed.lastRead), mushafBookmark: normalizeQuranPosition(parsed.mushafBookmark, { withText: true }), quranSearchHistory: Array.isArray(parsed.quranSearchHistory) ? [...new Set(parsed.quranSearchHistory.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim()))].slice(0, 8) : [], adhkarFavs: Array.isArray(parsed.adhkarFavs) ? [...new Set(parsed.adhkarFavs.map((x) => String(x)).filter(Boolean))] : [], autoCounterInterval: [1, 2, 3, 5, 10].includes(Number(parsed.autoCounterInterval)) ? Number(parsed.autoCounterInterval) : 2, adhkarVoiceRate: adhkarVoice.normalizeVoiceRate(parsed.adhkarVoiceRate), showTranslit: typeof parsed.showTranslit === 'boolean' ? parsed.showTranslit : null, adhkarFontSize: transliterateLib.normalizeAdhkarFontSize(parsed.adhkarFontSize), goals: dailyGoal.normalizeGoals(parsed.goals), wird: wirdNorm, khatmah: khatmahLib.normalizeKhatmah(parsed.khatmah), familyKhatmahs: familyLib.normalizeFamilies(parsed.familyKhatmahs), fastingTracker: ramadanLib.normalizeFastingTracker(parsed.fastingTracker), imsakMinutes: ramadanLib.normalizeImsakMinutes(parsed.imsakMinutes), notifications: notifLib.normalizeNotifications(parsed.notifications), seenHome: parsed.seenHome === true, homeOpen: homeLayoutLib.normalizeHomeOpen(parsed.homeOpen), homeCards: homeLayoutLib.normalizeHomeCards(parsed.homeCards), theme: appearanceLib.normalizeTheme(parsed.theme), uiFontSize: appearanceLib.normalizeUiFontSize(parsed.uiFontSize), onboardingDone: onboardingLib.normalizeOnboardingDone(parsed.onboardingDone), vibration: hapticsLib.normalizeVibration(parsed.vibration) };
 }
 
 // Corrupt bytes are preserved under a backup key before the default
@@ -2594,6 +2595,10 @@ export default function App({ initialStrings = null } = {}) {
   const homeCardIsOpen = (key, fallback) => homeLayoutLib.homeCardOpen(store.homeOpen, key, fallback);
   const toggleHomeCard = (key, fallback) =>
     setStore((st) => ({ ...st, homeOpen: homeLayoutLib.toggleHomeCard(st.homeOpen, key, fallback) }));
+  // Home-card customization (UI/UX P1-2): show/hide + order for the
+  // secondary sections; the prayer hero always stays first.
+  const homeCards = homeLayoutLib.normalizeHomeCards(store.homeCards);
+  const homeCardLabels = { quick: tr('quickAccess'), goal: tr('dailyGoal'), ramadan: tr('ramadanCountdown'), wisdom: tr('lightOfHour'), person: tr('personOfDay') };
   const nav = [['home', 'navHome', 'home'], ['wird', 'navWird', 'wird'], ['adhkar', 'navAdhkar', 'adhkar'], ['hisn', 'navHisn', 'hisn'], ['more', 'navMore', 'more']];
   const moreItems = [['quran', 'quranWird', 'book'], ['khatmah', 'khatmahPlan', 'pages'], ['family', 'familyKhatmah', 'family'], ['tracker', 'prayerTracker', 'tracker'], ['ramadan', 'ramadanCalendar', 'moon'], ['audio', 'audioLibrary', 'headphones'], ['todos', 'todos', 'todo'], ['tasbih', 'tasbih', 'beads'], ['qibla', 'qibla', 'compass'], ['library', 'library', 'library'], ['greats', 'greats', 'star'], ['notifications', 'notifications', 'bell'], ['offline', 'offlinePacks', 'download'], ['trust', 'trustSources', 'hisn'], ['settings', 'settings', 'gear']];
   const trust = lazyData.trust?.[lang] ?? lazyData.trust?.en ?? null;
@@ -2646,7 +2651,7 @@ export default function App({ initialStrings = null } = {}) {
         notifications: ['notifPrayer', 'notifAdhkar', 'notifCustom'],
         offline: ['offlineCore', 'offlineQuran'],
         trust: ['aboutPrivacy', 'noDonations'],
-        settings: ['language', 'method', 'city', 'locationSection', 'appearance', 'themeDark', 'themeLight', 'uiFontSize', 'vibration'],
+        settings: ['language', 'method', 'city', 'locationSection', 'appearance', 'themeDark', 'themeLight', 'uiFontSize', 'vibration', 'homeCards'],
       }[id] ?? []),
     })),
   ];
@@ -3180,19 +3185,28 @@ export default function App({ initialStrings = null } = {}) {
               </div>
             </details>
           </section>
-          <section className="quickaccess" aria-label={tr('quickAccess')}>
+          {/* Secondary home sections in the user's own order
+              (UI/UX P1-2); hidden ones are left out entirely.
+              Definitions stay in default order below. */}
+          {(() => {
+            const homeSections = {
+              quick: (
+<section className="quickaccess" aria-label={tr('quickAccess')}>
             <button onClick={() => setTab('quran')}><Icon name="book" size={20} /> {tr('quranWird')}</button>
             <button onClick={() => setTab('audio')}><Icon name="headphones" size={20} /> {tr('audioLibrary')}</button>
             <button onClick={() => setTab('adhkar')}><Icon name="adhkar" size={20} /> {tr('adhkar')}</button>
             <button onClick={() => setTab('tasbih')}><Icon name="beads" size={20} /> {tr('tasbih')}</button>
             <button onClick={() => setTab('todos')}><Icon name="todo" size={20} /> {tr('todos')}</button>
           </section>
-          <CollapsibleCard id="home-goal" title={tr('dailyGoal')} icon="wird"
+              ),
+              goal: (
+<CollapsibleCard id="home-goal" title={tr('dailyGoal')} icon="wird"
             preview={`${fmtNum(lang, dailyGoal.dayPercent(day, store.goals))}%`}
             open={homeCardIsOpen('goal', true)} onToggle={() => toggleHomeCard('goal', true)}>
             <DailyGoalSummary tr={tr} lang={lang} day={day} goals={store.goals} streak={goalStreak} onOpen={() => setTab('wird')} />
           </CollapsibleCard>
-          {ramadanInfo && (
+              ),
+              ramadan: ramadanInfo ? (
             <CollapsibleCard id="home-ramadan" title={tr('ramadanCountdown')} icon="moon" className="ramadan-home"
               preview={ramadanInfo.inRamadan
                 ? tr('ramadanTodayDay').replace('{day}', fmtNum(lang, ramadanInfo.dayOfRamadan))
@@ -3217,11 +3231,12 @@ export default function App({ initialStrings = null } = {}) {
               )}
               <button className="primary" onClick={() => setTab('ramadan')}>{tr('openRamadan')}</button>
             </CollapsibleCard>
-          )}
-          {/* Hourly Light / Figure of the Day start closed and sit
-              below the goal, so they never compete with the times.
-              Their loading state lives inside the folded card too —
-              no standalone loading card on the calm home. */}
+          
+              ) : null,
+              // Hourly Light / Figure of the Day start closed, so
+              // they never compete with the times; their loading
+              // state lives inside the folded card too.
+              wisdom: (
           <CollapsibleCard id="home-wisdom" title={tr('lightOfHour')} icon="sun"
             open={homeCardIsOpen('wisdom', false)} onToggle={() => toggleHomeCard('wisdom', false)}>
             {contentLocalePending || (!wisdom && lazyData.content !== 'error') ? (
@@ -3234,7 +3249,9 @@ export default function App({ initialStrings = null } = {}) {
               <p className="source" lang={wisdomLocal ? lang : 'ar'} dir={wisdomLocal ? contentDir : 'rtl'}>{pick(wisdomLocal ?? wisdom, ['author'], '')}{(wisdomLocal ?? wisdom).source ? ` · ${(wisdomLocal ?? wisdom).source}` : ''}</p></>
             )}
           </CollapsibleCard>
-          <CollapsibleCard id="home-person" title={tr('personOfDay')} icon="star"
+              ),
+              person: (
+<CollapsibleCard id="home-person" title={tr('personOfDay')} icon="star"
             preview={person && !contentLocalePending ? pick(personLocal ?? person, ['name', 'title'], '') : ''}
             previewLang={personLocal ? lang : 'ar'} previewDir={personLocal ? contentDir : 'rtl'}
             open={homeCardIsOpen('person', false)} onToggle={() => toggleHomeCard('person', false)}>
@@ -3254,6 +3271,12 @@ export default function App({ initialStrings = null } = {}) {
               </>
             )}
           </CollapsibleCard>
+              ),
+            };
+            return homeLayoutLib.visibleHomeCards(store.homeCards).map((key) => (
+              <React.Fragment key={key}>{homeSections[key]}</React.Fragment>
+            ));
+          })()}
           <p className="notice">{tr('translationNotice')}</p>
           <p className="notice">{tr('noDonations')}</p>
         </>)}
@@ -4415,6 +4438,30 @@ export default function App({ initialStrings = null } = {}) {
           <label className="row"><input type="checkbox" checked={hapticsLib.normalizeVibration(store.vibration)}
             onChange={(e) => setStore((st) => ({ ...st, vibration: e.target.checked }))} /> {tr('vibration')}</label>
           <p className="notice">{tr('vibrationHint')}</p>
+          <h3>{tr('homeCards')}</h3>
+          <p className="notice">{tr('homeCardsHint')}</p>
+          <div className="home-cards-editor">
+            {homeCards.order.map((key, idx) => (
+              <div key={key} className="row spread home-card-row">
+                <label className="row home-card-toggle">
+                  <input type="checkbox" checked={!homeCards.hidden.includes(key)}
+                    onChange={() => setStore((st) => ({ ...st, homeCards: homeLayoutLib.toggleHomeCardVisibility(st.homeCards, key) }))} />
+                  {homeCardLabels[key]}
+                </label>
+                <span className="home-card-move">
+                  <button type="button" disabled={idx === 0}
+                    aria-label={`${tr('moveUp')}: ${homeCardLabels[key]}`}
+                    onClick={() => setStore((st) => ({ ...st, homeCards: homeLayoutLib.moveHomeCard(st.homeCards, key, -1) }))}>↑</button>
+                  <button type="button" disabled={idx === homeCards.order.length - 1}
+                    aria-label={`${tr('moveDown')}: ${homeCardLabels[key]}`}
+                    onClick={() => setStore((st) => ({ ...st, homeCards: homeLayoutLib.moveHomeCard(st.homeCards, key, 1) }))}>↓</button>
+                </span>
+              </div>
+            ))}
+          </div>
+          {!homeLayoutLib.isDefaultHomeCards(store.homeCards) && (
+            <button className="primary" onClick={() => setStore((st) => ({ ...st, homeCards: homeLayoutLib.defaultHomeCards() }))}>{tr('resetHomeCards')}</button>
+          )}
           <label className="row spread">{tr('city')}
             <select value={store.cityName} onChange={(e) => chooseCity(e.target.value)} aria-label={tr('city')}>
               {!currentCity && <option value={store.cityName}>{store.cityName}</option>}
