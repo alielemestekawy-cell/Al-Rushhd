@@ -246,6 +246,10 @@ for (const key of ['qiblaSpoken', 'qiblaSpeakDirection', 'qiblaStartGuidance',
   'dirSouthWest', 'dirWest', 'dirNorthWest']) {
   check(referenceKeys.includes(key), `missing spoken-qibla string ${key}`);
 }
+for (const key of ['hifzTest', 'hifzHint', 'hifzRevealAll', 'hifzHideAll',
+  'hifzKnown', 'hifzReview', 'hifzHidden', 'hifzProgress']) {
+  check(referenceKeys.includes(key), `missing memorization-test string ${key}`);
+}
 // Tablet + landscape two-column layout (UI/UX P1-4): wide screens
 // split home and card lists into two columns, short landscape
 // reclaims height, and the Mushaf stays one readable column.
@@ -314,6 +318,9 @@ check(css.includes('.feelings-chips') && css.includes('.feeling-chip.active'),
   'I-feel chip styles are missing');
 check(css.includes('.qibla-voice') && css.includes('.qibla-guidance'),
   'spoken qibla guidance styles are missing');
+check(css.includes('.hifz-test-card') && css.includes('.mushaf-ayah.hifz-hidden .hifz-rest')
+  && css.includes('.translation.hifz-hidden'),
+  'memorization self-test styles are missing');
 check(css.includes('.empty-state') && css.includes('.loading-state')
   && css.includes('.completion-note') && css.includes('.skeleton-bar'),
   'empty / loading / calm-completion state styles are missing');
