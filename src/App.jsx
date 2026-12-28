@@ -20,6 +20,7 @@ import * as offlineLib from './lib/offline.js';
 import * as transliterateLib from './lib/transliterate.js';
 import * as ramadanLib from './lib/ramadan.js';
 import * as familyLib from './lib/familyKhatmah.js';
+import * as widgetLib from './lib/widgetSnapshot.js';
 import { LANGUAGES, STRINGS, t as translate, dirOf } from './i18n.js';
 import { TRUST } from './data/trust.js';
 import { ADHKAR_VIRTUES } from './data/adhkar-virtues.js';
@@ -1383,6 +1384,27 @@ export default function App() {
   const autoMethodName = (lang === 'ar' && autoMethodObj?.nameAr) ? autoMethodObj.nameAr : (autoMethodObj?.name ?? '');
   const currentCity = CITIES.find((c) => c.name === store.cityName);
   const cityDisplay = currentCity ? cityLabel(currentCity, lang) : store.cityName;
+  // Android home-screen widgets (third P2): publish one pre-localized
+  // snapshot to the native shell whenever what the widgets show changes.
+  // No-op on web/PWA; stored only in the app's private storage on-device
+  // (see src/lib/widgetSnapshot.js and android-widgets/).
+  const widgetGoalPercent = dailyGoal.dayPercent(day, store.goals);
+  useEffect(() => {
+    widgetLib.publishWidgetSnapshot({
+      appName: tr('appName'),
+      nextPrayerLabel: tr('nextPrayer'),
+      nextPrayerName: next.key ? tr(next.key) : '',
+      nextPrayerTime: next.at ? fmtTime(lang, next.at, store.tz) : '',
+      nextPrayerAt: next.at ? next.at.getTime() : 0,
+      city: cityDisplay,
+      hijri: hijriDate(lang, now, store.tz),
+      goalLabel: tr('dailyGoal'),
+      goalPercent: widgetGoalPercent,
+      streakText: `${tr('streak')}: ${fmtNum(lang, goalStreak.current)} ${tr('days')}`,
+      openAppLabel: tr('widgetOpenApp'),
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lang, next.key, next.at, cityDisplay, store.tz, widgetGoalPercent, goalStreak.current, dayStamp]);
   const chooseCity = (name) => { const c = CITIES.find((x) => x.name === name); if (c) setStore((s) => ({ ...s, cityName: c.name, lat: c.lat, lng: c.lng, tz: c.tz || s.tz, countryCode: c.countryCode ?? '' })); };
   const applyLocation = (name, lat, lng, tz, countryCode = '') => {
     if (!locationLib.validCoords(lat, lng)) { setGpsError(tr('invalidCoords')); return; }

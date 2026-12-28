@@ -855,3 +855,27 @@ const FAMILY_STRINGS = {
 for (const [code, extra] of Object.entries(FAMILY_STRINGS)) {
   if (STRINGS[code]) Object.assign(STRINGS[code], extra);
 }
+
+// Android home-screen widgets (third P2): the only new UI string is the
+// stale-widget hint; every other widget label reuses existing keys
+// (appName, nextPrayer, dailyGoal, streak, days) in the chosen language.
+const WIDGET_STRINGS = {
+  ar: { widgetOpenApp: 'افتح رشد للتحديث' },
+  en: { widgetOpenApp: 'Open Rushd to refresh' },
+  ur: { widgetOpenApp: 'تازہ کرنے کے لیے رشد کھولیں' },
+  bn: { widgetOpenApp: 'হালনাগাদ করতে রুশদ খুলুন' },
+  ml: { widgetOpenApp: 'പുതുക്കാൻ റുഷ്ദ് തുറക്കുക' },
+  hi: { widgetOpenApp: 'ताज़ा करने के लिए रुश्द खोलें' },
+  fil: { widgetOpenApp: 'Buksan ang Rushd para i-refresh' },
+  fr: { widgetOpenApp: 'Ouvrez Rushd pour actualiser' },
+  es: { widgetOpenApp: 'Abre Rushd para actualizar' },
+  tr: { widgetOpenApp: 'Yenilemek için Rushd’u açın' },
+  fa: { widgetOpenApp: 'برای به‌روزرسانی رشد را بگشایید' },
+  id: { widgetOpenApp: 'Buka Rushd untuk menyegarkan' },
+  ms: { widgetOpenApp: 'Buka Rushd untuk menyegar semula' },
+  sw: { widgetOpenApp: 'Fungua Rushd kusasisha' },
+  ne: { widgetOpenApp: 'ताजा गर्न रुश्द खोल्नुहोस्' },
+};
+for (const [code, extra] of Object.entries(WIDGET_STRINGS)) {
+  if (STRINGS[code]) Object.assign(STRINGS[code], extra);
+}
