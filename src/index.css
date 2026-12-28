@@ -41,8 +41,15 @@ button{font:inherit}
 
 /* Header — big gold title, motto, short tagline (original design) */
 .topbar{text-align:center;padding:6px 0 2px}
-.langrow{display:flex;justify-content:flex-end;margin-bottom:2px}
-[dir="rtl"] .langrow{justify-content:flex-start}
+.langrow{display:flex;justify-content:space-between;align-items:center;margin-bottom:2px}
+.dedbtn{
+  width:44px;height:44px;border-radius:999px;cursor:pointer;flex:none;
+  display:inline-flex;align-items:center;justify-content:center;
+  background:rgba(16,36,62,.72);color:var(--gold);
+  border:1px solid var(--line);
+  box-shadow:0 6px 18px rgba(0,0,0,.28),inset 0 1px 0 rgba(236,202,122,.14);
+}
+.dedbtn.active{background:linear-gradient(180deg,var(--gold-bright),var(--gold));color:var(--gold-ink);border-color:var(--gold)}
 .topbar h1{
   margin:0;color:var(--gold);font-family:var(--serif);font-weight:700;
   font-size:clamp(44px,11vw,64px);line-height:1.25;letter-spacing:.5px;

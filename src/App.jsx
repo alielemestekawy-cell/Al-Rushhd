@@ -876,6 +876,10 @@ export default function App() {
           <button className="langbtn" onClick={() => setLangOpen(!langOpen)} aria-label={tr('language')} aria-expanded={langOpen}>
             <Icon name="globe" size={18} /> {LANGUAGES.find((l) => l.code === lang)?.native}
           </button>
+          <button className={`dedbtn${tab === 'dedication' ? ' active' : ''}`} onClick={() => { setLangOpen(false); setTab('dedication'); }}
+            aria-label={tr('dedicationTitle')} title={tr('dedicationTitle')} aria-current={tab === 'dedication' ? 'page' : undefined}>
+            <Icon name="heartHand" size={22} />
+          </button>
         </div>
         <h1>{tr('appName')}</h1>
         <p className="motto">﴿وَهَيِّئْ لَنَا مِنْ أَمْرِنَا رَشَدًا﴾</p>
@@ -891,14 +895,18 @@ export default function App() {
         </div>
       )}
       <main>
-        {tab === 'home' && (<>
-          <section className="card hero">
+        {tab === 'dedication' && (<section>
+          <button className="back" onClick={() => setTab('home')}>← {tr('back')}</button>
+          <section className="card hero" aria-label={tr('dedicationTitle')}>
             <div className="ded-icon" aria-hidden="true"><Icon name="heartHand" size={42} /></div>
+            <h2>{tr('dedicationTitle')}</h2>
             <p className="dedication">{tr('dedication')}</p>
             <div className="ornament" aria-hidden="true">✦ ✦ ✦</div>
             <h3 className="mercy-title">{tr('mercyTitle')}</h3>
             <p className="dedication">{tr('mercyText')}</p>
           </section>
+        </section>)}
+        {tab === 'home' && (<>
           <section className="card prayer-card" aria-label={tr('prayerTimes')}>
             <p className="hijri"><span {...(currentCity && cityDisplay === currentCity.name ? { lang: 'ar', dir: 'rtl' } : {})}>{cityDisplay}</span> — {hijriDate(lang, now)}</p>
             <p className="next-label">{tr('nextPrayer')}</p>

@@ -542,3 +542,27 @@ const PRAYER_STRINGS = {
 for (const [code, extra] of Object.entries(PRAYER_STRINGS)) {
   if (STRINGS[code]) Object.assign(STRINGS[code], extra);
 }
+
+/* Dedication page (Ali's request, 2026-12-28): the dedication and
+   prayers of mercy moved off the home page behind a heart icon
+   opposite the language button. Same machine-assisted status as above. */
+const DEDICATION_STRINGS = {
+  ar: { dedicationTitle:'الإهداء والترحم' },
+  en: { dedicationTitle:'Dedication & Prayers for Mercy' },
+  ur: { dedicationTitle:'ایصالِ ثواب اور دعائے رحمت' },
+  bn: { dedicationTitle:'উৎসর্গ ও রহমতের দোয়া' },
+  ml: { dedicationTitle:'സമർപ്പണവും കാരുണ്യ പ്രാർത്ഥനയും' },
+  hi: { dedicationTitle:'समर्पण और रहमत की दुआ' },
+  fil: { dedicationTitle:'Pag-aalay at Panalangin ng Awa' },
+  fr: { dedicationTitle:'Dédicace et prière de miséricorde' },
+  es: { dedicationTitle:'Dedicatoria y oración de misericordia' },
+  tr: { dedicationTitle:'İthaf ve Rahmet Duası' },
+  fa: { dedicationTitle:'اهدا و دعای رحمت' },
+  id: { dedicationTitle:'Persembahan & Doa Rahmat' },
+  ms: { dedicationTitle:'Dedikasi & Doa Rahmat' },
+  sw: { dedicationTitle:'Wakfu na Dua ya Rehema' },
+  ne: { dedicationTitle:'समर्पण र रहमतको दुआ' },
+};
+for (const [code, extra] of Object.entries(DEDICATION_STRINGS)) {
+  if (STRINGS[code]) Object.assign(STRINGS[code], extra);
+}
