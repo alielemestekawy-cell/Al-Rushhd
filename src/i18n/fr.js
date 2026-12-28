@@ -480,4 +480,12 @@ export default {
   "dirSouthWest": "sud-ouest",
   "dirWest": "ouest",
   "dirNorthWest": "nord-ouest",
+  "hifzTest": "Test de mémorisation",
+  "hifzHint": "Les versets sont masqués, seul le premier mot reste comme indice. Récitez de mémoire, touchez un verset pour le révéler, puis marquez-le depuis son menu : connu ou à revoir. Vos marques restent sur votre appareil uniquement, sans aucun nuage.",
+  "hifzRevealAll": "Tout révéler",
+  "hifzHideAll": "Tout masquer",
+  "hifzKnown": "Je le connais",
+  "hifzReview": "À revoir",
+  "hifzHidden": "Verset masqué pour le test de mémorisation, touchez pour révéler",
+  "hifzProgress": "Dans cette sourate : {known} connus · {review} à revoir",
 };

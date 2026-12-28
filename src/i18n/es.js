@@ -480,4 +480,12 @@ export default {
   "dirSouthWest": "suroeste",
   "dirWest": "oeste",
   "dirNorthWest": "noroeste",
+  "hifzTest": "Prueba de memorización",
+  "hifzHint": "Las aleyas se ocultan y solo queda la primera palabra como pista. Recita de memoria, toca una aleya para mostrarla y márcala desde su menú: la sé o necesita repaso. Tus marcas quedan solo en tu dispositivo, sin ninguna nube.",
+  "hifzRevealAll": "Mostrar todo",
+  "hifzHideAll": "Ocultar todo",
+  "hifzKnown": "La sé",
+  "hifzReview": "Necesita repaso",
+  "hifzHidden": "Aleya oculta para la prueba de memorización, toca para mostrarla",
+  "hifzProgress": "En esta sura: {known} sabidas · {review} por repasar",
 };

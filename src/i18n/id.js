@@ -480,4 +480,12 @@ export default {
   "dirSouthWest": "barat daya",
   "dirWest": "barat",
   "dirNorthWest": "barat laut",
+  "hifzTest": "Tes hafalan",
+  "hifzHint": "Ayat disembunyikan dan hanya kata pertama yang menjadi petunjuk. Bacalah dari hafalan, lalu ketuk ayat untuk menampilkannya dan tandai dari menunya: saya hafal atau perlu diulang. Tanda Anda hanya tersimpan di perangkat Anda, tanpa cloud.",
+  "hifzRevealAll": "Tampilkan semua",
+  "hifzHideAll": "Sembunyikan semua",
+  "hifzKnown": "Saya hafal",
+  "hifzReview": "Perlu diulang",
+  "hifzHidden": "Ayat tersembunyi untuk tes hafalan, ketuk untuk menampilkan",
+  "hifzProgress": "Di surah ini: {known} hafal · {review} untuk diulang",
 };

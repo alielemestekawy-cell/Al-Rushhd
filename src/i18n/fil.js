@@ -480,4 +480,12 @@ export default {
   "dirSouthWest": "timog-kanluran",
   "dirWest": "kanluran",
   "dirNorthWest": "hilagang-kanluran",
+  "hifzTest": "Pagsusulit sa pagsasaulo",
+  "hifzHint": "Nakatago ang mga ayah at unang salita lang ang pahiwatig. Bigkasin mula sa memorya, pindutin ang ayah para ipakita, tapos markahan mula sa menu nito: alam ko o kailangang repasuhin. Nasa device mo lang ang mga marka mo, walang cloud.",
+  "hifzRevealAll": "Ipakita lahat",
+  "hifzHideAll": "Itago lahat",
+  "hifzKnown": "Alam ko ito",
+  "hifzReview": "Kailangang repasuhin",
+  "hifzHidden": "Nakatagong ayah para sa pagsusulit sa pagsasaulo, pindutin para ipakita",
+  "hifzProgress": "Sa surah na ito: {known} alam · {review} rerepasuhin",
 };

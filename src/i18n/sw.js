@@ -480,4 +480,12 @@ export default {
   "dirSouthWest": "kusini-magharibi",
   "dirWest": "magharibi",
   "dirNorthWest": "kaskazini-magharibi",
+  "hifzTest": "Jaribio la kuhifadhi",
+  "hifzHint": "Aya hufichwa na neno la kwanza tu hubaki kama kidokezo. Soma kwa kuhifadhi, kisha gusa aya kuifunua na uiwekee alama kutoka kwenye menyu yake: naijua au inahitaji kurudiwa. Alama zako hubaki kwenye kifaa chako tu, bila wingu lolote.",
+  "hifzRevealAll": "Funua zote",
+  "hifzHideAll": "Ficha zote",
+  "hifzKnown": "Naijua",
+  "hifzReview": "Inahitaji kurudiwa",
+  "hifzHidden": "Aya iliyofichwa kwa jaribio la kuhifadhi, gusa kuifunua",
+  "hifzProgress": "Katika sura hii: {known} zinazojulikana · {review} za kurudiwa",
 };

@@ -480,4 +480,12 @@ export default {
   "dirSouthWest": "güneybatı",
   "dirWest": "batı",
   "dirNorthWest": "kuzeybatı",
+  "hifzTest": "Ezber testi",
+  "hifzHint": "Ayetler gizlenir, ipucu olarak yalnızca ilk kelime kalır. Ezberden okuyun, sonra ayete dokunarak açın ve menüsünden işaretleyin: biliyorum ya da tekrar gerekli. İşaretleriniz yalnızca cihazınızda kalır, bulut yoktur.",
+  "hifzRevealAll": "Tümünü göster",
+  "hifzHideAll": "Tümünü gizle",
+  "hifzKnown": "Biliyorum",
+  "hifzReview": "Tekrar gerekli",
+  "hifzHidden": "Ezber testi için gizli ayet, göstermek için dokunun",
+  "hifzProgress": "Bu surede: {known} biliniyor · {review} tekrar edilecek",
 };

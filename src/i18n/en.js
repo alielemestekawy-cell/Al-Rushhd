@@ -480,4 +480,12 @@ export default {
   "dirSouthWest": "southwest",
   "dirWest": "west",
   "dirNorthWest": "northwest",
+  "hifzTest": "Memorization test",
+  "hifzHint": "Ayahs hide behind their first word. Recite from memory, tap to reveal, then mark from the menu. Marks stay on your device only, no cloud.",
+  "hifzRevealAll": "Reveal all",
+  "hifzHideAll": "Hide all",
+  "hifzKnown": "I know it",
+  "hifzReview": "Needs review",
+  "hifzHidden": "Hidden ayah for the memorization test, tap to reveal",
+  "hifzProgress": "In this surah: {known} known · {review} to review",
 };
