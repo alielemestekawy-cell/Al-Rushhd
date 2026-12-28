@@ -3,6 +3,7 @@
 // When the user downloaded the offline Qur'an pack (lib/offline.js),
 // surahs are read from IndexedDB first and work with no internet.
 import { readQuranPackSurah } from './offline.js';
+import { readDisposableCache, writeDisposableCache } from './storage.js';
 const EDITIONS = { ar: null, en: 'en.sahih', ur: 'ur.jalandhry', bn: 'bn.bengali', ml: 'ml.abdulhameed', hi: 'hi.farooq', fr: 'fr.hamidullah', es: 'es.cortes', tr: 'tr.diyanet', fa: 'fa.ayati', id: 'id.indonesian', ms: 'ms.basmeih', sw: 'sw.barwani', fil: null, ne: null };
 export const editionFor = (lang) => EDITIONS[lang] ?? null;
 const cache = new Map();
@@ -15,7 +16,10 @@ async function getJson(url) {
   return j;
 }
 const SURAH_STORE = 'al-rushd-surahs-v3'; // v3: ayahs also carry the global number (1-6236) for per-ayah audio
-function readSurahCache() { try { return JSON.parse(localStorage.getItem(SURAH_STORE)) ?? {}; } catch { return {}; } }
+// Disposable cache sharing the localStorage quota with the user's
+// store: reads tolerate corruption, writes shrink to fit, and the
+// store write may evict it entirely (src/lib/storage.js).
+function readSurahCache() { return readDisposableCache(localStorage, SURAH_STORE); }
 export async function fetchSurah(number, lang) {
   const packed = await readQuranPackSurah(number, lang, editionFor(lang)).catch(() => null);
   if (packed) return packed;
@@ -27,12 +31,8 @@ export async function fetchSurah(number, lang) {
   const j = await getJson(`https://api.alquran.cloud/v1/surah/${number}/editions/${editions}`);
   const [ar, tr] = j.data;
   const ayahs = ar.ayahs.map((a, i) => ({ n: a.numberInSurah, global: a.number, text: a.text, page: a.page ?? null, juz: a.juz ?? null, translation: tr?.ayahs?.[i]?.text ?? '' }));
-  try {
-    stored[key] = ayahs;
-    const keys = Object.keys(stored);
-    while (keys.length > 20) delete stored[keys.shift()];
-    localStorage.setItem(SURAH_STORE, JSON.stringify(stored));
-  } catch { /* storage full/unavailable: reading still works online */ }
+  stored[key] = ayahs;
+  writeDisposableCache(localStorage, SURAH_STORE, stored, 20);
   return ayahs;
 }
 // Qur'an text search. Arabic queries are tried first exactly as typed
@@ -93,7 +93,7 @@ export const reciterSurahUrl = (reciter, surah) =>
 // works offline.
 export const TAFSIR_EDITION = 'ar.muyassar';
 const INSIGHT_STORE = 'al-rushd-ayah-insights-v1';
-function readInsightCache() { try { return JSON.parse(localStorage.getItem(INSIGHT_STORE)) ?? {}; } catch { return {}; } }
+function readInsightCache() { return readDisposableCache(localStorage, INSIGHT_STORE); }
 export async function fetchAyahInsight(surah, ayah, lang) {
   const s = Math.min(114, Math.max(1, Number(surah) || 0));
   const a = Math.max(1, Number(ayah) || 0);
@@ -119,12 +119,8 @@ export async function fetchAyahInsight(surah, ayah, lang) {
     translationAvailable: Boolean(ed && translationRow?.text),
   };
   if (!insight.tafsir) throw new Error('no-tafsir');
-  try {
-    stored[key] = insight;
-    const keys = Object.keys(stored);
-    while (keys.length > 60) delete stored[keys.shift()];
-    localStorage.setItem(INSIGHT_STORE, JSON.stringify(stored));
-  } catch { /* storage full/unavailable: the panel still shows online */ }
+  stored[key] = insight;
+  writeDisposableCache(localStorage, INSIGHT_STORE, stored, 60);
   return insight;
 }
 
