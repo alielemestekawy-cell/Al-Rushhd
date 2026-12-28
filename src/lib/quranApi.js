@@ -30,19 +30,47 @@ export async function fetchSurah(number, lang) {
   } catch { /* storage full/unavailable: reading still works online */ }
   return ayahs;
 }
-export async function searchVerses(query, lang) {
+// Qur'an text search. Arabic queries are tried first exactly as typed
+// (minus vowel/Uthmani marks and tatweel, which the clean edition does
+// not carry), then with the common alef/ya spellings people type without
+// hamza — so «الرحمن» and «ٱلرَّحْمَٰنِ» both find their verses. The
+// first spelling that matches wins; a 404 means no matches, not an error.
+export const stripQuranMarks = (s) => String(s ?? '')
+  .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '')
+  .replace(/\s+/g, ' ')
+  .trim();
+const arabicSearchCandidates = (query) => {
+  const base = stripQuranMarks(query);
+  const alef = base.replace(/[إأآٱ]/g, 'ا');
+  const alefYa = alef.replace(/ى/g, 'ي');
+  return [...new Set([base, alef, alefYa].filter(Boolean))];
+};
+export async function searchVerses(query, lang, scope = 'all') {
   const isArabicQuery = /[\u0600-\u06FF]/.test(query);
   const ed = isArabicQuery || lang === 'ar' ? 'quran-simple-clean' : (editionFor(lang) ?? 'en.sahih');
-  let j;
-  try {
-    j = await getJson(`https://api.alquran.cloud/v1/search/${encodeURIComponent(query)}/all/${ed}`);
-  } catch (e) {
-    if (String(e?.message).includes('404')) return []; // no matches, not an error
-    throw e;
+  const where = scope === 'all' ? 'all' : String(Math.min(114, Math.max(1, Number(scope) || 0)) || 'all');
+  const candidates = isArabicQuery ? arabicSearchCandidates(query) : [String(query).trim()].filter(Boolean);
+  for (const candidate of candidates) {
+    let j;
+    try {
+      j = await getJson(`https://api.alquran.cloud/v1/search/${encodeURIComponent(candidate)}/${where}/${ed}`);
+    } catch (e) {
+      if (String(e?.message).includes('404')) continue; // no matches for this spelling
+      throw e;
+    }
+    const matches = (j.data?.matches ?? []).filter((m) =>
+      Number(m?.surah?.number) >= 1 && Number(m?.surah?.number) <= 114 && Number(m?.numberInSurah) >= 1);
+    if (!matches.length) continue;
+    return {
+      total: Number(j.data?.count) || matches.length,
+      queryUsed: candidate,
+      results: matches.slice(0, 50).map((m) => ({
+        surah: Number(m.surah.number), surahName: m.surah.name,
+        ayah: Number(m.numberInSurah), text: m.text,
+      })),
+    };
   }
-  return (j.data?.matches ?? []).slice(0, 50).map((m) => ({
-    surah: m.surah.number, surahName: m.surah.name, ayah: m.numberInSurah, text: m.text,
-  }));
+  return { total: 0, queryUsed: candidates[0] ?? '', results: [] };
 }
 export const reciterSurahUrl = (reciter, surah) =>
   `${reciter.server}${String(surah).padStart(3, '0')}.mp3`;
