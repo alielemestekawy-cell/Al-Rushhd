@@ -12,6 +12,16 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     sourcemap: false,
-    chunkSizeWarningLimit: 1200,
+    // Asset manifest lists every chunk (including lazy data/language
+    // chunks) so the service worker and the offline core pack can
+    // precache them all — code splitting must not break offline use.
+    manifest: 'asset-manifest.json',
+    rollupOptions: {
+      output: {
+        // React changes far less often than the app: its own chunk
+        // stays cached across deploys.
+        manualChunks: { react: ['react', 'react-dom'] },
+      },
+    },
   },
 });
