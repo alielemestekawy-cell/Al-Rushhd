@@ -5,9 +5,10 @@
 //
 // IMPORTANT: these interface translations were drafted with machine
 // assistance and have NOT yet been reviewed by a specialist translator.
-// The app shows a notice about this (see `translationNotice`). Religious
-// texts themselves (Qur'an, adhkar, Hisn al-Muslim) are shown in Arabic;
-// any translation of them comes from the data/API layer, not from here.
+// The app shows a notice about this (see `translationNotice`). Original
+// religious texts (Qur'an, adhkar, Hisn al-Muslim) remain in Arabic;
+// localized long-form content lives in src/data/content-i18n/ and ayah
+// meaning translations come from the documented API source.
 //
 // Missing keys fall back to English, then Arabic, then the key itself.
 

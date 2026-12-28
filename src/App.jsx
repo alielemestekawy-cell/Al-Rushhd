@@ -24,6 +24,7 @@ import * as familyLib from './lib/familyKhatmah.js';
 import * as widgetLib from './lib/widgetSnapshot.js';
 import * as storageLib from './lib/storage.js';
 import { LANGUAGES, dirOf, loadStringBundle, translateFrom } from './i18n.js';
+import { loadContentLocale } from './data/content-i18n/index.js';
 
 /* ------------------------------------------------------------------ */
 /* Defensive data normalization                                        */
@@ -82,6 +83,7 @@ const normalizeSurahs = (raw) => Array.from({ length: 114 }, (_, i) => {
     n,
     name: cleanSurahName(pick(s, ['nameAr', 'arabicName', 'name', 'title'], `سورة ${n}`)),
     englishName: pick(s, ['englishName', 'nameEn', 'transliteration', 'english'], ''),
+    englishNameTranslation: pick(s, ['englishNameTranslation', 'translationEn'], ''),
     ayahs: pick(s, ['ayahs', 'verses', 'ayahCount', 'numberOfAyahs', 'count'], ''),
     revelation: pick(s, ['revelation', 'revelationType', 'type'], ''),
   };
@@ -871,18 +873,30 @@ const matches = (q, ...fields) => {
   return !needle || normalizeSearchText(fields.join(' ')).includes(needle);
 };
 const virtueOf = (item, virtues) => virtues?.[item?.id] ?? null;
-const dhikrSearchFields = (item, virtues) => {
+const dhikrSearchFields = (item, virtues, contentLocale = null) => {
   const virtue = virtueOf(item, virtues);
-  return [textOf(item), item?.meaningEn ?? '', item?.translitEn ?? '', item?.source ?? '',
-    virtue?.ar ?? '', virtue?.en ?? '', virtue?.source ?? '', virtue?.sourceEn ?? ''];
+  const localVirtue = contentLocale?.virtues?.[String(item?.id)];
+  return [textOf(item), item?.meaningEn ?? '', contentLocale?.meanings?.[String(item?.id)] ?? '',
+    item?.translitEn ?? '', item?.source ?? '', contentLocale?.sources?.[String(item?.id)] ?? '',
+    virtue?.ar ?? '', virtue?.en ?? '', localVirtue?.text ?? '',
+    virtue?.source ?? '', virtue?.sourceEn ?? '', localVirtue?.source ?? ''];
 };
 
 /* Documented virtue + source for one dhikr. A virtue appears only where
    adhkar-virtues.js records a checked hadith text and its source; the
    dhikr's own source is always shown when present. */
-function VirtueSource({ item, tr, lang, virtues }) {
+function VirtueSource({ item, tr, lang, virtues, contentLocale = null }) {
   const virtue = virtueOf(item, virtues);
+  const localVirtue = lang === 'ar' ? null : contentLocale?.virtues?.[String(item?.id)];
   const ownSource = cleanSource(item?.source);
+  const localOwnSource = lang === 'ar' ? '' : (contentLocale?.sources?.[String(item?.id)] ?? '');
+  const hisnChapterNo = ownSource.match(/باب\s+(\d+)\s*:/)?.[1];
+  const localChapterTitle = hisnChapterNo ? contentLocale?.chapters?.[hisnChapterNo] : '';
+  const shownOwnSource = localOwnSource || (localChapterTitle
+    ? `${tr('hisn')} · ${tr('chapter')} ${fmtNum(lang, Number(hisnChapterNo))}: ${localChapterTitle}`
+    : ownSource);
+  const ownSourceLang = shownOwnSource === ownSource ? 'ar' : lang;
+  const ownSourceDir = shownOwnSource === ownSource ? 'rtl' : dirOf(lang);
   if (!virtue && !item?.virtue && !ownSource) return null;
   const showOwn = ownSource && !(virtue && ownSource.includes('كفتاه'));
   return (
@@ -890,23 +904,23 @@ function VirtueSource({ item, tr, lang, virtues }) {
       {(virtue || item?.virtue) && (
         <p className="adhkar-virtue">
           <strong>{tr('virtue')}: </strong>
-          <span {...(lang === 'ar' || !virtue ? { lang: 'ar', dir: 'rtl' } : { lang: 'en', dir: 'ltr' })}>
-            {virtue ? (lang === 'ar' ? virtue.ar : virtue.en) : item.virtue}
+          <span {...(lang === 'ar' || !virtue ? { lang: 'ar', dir: 'rtl' } : localVirtue ? { lang, dir: dirOf(lang) } : { lang: 'en', dir: 'ltr' })}>
+            {virtue ? (lang === 'ar' ? virtue.ar : (localVirtue?.text || virtue.en)) : item.virtue}
           </span>
         </p>
       )}
       {virtue && (
         <p className="adhkar-source">
           <strong>{tr('sourceLabel')}: </strong>
-          <span {...(lang === 'ar' ? { lang: 'ar', dir: 'rtl' } : { lang: 'en', dir: 'ltr' })}>
-            {lang === 'ar' ? virtue.source : virtue.sourceEn}
+          <span {...(lang === 'ar' ? { lang: 'ar', dir: 'rtl' } : localVirtue ? { lang, dir: dirOf(lang) } : { lang: 'en', dir: 'ltr' })}>
+            {lang === 'ar' ? virtue.source : (localVirtue?.source || virtue.sourceEn)}
           </span>
         </p>
       )}
       {showOwn && (
         <p className="adhkar-source">
           {!virtue && <strong>{tr('sourceLabel')}: </strong>}
-          <span lang="ar" dir="rtl">{ownSource}</span>
+          <span lang={ownSourceLang} dir={ownSourceDir}>{shownOwnSource}</span>
         </p>
       )}
     </div>
@@ -1064,6 +1078,10 @@ export default function App({ initialStrings = null } = {}) {
   // chunk failed (retried on next tab visit), otherwise the data.
   const [lazyData, setLazyData] = useState({});
   const lazyPending = useRef({});
+  // Long-form content in the chosen language (Greats, Hourly Light,
+  // Hisn meanings/chapters/virtues, surah/reciter names): one lazy
+  // chunk per language, loaded on switch and precached offline.
+  const [localizedContent, setLocalizedContent] = useState(() => (store.lang === 'ar' ? null : { lang: store.lang, status: 'loading', data: null })); // { lang, status, data }
   const ensureLazy = (key, loader) => {
     if (lazyData[key] && lazyData[key] !== 'error') return;
     if (lazyPending.current[key]) return;
@@ -1162,6 +1180,17 @@ export default function App({ initialStrings = null } = {}) {
       .catch(() => { /* fallbacks stay; next switch retries */ });
     return () => { live = false; };
   }, [lang, stringBundle]);
+  useEffect(() => {
+    if (lang === 'ar') { setLocalizedContent(null); return undefined; }
+    if (localizedContent?.lang === lang && localizedContent.status !== 'error') return undefined;
+    let live = true;
+    setLocalizedContent({ lang, status: 'loading', data: null });
+    loadContentLocale(lang)
+      .then((data) => { if (live) setLocalizedContent({ lang, status: data ? 'ready' : 'error', data }); })
+      .catch(() => { if (live) setLocalizedContent({ lang, status: 'error', data: null }); });
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lang]);
   const chooseLanguage = async (code) => {
     setLangOpen(false);
     langBtnRef.current?.focus();
@@ -1170,9 +1199,13 @@ export default function App({ initialStrings = null } = {}) {
     // if the chunk cannot load, still switch — the effect above
     // retries and en/ar fallbacks cover the gap.
     try {
-      const bundle = await loadStringBundle(code);
+      const [bundle, content] = await Promise.all([
+        loadStringBundle(code),
+        code === 'ar' ? Promise.resolve(null) : loadContentLocale(code),
+      ]);
       setStringBundle((st) => ({ ...st, ...bundle }));
-    } catch { /* effect retries after the switch */ }
+      setLocalizedContent(code === 'ar' ? null : { lang: code, status: content ? 'ready' : 'error', data: content });
+    } catch { /* effects retry after the switch */ }
     setStore((st) => ({ ...st, lang: code }));
   };
   // Accessibility focus management: a tab change moves keyboard /
@@ -1207,6 +1240,29 @@ export default function App({ initialStrings = null } = {}) {
   const SURAHS = lazyData.quran?.surahs ?? [];
   const RECITERS = lazyData.quran?.reciters ?? [];
   const BAHTIMI = lazyData.quran?.bahtimi ?? {};
+  const contentLocale = lang !== 'ar' && localizedContent?.lang === lang && localizedContent.status === 'ready'
+    ? localizedContent.data : null;
+  const contentLocalePending = lang !== 'ar' && localizedContent?.lang === lang && localizedContent.status === 'loading';
+  const contentDir = dirOf(lang);
+  const chapterTitleOf = (chapter) => (lang === 'ar'
+    ? chapter?.title
+    : (contentLocale?.chapters?.[String(chapter?.id)] || chapter?.titleEn || chapter?.title));
+  const surahMeaningOf = (surah) => (lang === 'ar'
+    ? surah?.englishName
+    : (contentLocale?.surahs?.[String(surah?.n)] || surah?.englishNameTranslation || surah?.englishName));
+  const reciterNameOf = (reciter) => (lang === 'ar'
+    ? reciter?.name
+    : (contentLocale?.reciters?.[String(reciter?.id)] || reciter?.name));
+  const syncReciterNameOf = (reciter) => (lang === 'ar'
+    ? reciter?.name
+    : (contentLocale?.syncReciters?.[reciter?.id] || reciter?.name));
+  const renderMeaning = (item) => {
+    if (lang === 'ar') return null;
+    const local = contentLocale?.meanings?.[String(item?.id)];
+    const text = local || item?.meaningEn;
+    if (!text) return null;
+    return <p lang={local ? lang : 'en'} dir={local ? contentDir : 'ltr'}>{text}</p>;
+  };
   // Latin transliteration: shown by default for a non-Arabic UI (as
   // before), hidden for Arabic, until the user chooses either way.
   const showTranslit = store.showTranslit ?? (lang !== 'ar');
@@ -1519,7 +1575,8 @@ export default function App({ initialStrings = null } = {}) {
         adhkarBody: () => tr('adhkarNotifBody'),
         wisdomTitle: tr('lightOfHour'),
         wisdomBody: (when) => {
-          const w = WISDOM.length ? WISDOM[(dayOfYear(when) * 24 + when.getHours()) % WISDOM.length] : null;
+          const idx = WISDOM.length ? (dayOfYear(when) * 24 + when.getHours()) % WISDOM.length : -1;
+          const w = idx >= 0 ? (contentLocale?.wisdom?.[idx] ?? WISDOM[idx]) : null;
           return w ? `${textOf(w)}${w.author ? ` — ${w.author}` : ''}` : tr('lightOfHour');
         },
         customTitle: tr('notifications'),
@@ -1562,7 +1619,7 @@ export default function App({ initialStrings = null } = {}) {
     })();
     return () => { cancelled = true; timers.forEach(clearTimeout); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [notifSettings, lang, store.lat, store.lng, effectiveMethod, effectiveMadhab, store.prayerAdjustments, store.tz, store.todos, dayStamp, nativeNotif?.permission, nativeNotif?.exactAlarm]);
+  }, [notifSettings, lang, contentLocale, store.lat, store.lng, effectiveMethod, effectiveMadhab, store.prayerAdjustments, store.tz, store.todos, dayStamp, nativeNotif?.permission, nativeNotif?.exactAlarm]);
 
   const day = store.wird[todayKey()] ?? emptyWirdDay();
   const goalStreak = useMemo(
@@ -1716,8 +1773,12 @@ export default function App({ initialStrings = null } = {}) {
     }
     return { ...s, todos };
   });
-  const wisdom = WISDOM.length ? WISDOM[(dayOfYear() * 24 + now.getHours()) % WISDOM.length] : null;
-  const person = GREATS.length ? GREATS[dayOfYear() % GREATS.length] : null;
+  const wisdomIndex = WISDOM.length ? (dayOfYear() * 24 + now.getHours()) % WISDOM.length : -1;
+  const wisdom = wisdomIndex >= 0 ? WISDOM[wisdomIndex] : null;
+  const wisdomLocal = wisdomIndex >= 0 ? contentLocale?.wisdom?.[wisdomIndex] : null;
+  const personIndex = GREATS.length ? dayOfYear() % GREATS.length : -1;
+  const person = personIndex >= 0 ? GREATS[personIndex] : null;
+  const personLocal = personIndex >= 0 ? contentLocale?.greats?.[personIndex] : null;
   const methodObj = METHODS.find((m) => m.id === effectiveMethod);
   const methodName = (lang === 'ar' && methodObj?.nameAr) ? methodObj.nameAr : (methodObj?.name ?? '');
   const autoMethodObj = METHODS.find((m) => m.id === autoMethodId);
@@ -2082,23 +2143,23 @@ export default function App({ initialStrings = null } = {}) {
   }, [tab, lazyData.hisn, store.adhkarFavs]);
   const visibleAdhkar = useMemo(() => (tab !== 'adhkar' ? [] : adhkarList
     .map((item, index) => ({ item, index }))
-    .filter(({ item }) => matches(adhkarQuery, ...dhikrSearchFields(item, ADHKAR_VIRTUES)))
+    .filter(({ item }) => matches(adhkarQuery, ...dhikrSearchFields(item, ADHKAR_VIRTUES, contentLocale)))
     .filter(({ item }) => !adhkarFavsOnly || adhkarFavSet.has(String(item.id)))),
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  [tab, lazyData.hisn, adhkarKind, adhkarQuery, adhkarFavsOnly, store.adhkarFavs]);
+  [tab, lazyData.hisn, adhkarKind, adhkarQuery, adhkarFavsOnly, store.adhkarFavs, contentLocale]);
   const visibleHisnChapters = useMemo(() => (tab !== 'hisn' ? [] : HISN_CHAPTERS
     .map((chapter, index) => ({ chapter, index }))
     .filter(({ chapter, index }) => (!hisnFavsOnly || (store.hisnFavs ?? []).includes(index))
-      && (matches(hisnQuery, chapter.title, chapter.titleEn ?? '')
-        || (chapter.adhkar ?? []).some((item) => matches(hisnQuery, ...dhikrSearchFields(item, ADHKAR_VIRTUES)))))),
+      && (matches(hisnQuery, chapter.title, chapter.titleEn ?? '', chapterTitleOf(chapter) ?? '')
+        || (chapter.adhkar ?? []).some((item) => matches(hisnQuery, ...dhikrSearchFields(item, ADHKAR_VIRTUES, contentLocale)))))),
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  [tab, lazyData.hisn, hisnQuery, hisnFavsOnly, store.hisnFavs]);
+  [tab, lazyData.hisn, hisnQuery, hisnFavsOnly, store.hisnFavs, contentLocale]);
   const currentHisnItems = useMemo(() => (tab !== 'hisn' || hisnChapter === null || !HISN_CHAPTERS[hisnChapter]
     ? [] : (HISN_CHAPTERS[hisnChapter].adhkar ?? [])
       .map((item, index) => ({ item, index }))
-      .filter(({ item }) => matches(hisnItemQuery, ...dhikrSearchFields(item, ADHKAR_VIRTUES)))),
+      .filter(({ item }) => matches(hisnItemQuery, ...dhikrSearchFields(item, ADHKAR_VIRTUES, contentLocale)))),
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  [tab, lazyData.hisn, hisnChapter, hisnItemQuery]);
+  [tab, lazyData.hisn, hisnChapter, hisnItemQuery, contentLocale]);
 
   /* Auto counter: counts one step per chosen interval for one dhikr,
      stops at its target, then moves to the next unfinished dhikr in
@@ -2222,7 +2283,9 @@ export default function App({ initialStrings = null } = {}) {
   // failed): sections must never render their empty state — "no
   // results", zero reciters — just because data has not arrived yet.
   const lazyLoaders = { hisn: loadHisnData, content: loadContentData, quran: loadQuranData, trust: loadTrustData };
-  const lazyGate = (key) => (lazyData[key] && lazyData[key] !== 'error' ? null : (
+  const lazyGate = (key) => (contentLocalePending && (key === 'hisn' || key === 'content') ? (
+    <section className="card" aria-busy="true"><p className="notice">{tr('loading')}</p></section>
+  ) : lazyData[key] && lazyData[key] !== 'error' ? null : (
     <section className="card" aria-busy={lazyData[key] !== 'error'}>
       <p className="notice" role={lazyData[key] === 'error' ? 'alert' : undefined}>
         {lazyData[key] === 'error' ? tr('error') : tr('loading')}
@@ -2317,8 +2380,8 @@ export default function App({ initialStrings = null } = {}) {
         <div id="mushaf-panel" className="mushaf-panel" role="region" aria-label={tr('mushafIndex')} tabIndex={-1}>
           <SearchBox value={surahQuery} onChange={setSurahQuery} placeholder={tr('surahSearch')} />
           <div className="mushaf-scroll">
-            {SURAHS.filter((x) => matches(surahQuery, x.name, x.englishName, String(x.n))).map((x) => (
-              <button key={x.n} className="listitem" onClick={() => openStart([x.n, 1])}>{fmtNum(lang, x.n)}. <span className="surah-name">{x.name}</span> {x.englishName} · {fmtNum(lang, x.ayahs)} {ayahWord(lang, Number(x.ayahs), tr('ayahs'))}</button>
+            {SURAHS.filter((x) => matches(surahQuery, x.name, x.englishName, surahMeaningOf(x) ?? '', String(x.n))).map((x) => (
+              <button key={x.n} className="listitem" onClick={() => openStart([x.n, 1])}>{fmtNum(lang, x.n)}. <span className="surah-name">{x.name}</span> <span lang={lang === 'ar' ? 'en' : lang} dir={lang === 'ar' ? 'ltr' : contentDir}>{surahMeaningOf(x)}</span> · {fmtNum(lang, x.ayahs)} {ayahWord(lang, Number(x.ayahs), tr('ayahs'))}</button>
             ))}
           </div>
         </div>
@@ -2430,7 +2493,7 @@ export default function App({ initialStrings = null } = {}) {
           <label className="row spread">{tr('syncedRecitation')}
             <select value={syncEdition} aria-label={tr('reciters')}
               onChange={(e) => { setSyncEdition(e.target.value); if (playingAyah !== null) playAyah(playingAyah, e.target.value); }}>
-              {quranApi.SYNC_RECITERS.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+              {quranApi.SYNC_RECITERS.map((r) => <option key={r.id} value={r.id}>{syncReciterNameOf(r)}</option>)}
             </select>
           </label>
         </div>
@@ -2525,15 +2588,15 @@ export default function App({ initialStrings = null } = {}) {
               <button className="primary" onClick={() => setTab('ramadan')}>{tr('openRamadan')}</button>
             </section>
           )}
-          {!lazyData.content && lazyData.content !== 'error' && <section className="card" aria-busy="true"><p className="notice">{tr('loading')}</p></section>}
-          {wisdom && <section className="card"><h2>{tr('lightOfHour')}</h2><p className="quote" lang="ar" dir="rtl">{textOf(wisdom)}</p><p className="source" lang="ar" dir="rtl">{pick(wisdom, ['author'], '')}{wisdom.source ? ` · ${wisdom.source}` : ''}</p></section>}
-          {person && <section className="card">
+          {((!lazyData.content && lazyData.content !== 'error') || contentLocalePending) && <section className="card" aria-busy="true"><p className="notice">{tr('loading')}</p></section>}
+          {wisdom && !contentLocalePending && <section className="card"><h2>{tr('lightOfHour')}</h2><p className="quote" lang={wisdomLocal ? lang : 'ar'} dir={wisdomLocal ? contentDir : 'rtl'}>{textOf(wisdomLocal ?? wisdom)}</p><p className="source" lang={wisdomLocal ? lang : 'ar'} dir={wisdomLocal ? contentDir : 'rtl'}>{pick(wisdomLocal ?? wisdom, ['author'], '')}{(wisdomLocal ?? wisdom).source ? ` · ${(wisdomLocal ?? wisdom).source}` : ''}</p></section>}
+          {person && !contentLocalePending && <section className="card">
             <h2>{tr('personOfDay')}</h2>
             <button className="personbtn" onClick={() => setPersonOpen(!personOpen)} aria-expanded={personOpen}>
-              <h3 lang="ar" dir="rtl">{pick(person, ['name', 'title'], '')}</h3>
+              <h3 lang={personLocal ? lang : 'ar'} dir={personLocal ? contentDir : 'rtl'}>{pick(personLocal ?? person, ['name', 'title'], '')}</h3>
               <span>{personOpen ? tr('hide') : tr('readMore')} {personOpen ? '▴' : '▾'}</span>
             </button>
-            {personOpen && <p className="summary" lang="ar" dir="rtl">{pick(person, ['summary', 'bio', 'text'], '')}</p>}
+            {personOpen && <p className="summary" lang={personLocal ? lang : 'ar'} dir={personLocal ? contentDir : 'rtl'}>{pick(personLocal ?? person, ['summary', 'bio', 'text'], '')}</p>}
             <button className="primary" onClick={() => { setOpenGreat(GREATS.indexOf(person)); setGreatsQuery(''); setTab('greats'); }}>{tr('greats')}</button>
           </section>}
           <section className="card"><h2>{tr('dailyGoal')}</h2><DailyGoalSummary tr={tr} lang={lang} day={day} goals={store.goals} streak={goalStreak} onOpen={() => setTab('wird')} /></section>
@@ -2608,9 +2671,9 @@ export default function App({ initialStrings = null } = {}) {
                     onToggle={() => toggleDhikrVoice(`adhkar-${adhkarKind}-${i}`, a)} />
                 </div>
                 <p className="arabic" lang="ar" dir="rtl">{textOf(a)}</p>
-                {lang !== 'ar' && a.meaningEn && <p lang="en" dir="ltr">{a.meaningEn}</p>}
+                {renderMeaning(a)}
                 <DhikrTranslit item={a} tr={tr} show={showTranslit} />
-                <VirtueSource item={a} tr={tr} lang={lang} virtues={ADHKAR_VIRTUES} />
+                <VirtueSource item={a} tr={tr} lang={lang} virtues={ADHKAR_VIRTUES} contentLocale={contentLocale} />
                 <button className="counter" disabled={cur >= target} onClick={() => bumpAdhkar(i, target)}
                   aria-label={cur >= target ? tr('completed') : `${tr('tapToCount')}: ${tr('countProgress').replace('{count}', fmtNum(lang, cur)).replace('{target}', fmtNum(lang, target))}`}>
                   {cur >= target ? tr('completed') : <span dir="ltr">{fmtNum(lang, cur)} / {fmtNum(lang, target)}</span>}
@@ -2643,22 +2706,22 @@ export default function App({ initialStrings = null } = {}) {
               <article key={`fav-${item.id}`} className="card dhikr">
                 <div className="dhikr-head">
                   <FavoriteStar active tr={tr} onToggle={() => toggleAdhkarFav(item)} />
-                  {chapter && <span className="source">{lang === 'en' && chapter.titleEn ? chapter.titleEn : chapter.title}</span>}
+                  {chapter && <span className="source">{chapterTitleOf(chapter)}</span>}
                   <DhikrVoiceButton tr={tr} active={speakingDhikr === `hisn-fav-${item.id}`}
                     available={adhkarVoiceAvailable}
                     onToggle={() => toggleDhikrVoice(`hisn-fav-${item.id}`, item)} />
                 </div>
                 <p className="arabic" lang="ar" dir="rtl">{textOf(item)}</p>
-                {lang !== 'ar' && item.meaningEn && <p lang="en" dir="ltr">{item.meaningEn}</p>}
+                {renderMeaning(item)}
                 <DhikrTranslit item={item} tr={tr} show={showTranslit} />
-                <VirtueSource item={item} tr={tr} lang={lang} virtues={ADHKAR_VIRTUES} />
+                <VirtueSource item={item} tr={tr} lang={lang} virtues={ADHKAR_VIRTUES} contentLocale={contentLocale} />
                 {chapterIdx !== null && (
                   <button className="primary" onClick={() => {
                     setHisnItemQuery('');
                     setHisnChapter(chapterIdx);
                     setTimeout(() => document.getElementById(`hisn-${chapterIdx}-${itemIdx}`)
                       ?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
-                  }}>{lang === 'en' && chapter.titleEn ? chapter.titleEn : chapter.title}</button>
+                  }}>{chapterTitleOf(chapter)}</button>
                 )}
               </article>
             ))}
@@ -2666,7 +2729,7 @@ export default function App({ initialStrings = null } = {}) {
           {visibleHisnChapters.length === 0 && <Empty text={tr('noResults')} />}
           {visibleHisnChapters.map(({ chapter: c, index: i }) => (
             <div key={i} className="row hisnrow">
-              <button className="listitem grow" onClick={() => { setAutoHisn(null); stopSpeakingDhikr(); setHisnItemQuery(hisnQuery); setHisnChapter(i); }}>{fmtNum(lang, c.id ?? i + 1)}. {lang === 'en' && c.titleEn ? c.titleEn : c.title}</button>
+              <button className="listitem grow" onClick={() => { setAutoHisn(null); stopSpeakingDhikr(); setHisnItemQuery(hisnQuery); setHisnChapter(i); }}>{fmtNum(lang, c.id ?? i + 1)}. {chapterTitleOf(c)}</button>
               <button className="favbtn" aria-label={tr('favorites')} aria-pressed={(store.hisnFavs ?? []).includes(i)}
                 onClick={() => setStore((s) => ({ ...s, hisnFavs: (s.hisnFavs ?? []).includes(i) ? s.hisnFavs.filter((x) => x !== i) : [...(s.hisnFavs ?? []), i] }))}>
                 {(store.hisnFavs ?? []).includes(i) ? '★' : '☆'}
@@ -2676,7 +2739,7 @@ export default function App({ initialStrings = null } = {}) {
         </section>) : (<section style={adhkarStyle}>
           <p className="sr-only" role="status" aria-live="polite">{countAnnounce}</p>
           <button className="back" onClick={() => { setAutoHisn(null); stopSpeakingDhikr(); setHisnChapter(null); }}>← {tr('back')}</button>
-          <h2>{lang === 'en' && HISN_CHAPTERS[hisnChapter].titleEn ? HISN_CHAPTERS[hisnChapter].titleEn : HISN_CHAPTERS[hisnChapter].title}</h2>
+          <h2>{chapterTitleOf(HISN_CHAPTERS[hisnChapter])}</h2>
           <SearchBox value={hisnItemQuery} onChange={setHisnItemQuery} placeholder={tr('searchInChapter')} />
           <AdhkarVoiceControls tr={tr} lang={lang} available={adhkarVoiceAvailable} rate={adhkarVoice.normalizeVoiceRate(store.adhkarVoiceRate)} onRate={setAdhkarVoiceRate} />
           {accessControls}
@@ -2695,9 +2758,9 @@ export default function App({ initialStrings = null } = {}) {
                     onToggle={() => toggleDhikrVoice(`hisn-${hisnChapter}-${i}`, a)} />
                 </div>
                 <p className="arabic" lang="ar" dir="rtl">{textOf(a)}</p>
-                {lang !== 'ar' && a.meaningEn && <p lang="en" dir="ltr">{a.meaningEn}</p>}
+                {renderMeaning(a)}
                 <DhikrTranslit item={a} tr={tr} show={showTranslit} />
-                <VirtueSource item={a} tr={tr} lang={lang} virtues={ADHKAR_VIRTUES} />
+                <VirtueSource item={a} tr={tr} lang={lang} virtues={ADHKAR_VIRTUES} contentLocale={contentLocale} />
                 <button className="counter" disabled={cur >= target} onClick={() => bumpHisn(hisnChapter, i, target)}
                   aria-label={cur >= target ? tr('completed') : `${tr('tapToCount')}: ${tr('countProgress').replace('{count}', fmtNum(lang, cur)).replace('{target}', fmtNum(lang, target))}`}>
                   {cur >= target ? tr('completed') : <span dir="ltr">{fmtNum(lang, cur)} / {fmtNum(lang, target)}</span>}
@@ -2747,7 +2810,7 @@ export default function App({ initialStrings = null } = {}) {
           {quranState === 'error' && <p className="notice">{tr('error')}</p>}
           {surah === null ? null : (<>
             <button className="back" onClick={() => { surahReqRef.current += 1; setSurah(null); setMushafPanel('index'); }}>← {tr('mushafIndex')}</button>
-            <h3><span className="surah-name">{SURAHS[surah - 1]?.name}</span> · {SURAHS[surah - 1]?.englishName}</h3>
+            <h3><span className="surah-name">{SURAHS[surah - 1]?.name}</span> · <span lang={lang === 'ar' ? 'en' : lang} dir={lang === 'ar' ? 'ltr' : contentDir}>{surahMeaningOf(SURAHS[surah - 1])}</span></h3>
             <div className="row mushafbar">
               <button disabled={surah <= 1} onClick={() => openSurah(surah - 1)}>{tr('previousSurah')}</button>
               <button disabled={surah >= 114} onClick={() => openSurah(surah + 1)}>{tr('nextSurah')}</button>
@@ -2768,7 +2831,7 @@ export default function App({ initialStrings = null } = {}) {
               <div className="row syncbar">
                 <select value={syncEdition} aria-label={tr('reciters')}
                   onChange={(e) => { setSyncEdition(e.target.value); if (playingAyah !== null) playAyah(playingAyah, e.target.value); }}>
-                  {quranApi.SYNC_RECITERS.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+                  {quranApi.SYNC_RECITERS.map((r) => <option key={r.id} value={r.id}>{syncReciterNameOf(r)}</option>)}
                 </select>
                 {playingAyah === null ? (
                   <button className="primary" disabled={!ayahs.length} onClick={() => playAyah(targetAyah)}>
@@ -3183,11 +3246,11 @@ export default function App({ initialStrings = null } = {}) {
           <p className="notice">{tr('syncedNote')}</p>
           <h3>{tr('reciters')} ({fmtNum(lang, RECITERS.length)})</h3>
           <select value={reciterIdx} onChange={(e) => setReciterIdx(Number(e.target.value))} aria-label={tr('reciters')}>
-            {RECITERS.map((r, i) => <option key={i} value={i}>{r.name}</option>)}
+            {RECITERS.map((r, i) => <option key={i} value={i}>{reciterNameOf(r)}</option>)}
           </select>
           <div className="row">
             <select value={audioSurah} onChange={(e) => setAudioSurah(Number(e.target.value))} aria-label={tr('surahs')}>
-              {SURAHS.map((s) => <option key={s.n} value={s.n}>{s.n}. {s.name}</option>)}
+              {SURAHS.map((s) => <option key={s.n} value={s.n}>{fmtNum(lang, s.n)}. {s.name}{lang !== 'ar' && surahMeaningOf(s) ? ` — ${surahMeaningOf(s)}` : ''}</option>)}
             </select>
             <button className="primary" onClick={() => { if (audioRef.current) { audioRef.current.src = quranApi.reciterSurahUrl(RECITERS[reciterIdx], audioSurah); audioRef.current.play().catch(() => {}); } }}>
               <Icon name="play" size={16} /> {tr('listen')}
@@ -3196,8 +3259,8 @@ export default function App({ initialStrings = null } = {}) {
           <audio ref={audioRef} controls preload="none" onEnded={() => setAudioSurah((s) => Math.min(114, s + 1))} />
           <div className="card">
             <h3>{tr('bahtimi')}</h3>
-            <p lang="ar" dir="rtl">{pick(BAHTIMI, ['note'], '')}</p>
-            {asArray(BAHTIMI.links).map((l, i) => <p key={i}><a href={l.url} target="_blank" rel="noreferrer">{l.title}</a></p>)}
+            <p lang={contentLocale?.bahtimi?.note ? lang : 'ar'} dir={contentLocale?.bahtimi?.note ? contentDir : 'rtl'}>{contentLocale?.bahtimi?.note || pick(BAHTIMI, ['note'], '')}</p>
+            {asArray(BAHTIMI.links).map((l, i) => <p key={i}><a href={l.url} target="_blank" rel="noreferrer">{contentLocale?.bahtimi?.links?.[i] || l.title}</a></p>)}
           </div>
         </section>))}
         {tab === 'todos' && (<section className="card">
@@ -3275,8 +3338,9 @@ export default function App({ initialStrings = null } = {}) {
           <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
           <h2>{tr('tasbih')}</h2>
           <select aria-label={tr('tasbih')} value={tasbihIdx} onChange={(e) => setStore((s) => ({ ...s, tasbih: { ...s.tasbih, idx: Number(e.target.value) } }))}>
-            {tasbihAll.map((x, i) => <option key={`${i}-${x}`} value={i}>{x}</option>)}
+            {tasbihAll.map((x, i) => <option key={`${i}-${x}`} value={i}>{x}{i < TASBIH_LIST.length && contentLocale?.tasbih?.[i] ? ` — ${contentLocale.tasbih[i]}` : ''}</option>)}
           </select>
+          {!tasbihIsCustom && contentLocale?.tasbih?.[tasbihIdx] && <p className="notice" lang={lang} dir={contentDir}>{contentLocale.tasbih[tasbihIdx]}</p>}
           <div className="row dhikrform">
             <input type="text" value={newDhikr} maxLength={120} placeholder={tr('dhikrPlaceholder')} aria-label={tr('dhikrPlaceholder')}
               onChange={(e) => setNewDhikr(e.target.value)}
@@ -3331,15 +3395,18 @@ export default function App({ initialStrings = null } = {}) {
           <h2>{tr('greats')}</h2>
           <p className="notice">{tr('greatsSourceNote')}</p>
           <SearchBox value={greatsQuery} onChange={setGreatsQuery} placeholder={tr('search')} />
-          {GREATS.map((g, i) => matches(greatsQuery, g.name, g.summary) && (
+          {GREATS.map((g, i) => {
+            const local = contentLocale?.greats?.[i];
+            return matches(greatsQuery, g.name, g.summary, local?.name ?? '', local?.summary ?? '') && (
             <article key={i} id={`great-${i}`} className={openGreat === i ? 'card great open' : 'card great'}>
               <button className="personbtn" onClick={() => setOpenGreat(openGreat === i ? null : i)} aria-expanded={openGreat === i}>
-                <h3 lang="ar" dir="rtl">{fmtNum(lang, g.rank ?? i + 1)}. {g.name}</h3>
+                <h3 lang={local ? lang : 'ar'} dir={local ? contentDir : 'rtl'}>{fmtNum(lang, g.rank ?? i + 1)}. {local?.name || g.name}</h3>
                 <span>{openGreat === i ? tr('hide') : tr('readMore')} {openGreat === i ? '▴' : '▾'}</span>
               </button>
-              {openGreat === i && <p className="summary" lang="ar" dir="rtl">{g.summary}</p>}
+              {openGreat === i && <p className="summary" lang={local ? lang : 'ar'} dir={local ? contentDir : 'rtl'}>{local?.summary || g.summary}</p>}
             </article>
-          ))}
+            );
+          })}
         </section>))}
         {tab === 'notifications' && (<section className="card">
           <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
