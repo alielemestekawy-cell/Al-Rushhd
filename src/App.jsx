@@ -1183,7 +1183,14 @@ export default function App() {
     });
   }, [now, times, store.adhan, store.tz]);
 
-  const notifSettings = notifLib.normalizeNotifications(store.notifications);
+  // Memoized: `now` ticks every second and re-renders the app, so a
+  // fresh normalized object each render would re-run the schedule
+  // effect below (SW sync + IndexedDB write + timer re-arm) every
+  // second even with notifications off.
+  const notifSettings = useMemo(
+    () => notifLib.normalizeNotifications(store.notifications),
+    [store.notifications],
+  );
   const setNotif = (patch) => setStore((s) => ({
     ...s,
     notifications: notifLib.normalizeNotifications({ ...(s.notifications ?? {}), ...patch }),
@@ -1429,22 +1436,28 @@ export default function App() {
   // No-op on web/PWA; stored only in the app's private storage on-device
   // (see src/lib/widgetSnapshot.js and android-widgets/).
   const widgetGoalPercent = dailyGoal.dayPercent(day, store.goals);
+  // Depend on primitive values, not the `next.at` Date object: prayer
+  // times are recomputed on the one-second tick, so a fresh Date with
+  // the same instant would otherwise republish the snapshot (and force
+  // a native widget redraw) every second.
+  const nextPrayerAt = next.at ? next.at.getTime() : 0;
+  const widgetHijri = hijriDate(lang, now, store.tz);
   useEffect(() => {
     widgetLib.publishWidgetSnapshot({
       appName: tr('appName'),
       nextPrayerLabel: tr('nextPrayer'),
       nextPrayerName: next.key ? tr(next.key) : '',
       nextPrayerTime: next.at ? fmtTime(lang, next.at, store.tz) : '',
-      nextPrayerAt: next.at ? next.at.getTime() : 0,
+      nextPrayerAt,
       city: cityDisplay,
-      hijri: hijriDate(lang, now, store.tz),
+      hijri: widgetHijri,
       goalLabel: tr('dailyGoal'),
       goalPercent: widgetGoalPercent,
       streakText: `${tr('streak')}: ${fmtNum(lang, goalStreak.current)} ${tr('days')}`,
       openAppLabel: tr('widgetOpenApp'),
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lang, next.key, next.at, cityDisplay, store.tz, widgetGoalPercent, goalStreak.current, dayStamp]);
+  }, [lang, next.key, nextPrayerAt, cityDisplay, store.tz, widgetHijri, widgetGoalPercent, goalStreak.current]);
   const chooseCity = (name) => { const c = CITIES.find((x) => x.name === name); if (c) setStore((s) => ({ ...s, cityName: c.name, lat: c.lat, lng: c.lng, tz: c.tz || s.tz, countryCode: c.countryCode ?? '' })); };
   const applyLocation = (name, lat, lng, tz, countryCode = '') => {
     if (!locationLib.validCoords(lat, lng)) { setGpsError(tr('invalidCoords')); return; }
