@@ -41,7 +41,18 @@ export function buildWidgetSnapshot(input = {}) {
   };
 }
 
+/**
+ * Identity of a snapshot's visible content. `updatedAt` is excluded:
+ * it changes on every build even when nothing the widgets show has
+ * changed. Pure.
+ */
+export function widgetSnapshotSignature(snapshot) {
+  const { updatedAt, ...visible } = buildWidgetSnapshot(snapshot);
+  return JSON.stringify(visible);
+}
+
 let pluginPromise = null;
+let lastPublishedSignature = null;
 
 /**
  * Publish a snapshot to the native widgets when running inside the
@@ -58,7 +69,14 @@ export async function publishWidgetSnapshot(snapshot) {
     }
     const plugin = await pluginPromise;
     if (!plugin?.setSnapshot) return false;
+    // Skip republishing identical content: the native side stores the
+    // snapshot and redraws on every publish, so a repeat would only
+    // cost a storage write and a redraw. Cached only after the plugin
+    // accepted it, so a failed publish is retried next time.
+    const signature = widgetSnapshotSignature(snapshot);
+    if (signature === lastPublishedSignature) return true;
     await plugin.setSnapshot({ snapshot: buildWidgetSnapshot(snapshot) });
+    lastPublishedSignature = signature;
     return true;
   } catch {
     return false;

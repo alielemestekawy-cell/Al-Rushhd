@@ -116,12 +116,25 @@ export async function showNotification(title, body, tag, url = '/') {
   }
 }
 
-/** Hand the upcoming schedule to the Service Worker (persist + timers). */
+let lastSyncedSchedule = null;
+
+/**
+ * Hand the upcoming schedule to the Service Worker (persist + timers).
+ * An identical schedule is not re-sent: the SW persists it in
+ * IndexedDB and re-arms its own timers on wake, so re-posting the same
+ * events would only rewrite IndexedDB and re-arm timers for nothing.
+ * The signature is cached only once a SW actually received it, so a
+ * schedule built before the SW was ready is still delivered later.
+ */
 export async function syncScheduleToSW(events) {
   try {
+    const signature = JSON.stringify(events ?? []);
+    if (signature === lastSyncedSchedule) return;
     const reg = await navigator.serviceWorker?.ready;
     const target = reg?.active ?? navigator.serviceWorker?.controller;
-    target?.postMessage({ type: 'SCHEDULE_NOTIFICATIONS', events });
+    if (!target) return;
+    target.postMessage({ type: 'SCHEDULE_NOTIFICATIONS', events });
+    lastSyncedSchedule = signature;
     // Periodic background sync lets the SW wake and re-arm timers even
     // without a visit, where the browser supports and permits it.
     if (reg?.periodicSync && events.length) {
