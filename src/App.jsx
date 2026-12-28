@@ -23,6 +23,7 @@ import * as ramadanLib from './lib/ramadan.js';
 import * as familyLib from './lib/familyKhatmah.js';
 import * as widgetLib from './lib/widgetSnapshot.js';
 import * as storageLib from './lib/storage.js';
+import * as homeLayoutLib from './lib/homeLayout.js';
 import { LANGUAGES, dirOf, loadStringBundle, translateFrom } from './i18n.js';
 import { loadContentLocale } from './data/content-i18n/index.js';
 
@@ -258,6 +259,8 @@ const DEFAULT_STORE = {
   quranBrightness: 100, // Mushaf page brightness % (page only, not device)
   mushafBookmark: null, // { surah, ayah } — the screenshot's save/go-to bookmark
   todos: [], // [{ id, text, date, time, priority:'high'|'normal'|'low', repeat:'once'|'daily'|'weekly'|'monthly', anchorDay, spawnedNextId, done, remind, createdAt }]
+  seenHome: false, // full header on first open, compact after — device only
+  homeOpen: {}, // { goal|ramadan|wisdom|person: bool } saved card choices — device only
 };
 
 function normalizeStore(parsed) {
@@ -274,7 +277,7 @@ function normalizeStore(parsed) {
       countryCode: typeof parsed.countryCode === 'string' && parsed.countryCode ? parsed.countryCode : (knownCity?.countryCode ?? ''),
     };
     const wirdNorm = dailyGoal.normalizeWird(parsed.wird);
-    return { ...DEFAULT_STORE, ...parsed, ...prayerMigration, prayerTracker: prayerTrackerLib.seedFromWird(parsed.prayerTracker, wirdNorm), tasbih: { ...DEFAULT_STORE.tasbih, ...(parsed.tasbih ?? {}), custom: Array.isArray(parsed.tasbih?.custom) ? parsed.tasbih.custom.filter((x) => typeof x === 'string' && x.trim()) : [] }, todos: Array.isArray(parsed.todos) ? parsed.todos : [], bookmarks: normalizeBookmarks(parsed.bookmarks), lastRead: normalizeQuranPosition(parsed.lastRead), mushafBookmark: normalizeQuranPosition(parsed.mushafBookmark, { withText: true }), quranSearchHistory: Array.isArray(parsed.quranSearchHistory) ? [...new Set(parsed.quranSearchHistory.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim()))].slice(0, 8) : [], adhkarFavs: Array.isArray(parsed.adhkarFavs) ? [...new Set(parsed.adhkarFavs.map((x) => String(x)).filter(Boolean))] : [], autoCounterInterval: [1, 2, 3, 5, 10].includes(Number(parsed.autoCounterInterval)) ? Number(parsed.autoCounterInterval) : 2, adhkarVoiceRate: adhkarVoice.normalizeVoiceRate(parsed.adhkarVoiceRate), showTranslit: typeof parsed.showTranslit === 'boolean' ? parsed.showTranslit : null, adhkarFontSize: transliterateLib.normalizeAdhkarFontSize(parsed.adhkarFontSize), goals: dailyGoal.normalizeGoals(parsed.goals), wird: wirdNorm, khatmah: khatmahLib.normalizeKhatmah(parsed.khatmah), familyKhatmahs: familyLib.normalizeFamilies(parsed.familyKhatmahs), fastingTracker: ramadanLib.normalizeFastingTracker(parsed.fastingTracker), imsakMinutes: ramadanLib.normalizeImsakMinutes(parsed.imsakMinutes), notifications: notifLib.normalizeNotifications(parsed.notifications) };
+    return { ...DEFAULT_STORE, ...parsed, ...prayerMigration, prayerTracker: prayerTrackerLib.seedFromWird(parsed.prayerTracker, wirdNorm), tasbih: { ...DEFAULT_STORE.tasbih, ...(parsed.tasbih ?? {}), custom: Array.isArray(parsed.tasbih?.custom) ? parsed.tasbih.custom.filter((x) => typeof x === 'string' && x.trim()) : [] }, todos: Array.isArray(parsed.todos) ? parsed.todos : [], bookmarks: normalizeBookmarks(parsed.bookmarks), lastRead: normalizeQuranPosition(parsed.lastRead), mushafBookmark: normalizeQuranPosition(parsed.mushafBookmark, { withText: true }), quranSearchHistory: Array.isArray(parsed.quranSearchHistory) ? [...new Set(parsed.quranSearchHistory.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim()))].slice(0, 8) : [], adhkarFavs: Array.isArray(parsed.adhkarFavs) ? [...new Set(parsed.adhkarFavs.map((x) => String(x)).filter(Boolean))] : [], autoCounterInterval: [1, 2, 3, 5, 10].includes(Number(parsed.autoCounterInterval)) ? Number(parsed.autoCounterInterval) : 2, adhkarVoiceRate: adhkarVoice.normalizeVoiceRate(parsed.adhkarVoiceRate), showTranslit: typeof parsed.showTranslit === 'boolean' ? parsed.showTranslit : null, adhkarFontSize: transliterateLib.normalizeAdhkarFontSize(parsed.adhkarFontSize), goals: dailyGoal.normalizeGoals(parsed.goals), wird: wirdNorm, khatmah: khatmahLib.normalizeKhatmah(parsed.khatmah), familyKhatmahs: familyLib.normalizeFamilies(parsed.familyKhatmahs), fastingTracker: ramadanLib.normalizeFastingTracker(parsed.fastingTracker), imsakMinutes: ramadanLib.normalizeImsakMinutes(parsed.imsakMinutes), notifications: notifLib.normalizeNotifications(parsed.notifications), seenHome: parsed.seenHome === true, homeOpen: homeLayoutLib.normalizeHomeOpen(parsed.homeOpen) };
 }
 
 // Corrupt bytes are preserved under a backup key before the default
@@ -350,6 +353,31 @@ function ProgressBar({ value }) {
     <div className="progress" role="progressbar" aria-valuenow={Math.round(value)} aria-valuemin="0" aria-valuemax="100">
       <div className="progress-fill" style={{ width: `${Math.min(100, Math.max(0, value))}%` }} />
     </div>
+  );
+}
+/* Collapsible secondary home card (UI/UX P0-1, 2026-12-28): the
+   next prayer is the single hero, so Ramadan / Hourly Light /
+   Figure of the Day / daily goal fold behind a clear header with a
+   quiet preview. The toggle is a real button inside the heading,
+   with aria-expanded/aria-controls; the body stays in the DOM
+   hidden while closed so aria-controls always resolves. */
+function CollapsibleCard({ id, title, icon, preview, previewLang, previewDir, open, onToggle, className = '', children }) {
+  return (
+    <section className={`card collapsible${open ? ' open' : ''} ${className}`.trim()}>
+      <h2 className="collapsible-head">
+        <button type="button" className="collapsible-toggle" aria-expanded={open} aria-controls={id} onClick={onToggle}>
+          <span className="collapsible-title">
+            {icon && <Icon name={icon} size={22} />}
+            {title}
+            {!open && preview && (
+              <small className="collapsible-preview" lang={previewLang} dir={previewDir}>{preview}</small>
+            )}
+          </span>
+          <span className="collapsible-chevron" aria-hidden="true">{open ? '▴' : '▾'}</span>
+        </button>
+      </h2>
+      <div id={id} className="collapsible-body" role="region" aria-label={title} hidden={!open}>{children}</div>
+    </section>
   );
 }
 /* Unified daily goal summary: three equal pillars (prayers, adhkar,
@@ -1070,6 +1098,14 @@ export default function App({ initialStrings = null } = {}) {
     } catch { return 'home'; }
   });
   const [now, setNow] = useState(new Date());
+  // Calm home (UI/UX P0-1): capture whether the app was already
+  // opened before this session, so the first open keeps the full
+  // header for that whole session and every later open is compact.
+  // Marking seenHome below must not collapse it mid-first-view.
+  const [headerCompact] = useState(() => homeLayoutLib.isHeaderCompact(store.seenHome));
+  useEffect(() => {
+    setStore((st) => (st.seenHome ? st : { ...st, seenHome: true }));
+  }, []);
   // UI strings for the chosen language (+ en/ar fallbacks), preloaded
   // by main.jsx before first render; switching language loads that
   // language's chunk on demand (src/i18n.js).
@@ -2323,6 +2359,12 @@ export default function App({ initialStrings = null } = {}) {
   const tasbihCount = tasbih.counts[tasbihName] ?? 0;
   const tasbihTarget = tasbih.targets[tasbihName] ?? 33;
 
+  // Calm-home card choices: a saved choice wins; defaults keep the
+  // goal open, Ramadan open only inside Ramadan, and Hourly Light /
+  // Figure of the Day closed so they never compete with the times.
+  const homeCardIsOpen = (key, fallback) => homeLayoutLib.homeCardOpen(store.homeOpen, key, fallback);
+  const toggleHomeCard = (key, fallback) =>
+    setStore((st) => ({ ...st, homeOpen: homeLayoutLib.toggleHomeCard(st.homeOpen, key, fallback) }));
   const nav = [['home', 'navHome', 'home'], ['wird', 'navWird', 'wird'], ['adhkar', 'navAdhkar', 'adhkar'], ['hisn', 'navHisn', 'hisn'], ['more', 'navMore', 'more']];
   const moreItems = [['quran', 'quranWird', 'book'], ['khatmah', 'khatmahPlan', 'pages'], ['family', 'familyKhatmah', 'family'], ['tracker', 'prayerTracker', 'tracker'], ['ramadan', 'ramadanCalendar', 'moon'], ['audio', 'audioLibrary', 'headphones'], ['todos', 'todos', 'todo'], ['tasbih', 'tasbih', 'beads'], ['qibla', 'qibla', 'compass'], ['library', 'library', 'library'], ['greats', 'greats', 'star'], ['notifications', 'notifications', 'bell'], ['offline', 'offlinePacks', 'download'], ['trust', 'trustSources', 'hisn'], ['settings', 'settings', 'gear']];
   const trust = lazyData.trust?.[lang] ?? lazyData.trust?.en ?? null;
@@ -2550,7 +2592,7 @@ export default function App({ initialStrings = null } = {}) {
 
   return (
     <div className="app">
-      <header className="topbar">
+      <header className={`topbar${headerCompact ? ' compact' : ''}`}>
         <div className="langrow">
           <button ref={langBtnRef} className="langbtn" onClick={() => setLangOpen(!langOpen)} aria-label={tr('language')} aria-haspopup="true" aria-expanded={langOpen} aria-controls="langmenu">
             <Icon name="globe" size={18} /> {LANGUAGES.find((l) => l.code === lang)?.native}
@@ -2588,23 +2630,30 @@ export default function App({ initialStrings = null } = {}) {
           </section>
         </section>)}
         {tab === 'home' && (<>
+          {/* Single hero (UI/UX P0-1): next prayer + countdown first,
+              today's times quiet below, city change folded away. */}
           <section className="card prayer-card" aria-label={tr('prayerTimes')}>
             <p className="hijri"><span {...(currentCity && cityDisplay === currentCity.name ? { lang: 'ar', dir: 'rtl' } : {})}>{cityDisplay}</span> — {hijriDate(lang, now, store.tz)}</p>
-            <p className="next-label">{tr('nextPrayer')}</p>
-            <h2 className="next-name">{tr(next.key)}</h2>
-            <p className="next-time nowrap" dir="ltr">{fmtTime(lang, next.at, store.tz)}</p>
-            <Countdown target={next.at} label={tr('remainingAdhan')} />
-            <p className="remaining-note">{tr('remainingAdhan')} — {effectiveMethod === 'Makkah' ? tr('ummAlQura') : methodName}</p>
+            <div className="next-hero">
+              <p className="next-label">{tr('nextPrayer')}</p>
+              <h2 className="next-name">{tr(next.key)}</h2>
+              <p className="next-time nowrap" dir="ltr">{fmtTime(lang, next.at, store.tz)}</p>
+              <Countdown target={next.at} label={tr('remainingAdhan')} />
+              <p className="remaining-note">{tr('remainingAdhan')} — {effectiveMethod === 'Makkah' ? tr('ummAlQura') : methodName}</p>
+            </div>
             <div className="times">
               {FIVE_PRAYERS.map((k) => <div key={k} className={next.key === k ? 'time active' : 'time'} aria-current={next.key === k ? 'true' : undefined}><span>{tr(k)}</span><strong className="nowrap" dir="ltr">{fmtTime(lang, times[k], store.tz)}</strong></div>)}
             </div>
-            <label className="row center citychange">{tr('changeCity')}
-              <select value={store.cityName} onChange={(e) => chooseCity(e.target.value)} aria-label={tr('changeCity')}>
-                {!currentCity && <option value={store.cityName}>{store.cityName}</option>}
-                {CITIES.map((c) => <option key={c.name} value={c.name}>{cityLabel(c, lang)}</option>)}
-              </select>
-              <button onClick={useGps} aria-label={tr('useMyLocation')}><Icon name="pin" size={18} /></button>
-            </label>
+            <details className="citychange-details">
+              <summary>{tr('changeCity')}</summary>
+              <div className="row center citychange">
+                <select value={store.cityName} onChange={(e) => chooseCity(e.target.value)} aria-label={tr('changeCity')}>
+                  {!currentCity && <option value={store.cityName}>{store.cityName}</option>}
+                  {CITIES.map((c) => <option key={c.name} value={c.name}>{cityLabel(c, lang)}</option>)}
+                </select>
+                <button onClick={useGps} aria-label={tr('useMyLocation')}><Icon name="pin" size={18} /></button>
+              </div>
+            </details>
           </section>
           <section className="quickaccess" aria-label={tr('quickAccess')}>
             <button onClick={() => setTab('quran')}><Icon name="book" size={20} /> {tr('quranWird')}</button>
@@ -2613,9 +2662,18 @@ export default function App({ initialStrings = null } = {}) {
             <button onClick={() => setTab('tasbih')}><Icon name="beads" size={20} /> {tr('tasbih')}</button>
             <button onClick={() => setTab('todos')}><Icon name="todo" size={20} /> {tr('todos')}</button>
           </section>
+          <CollapsibleCard id="home-goal" title={tr('dailyGoal')} icon="wird"
+            preview={`${fmtNum(lang, dailyGoal.dayPercent(day, store.goals))}%`}
+            open={homeCardIsOpen('goal', true)} onToggle={() => toggleHomeCard('goal', true)}>
+            <DailyGoalSummary tr={tr} lang={lang} day={day} goals={store.goals} streak={goalStreak} onOpen={() => setTab('wird')} />
+          </CollapsibleCard>
           {ramadanInfo && (
-            <section className="card ramadan-home" aria-label={tr('ramadanCalendar')}>
-              <h2><Icon name="moon" size={24} /> {tr('ramadanCountdown')}</h2>
+            <CollapsibleCard id="home-ramadan" title={tr('ramadanCountdown')} icon="moon" className="ramadan-home"
+              preview={ramadanInfo.inRamadan
+                ? tr('ramadanTodayDay').replace('{day}', fmtNum(lang, ramadanInfo.dayOfRamadan))
+                : `${fmtNum(lang, ramadanInfo.daysUntil)} ${tr('days')} · ${tr('daysUntilRamadan')}`}
+              open={homeCardIsOpen('ramadan', ramadanInfo.inRamadan)}
+              onToggle={() => toggleHomeCard('ramadan', ramadanInfo.inRamadan)}>
               {ramadanInfo.inRamadan ? (
                 <>
                   <p className="ramadan-big">{tr('ramadanTodayDay').replace('{day}', fmtNum(lang, ramadanInfo.dayOfRamadan))}</p>
@@ -2633,20 +2691,44 @@ export default function App({ initialStrings = null } = {}) {
                 </>
               )}
               <button className="primary" onClick={() => setTab('ramadan')}>{tr('openRamadan')}</button>
-            </section>
+            </CollapsibleCard>
           )}
-          {((!lazyData.content && lazyData.content !== 'error') || contentLocalePending) && <section className="card" aria-busy="true"><p className="notice">{tr('loading')}</p></section>}
-          {wisdom && !contentLocalePending && <section className="card"><h2>{tr('lightOfHour')}</h2><p className="quote" lang={wisdomLocal ? lang : 'ar'} dir={wisdomLocal ? contentDir : 'rtl'}>{textOf(wisdomLocal ?? wisdom)}</p><p className="source" lang={wisdomLocal ? lang : 'ar'} dir={wisdomLocal ? contentDir : 'rtl'}>{pick(wisdomLocal ?? wisdom, ['author'], '')}{(wisdomLocal ?? wisdom).source ? ` · ${(wisdomLocal ?? wisdom).source}` : ''}</p></section>}
-          {person && !contentLocalePending && <section className="card">
-            <h2>{tr('personOfDay')}</h2>
-            <button className="personbtn" onClick={() => setPersonOpen(!personOpen)} aria-expanded={personOpen}>
-              <h3 lang={personLocal ? lang : 'ar'} dir={personLocal ? contentDir : 'rtl'}>{pick(personLocal ?? person, ['name', 'title'], '')}</h3>
-              <span>{personOpen ? tr('hide') : tr('readMore')} {personOpen ? '▴' : '▾'}</span>
-            </button>
-            {personOpen && <p className="summary" lang={personLocal ? lang : 'ar'} dir={personLocal ? contentDir : 'rtl'}>{pick(personLocal ?? person, ['summary', 'bio', 'text'], '')}</p>}
-            <button className="primary" onClick={() => { setOpenGreat(GREATS.indexOf(person)); setGreatsQuery(''); setTab('greats'); }}>{tr('greats')}</button>
-          </section>}
-          <section className="card"><h2>{tr('dailyGoal')}</h2><DailyGoalSummary tr={tr} lang={lang} day={day} goals={store.goals} streak={goalStreak} onOpen={() => setTab('wird')} /></section>
+          {/* Hourly Light / Figure of the Day start closed and sit
+              below the goal, so they never compete with the times.
+              Their loading state lives inside the folded card too —
+              no standalone loading card on the calm home. */}
+          <CollapsibleCard id="home-wisdom" title={tr('lightOfHour')} icon="sun"
+            open={homeCardIsOpen('wisdom', false)} onToggle={() => toggleHomeCard('wisdom', false)}>
+            {contentLocalePending || (!wisdom && lazyData.content !== 'error') ? (
+              <p className="notice" aria-busy="true">{tr('loading')}</p>
+            ) : !wisdom ? (
+              <><p className="notice" role="alert">{tr('error')}</p>
+              <button className="primary" onClick={() => ensureLazy('content', loadContentData)}>{tr('retry')}</button></>
+            ) : (
+              <><p className="quote" lang={wisdomLocal ? lang : 'ar'} dir={wisdomLocal ? contentDir : 'rtl'}>{textOf(wisdomLocal ?? wisdom)}</p>
+              <p className="source" lang={wisdomLocal ? lang : 'ar'} dir={wisdomLocal ? contentDir : 'rtl'}>{pick(wisdomLocal ?? wisdom, ['author'], '')}{(wisdomLocal ?? wisdom).source ? ` · ${(wisdomLocal ?? wisdom).source}` : ''}</p></>
+            )}
+          </CollapsibleCard>
+          <CollapsibleCard id="home-person" title={tr('personOfDay')} icon="star"
+            preview={person && !contentLocalePending ? pick(personLocal ?? person, ['name', 'title'], '') : ''}
+            previewLang={personLocal ? lang : 'ar'} previewDir={personLocal ? contentDir : 'rtl'}
+            open={homeCardIsOpen('person', false)} onToggle={() => toggleHomeCard('person', false)}>
+            {contentLocalePending || (!person && lazyData.content !== 'error') ? (
+              <p className="notice" aria-busy="true">{tr('loading')}</p>
+            ) : !person ? (
+              <><p className="notice" role="alert">{tr('error')}</p>
+              <button className="primary" onClick={() => ensureLazy('content', loadContentData)}>{tr('retry')}</button></>
+            ) : (
+              <>
+                <button className="personbtn" onClick={() => setPersonOpen(!personOpen)} aria-expanded={personOpen}>
+                  <h3 lang={personLocal ? lang : 'ar'} dir={personLocal ? contentDir : 'rtl'}>{pick(personLocal ?? person, ['name', 'title'], '')}</h3>
+                  <span>{personOpen ? tr('hide') : tr('readMore')} {personOpen ? '▴' : '▾'}</span>
+                </button>
+                {personOpen && <p className="summary" lang={personLocal ? lang : 'ar'} dir={personLocal ? contentDir : 'rtl'}>{pick(personLocal ?? person, ['summary', 'bio', 'text'], '')}</p>}
+                <button className="primary" onClick={() => { setOpenGreat(GREATS.indexOf(person)); setGreatsQuery(''); setTab('greats'); }}>{tr('greats')}</button>
+              </>
+            )}
+          </CollapsibleCard>
           <p className="notice">{tr('translationNotice')}</p>
           <p className="notice">{tr('noDonations')}</p>
         </>)}

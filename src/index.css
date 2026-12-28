@@ -619,3 +619,45 @@ input[type=time],input[type=date],input[type=text]{
 .family-join{border:1px solid var(--gold);border-radius:16px;padding:12px;margin:14px 0}
 .family-join h4{margin-top:0}
 .family-create,.family-import{border-top:1px solid var(--line-soft);margin-top:22px;padding-top:4px}
+
+/* Calm home (UI/UX P0-1, 2026-12-28): compact header after the
+   first home open, one next-prayer hero, collapsible secondary
+   cards. Navy/gold identity unchanged; all targets stay >=44px. */
+.topbar.compact{padding:2px 0 0}
+.topbar.compact h1{font-size:clamp(30px,8vw,40px);line-height:1.3}
+.topbar.compact .motto{font-size:clamp(15px,4vw,18px);line-height:1.7}
+.topbar.compact .tagline{font-size:14px;line-height:1.6;margin:0 0 2px}
+.next-hero{padding:4px 0 2px}
+.next-hero .next-label{margin-top:4px}
+.prayer-card .times{margin-top:12px}
+.prayer-card .time{padding:9px 2px}
+.prayer-card .time span{font-size:14px}
+.citychange-details{margin-top:8px}
+.citychange-details summary{
+  min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;
+  cursor:pointer;color:var(--muted);font-size:15px;list-style:none;border-radius:12px;
+}
+.citychange-details summary::-webkit-details-marker{display:none}
+.citychange-details summary::after{content:"▾";color:var(--gold);font-size:14px}
+.citychange-details[open] summary::after{content:"▴"}
+.citychange-details .citychange{margin-top:6px}
+.quickaccess{margin:12px 0}
+.quickaccess button{min-height:48px}
+.card.collapsible{margin:12px 0}
+.card.collapsible:not(.open){padding-top:6px;padding-bottom:6px}
+.collapsible-head{margin:0}
+.collapsible-toggle{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;
+  min-height:52px;padding:6px 0;background:none;border:0;cursor:pointer;
+  color:var(--gold);font:inherit;text-align:start;
+}
+.collapsible-title{display:flex;align-items:center;gap:9px;flex-wrap:wrap;min-width:0}
+.collapsible-title svg{color:var(--gold);flex:none}
+.collapsible-preview{
+  color:var(--muted);font-size:14.5px;font-weight:400;line-height:1.6;
+  font-family:system-ui,'Segoe UI',Tahoma,'Noto Sans Arabic',sans-serif;
+}
+.collapsible-chevron{color:var(--gold-bright);font-size:18px;flex:none}
+.collapsible-body{margin-top:6px}
+.ramadan-home .collapsible-head{display:block}
+.ramadan-home .collapsible-body{text-align:center}
