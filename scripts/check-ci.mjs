@@ -191,6 +191,18 @@ check(read('src/lib/homeLayout.js').includes('HOME_CUSTOM_KEYS'),
 for (const key of ['homeCards', 'homeCardsHint', 'moveUp', 'moveDown', 'resetHomeCards']) {
   check(referenceKeys.includes(key), `missing home-card string ${key}`);
 }
+// Unified ayah menu + hide-other-ayahs focus (UI/UX P1-3): one menu
+// per tapped ayah (play/pause/resume, bookmark, copy, share) above
+// the tafsir, and an opt-in fade of the other ayahs that only ever
+// applies during a synced recitation session.
+for (const needle of ['ayah-menu', 'ayah-menu-actions', 'ayahMenuPlay', 'copyAyah', 'shareAyah', 'hideOtherAyahs', 'isAyahDimmed', 'dimmed']) {
+  check(appSource.includes(needle), `App.jsx ayah menu/focus missing: ${needle}`);
+}
+check(read('src/lib/ayahMenu.js').includes('normalizeHideOtherAyahs'),
+  'ayah menu lib must keep hide-other-ayahs opt-in');
+for (const key of ['ayahMenu', 'copyAyah', 'shareAyah', 'hideOtherAyahs', 'hideOtherAyahsHint']) {
+  check(referenceKeys.includes(key), `missing ayah-menu string ${key}`);
+}
 
 // 2) Native Android wiring.
 const pkg = JSON.parse(read('package.json'));
@@ -241,6 +253,8 @@ check(css.includes('.mini-player') && css.includes('.has-mini-player'),
   'fixed mini audio player styles are missing');
 check(css.includes('.home-cards-editor') && css.includes('.home-card-move'),
   'home-card customization editor styles are missing');
+check(css.includes('.ayah-menu-actions') && css.includes('.mushaf-ayah.dimmed'),
+  'unified ayah menu / hide-other-ayahs styles are missing');
 const pxFontSizes = [...css.matchAll(/font-size:[^;}]+/g)]
   .map((match) => match[0])
   .filter((decl) => decl.includes('px') && !decl.includes('--adhkar-font'));
