@@ -545,3 +545,38 @@ input[type=time],input[type=date],input[type=text]{
   :root{--muted:#d7e0ee;--line:rgba(217,180,91,.75);--line-soft:rgba(217,180,91,.5)}
   .source,.notice,.translit{color:var(--muted)}
 }
+
+/* Hijri calendar + Ramadan (first P2, 2026-12-28) */
+.ramadan-title{display:flex;align-items:center;gap:9px;color:var(--gold);font-family:var(--serif);font-size:30px}
+.ramadan-title svg{color:var(--gold)}
+.ramadan-home{text-align:center}
+.ramadan-home h2{display:flex;align-items:center;justify-content:center;gap:9px}
+.ramadan-big{color:var(--gold);font-family:var(--serif);font-size:clamp(34px,9vw,52px);font-weight:700;line-height:1.5;margin:6px 0}
+.ramadan-meta{color:var(--muted);line-height:1.9;margin:6px 0}
+.ramadan-meta strong{color:var(--ink)}
+.ramadan-stats{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;color:var(--muted);margin:12px 0;line-height:1.7;text-align:start}
+@media(max-width:480px){.ramadan-stats{grid-template-columns:1fr}}
+.hijri-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:12px 0}
+.hijri-weekday{text-align:center;color:var(--gold);font-weight:700;font-size:13.5px;padding:4px 0}
+.hijri-blank{min-height:58px}
+.hijri-day{position:relative;min-height:58px;border:1px solid var(--line-soft);border-radius:14px;background:rgba(8,20,38,.45);color:var(--ink);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:6px 2px;font:inherit}
+.hijri-day strong{font-size:18px;line-height:1.2}
+.hijri-day small{color:var(--muted);font-size:11.5px;line-height:1.2}
+.hijri-day.today{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+.hijri-day.selected{background:linear-gradient(180deg,var(--gold-bright),var(--gold));color:var(--gold-ink);border-color:var(--gold)}
+.hijri-day.selected small{color:var(--gold-ink)}
+.hijri-event-dot{position:absolute;top:3px;inset-inline-end:6px;color:var(--gold);font-size:11px}
+.hijri-day.selected .hijri-event-dot{color:var(--gold-ink)}
+.hijri-fast-mark{position:absolute;bottom:3px;inset-inline-end:7px;font-size:12px;font-weight:700}
+.hijri-day.fast-fasted{border-color:var(--accent)}
+.hijri-day.fast-missed{border-color:#c0392b}
+.hijri-events{margin:8px 0;padding-inline-start:20px;color:var(--gold-bright);line-height:1.9}
+.imsak-offset{flex-wrap:wrap}
+.imsak-offset-btns{display:inline-flex;flex-wrap:wrap;gap:6px}
+.imsak-offset-btns button{min-height:42px}
+.imsakia-wrap{overflow-x:auto;margin:12px 0;border:1px solid var(--line-soft);border-radius:16px}
+.imsakia{border-collapse:collapse;width:100%;min-width:720px;font-variant-numeric:tabular-nums}
+.imsakia th,.imsakia td{padding:10px 8px;text-align:center;border-bottom:1px solid var(--line-soft);white-space:nowrap}
+.imsakia thead th{color:var(--gold);background:rgba(8,20,38,.65);position:sticky;top:0}
+.imsakia tbody tr.today{background:rgba(217,180,91,.16);font-weight:700}
+.imsakia tbody tr:last-child td{border-bottom:0}

@@ -18,6 +18,7 @@ import * as prayerTrackerLib from './lib/prayerTracker.js';
 import * as khatmahLib from './lib/khatmah.js';
 import * as offlineLib from './lib/offline.js';
 import * as transliterateLib from './lib/transliterate.js';
+import * as ramadanLib from './lib/ramadan.js';
 import { LANGUAGES, STRINGS, t as translate, dirOf } from './i18n.js';
 import { TRUST } from './data/trust.js';
 import { ADHKAR_VIRTUES } from './data/adhkar-virtues.js';
@@ -220,6 +221,8 @@ const DEFAULT_STORE = {
   wird: {}, // { 'YYYY-MM-DD': { prayers:[bool×5], sabah, masa, pages, ayahs } }
   prayerTracker: prayerTrackerLib.emptyTracker(), // { days:{date:{prayer:status}}, qadaBase, qadaDone } — device only
   khatmah: null, // adaptive khatmah plan { startDate, targetDays, startPage, currentPage, log, completions } — device only
+  fastingTracker: ramadanLib.emptyFastingTracker(), // { days:{date:status}, qadaBase, qadaDone } — device only
+  imsakMinutes: 10, // precaution minutes before Fajr in the imsakia, device only
   adhkar: {}, // { 'YYYY-MM-DD': { sabah:{i:count}, masa:{i:count} } }
   hisnCounts: {}, // { 'chapterIdx:itemIdx': count }
   tasbih: { idx: 0, counts: {}, targets: {}, total: 0, date: '', custom: [] }, // custom: user-added adhkar, device only
@@ -251,7 +254,7 @@ function loadStore() {
       countryCode: typeof parsed.countryCode === 'string' && parsed.countryCode ? parsed.countryCode : (knownCity?.countryCode ?? ''),
     };
     const wirdNorm = dailyGoal.normalizeWird(parsed.wird);
-    return { ...DEFAULT_STORE, ...parsed, ...prayerMigration, prayerTracker: prayerTrackerLib.seedFromWird(parsed.prayerTracker, wirdNorm), tasbih: { ...DEFAULT_STORE.tasbih, ...(parsed.tasbih ?? {}), custom: Array.isArray(parsed.tasbih?.custom) ? parsed.tasbih.custom.filter((x) => typeof x === 'string' && x.trim()) : [] }, todos: Array.isArray(parsed.todos) ? parsed.todos : [], bookmarks: normalizeBookmarks(parsed.bookmarks), lastRead: normalizeQuranPosition(parsed.lastRead), mushafBookmark: normalizeQuranPosition(parsed.mushafBookmark, { withText: true }), quranSearchHistory: Array.isArray(parsed.quranSearchHistory) ? [...new Set(parsed.quranSearchHistory.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim()))].slice(0, 8) : [], adhkarFavs: Array.isArray(parsed.adhkarFavs) ? [...new Set(parsed.adhkarFavs.map((x) => String(x)).filter(Boolean))] : [], autoCounterInterval: [1, 2, 3, 5, 10].includes(Number(parsed.autoCounterInterval)) ? Number(parsed.autoCounterInterval) : 2, adhkarVoiceRate: adhkarVoice.normalizeVoiceRate(parsed.adhkarVoiceRate), showTranslit: typeof parsed.showTranslit === 'boolean' ? parsed.showTranslit : null, adhkarFontSize: transliterateLib.normalizeAdhkarFontSize(parsed.adhkarFontSize), goals: dailyGoal.normalizeGoals(parsed.goals), wird: wirdNorm, khatmah: khatmahLib.normalizeKhatmah(parsed.khatmah), notifications: notifLib.normalizeNotifications(parsed.notifications) };
+    return { ...DEFAULT_STORE, ...parsed, ...prayerMigration, prayerTracker: prayerTrackerLib.seedFromWird(parsed.prayerTracker, wirdNorm), tasbih: { ...DEFAULT_STORE.tasbih, ...(parsed.tasbih ?? {}), custom: Array.isArray(parsed.tasbih?.custom) ? parsed.tasbih.custom.filter((x) => typeof x === 'string' && x.trim()) : [] }, todos: Array.isArray(parsed.todos) ? parsed.todos : [], bookmarks: normalizeBookmarks(parsed.bookmarks), lastRead: normalizeQuranPosition(parsed.lastRead), mushafBookmark: normalizeQuranPosition(parsed.mushafBookmark, { withText: true }), quranSearchHistory: Array.isArray(parsed.quranSearchHistory) ? [...new Set(parsed.quranSearchHistory.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim()))].slice(0, 8) : [], adhkarFavs: Array.isArray(parsed.adhkarFavs) ? [...new Set(parsed.adhkarFavs.map((x) => String(x)).filter(Boolean))] : [], autoCounterInterval: [1, 2, 3, 5, 10].includes(Number(parsed.autoCounterInterval)) ? Number(parsed.autoCounterInterval) : 2, adhkarVoiceRate: adhkarVoice.normalizeVoiceRate(parsed.adhkarVoiceRate), showTranslit: typeof parsed.showTranslit === 'boolean' ? parsed.showTranslit : null, adhkarFontSize: transliterateLib.normalizeAdhkarFontSize(parsed.adhkarFontSize), goals: dailyGoal.normalizeGoals(parsed.goals), wird: wirdNorm, khatmah: khatmahLib.normalizeKhatmah(parsed.khatmah), fastingTracker: ramadanLib.normalizeFastingTracker(parsed.fastingTracker), imsakMinutes: ramadanLib.normalizeImsakMinutes(parsed.imsakMinutes), notifications: notifLib.normalizeNotifications(parsed.notifications) };
   } catch {
     return DEFAULT_STORE;
   }
@@ -293,6 +296,7 @@ const ICONS = {
   pages: 'M7 3h10v18H7zM4 6v15h10',
   tracker: 'M12 21a9 9 0 1 1 9-9M12 7v5l3.5 2M8.5 12.5 11 15l4.5-5',
   download: 'M12 3v12M6.5 10.5 12 16l5.5-5.5M4 20h16',
+  moon: 'M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 1 0 10.5 10.5z',
   heartHand: 'M12 8.2c-.9-1.7-3-2.4-4.6-1.5C5.7 7.6 5.2 9.8 6.3 11.6c1 1.7 3.2 3.2 5.7 4.7 2.5-1.5 4.7-3 5.7-4.7 1.1-1.8.6-4-1.1-4.9-1.6-.9-3.7-.2-4.6 1.5zM3.5 17.5c2.8 2 5.6 3 8.5 3s5.7-1 8.5-3',
 };
 function Icon({ name, size = 22 }) {
@@ -508,14 +512,54 @@ const fmtSavedDate = (lang, stamp) => {
     return new Intl.DateTimeFormat(lang === 'ar' ? 'ar-SA-u-nu-latn' : lang, { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(stamp));
   } catch { return ''; }
 };
-function hijriDate(lang, date = new Date()) {
+function hijriDate(lang, date = new Date(), tz) {
   for (const loc of [`${lang}-u-ca-islamic-umalqura`, 'ar-SA-u-ca-islamic-umalqura', 'en-u-ca-islamic-umalqura']) {
     try {
-      return new Intl.DateTimeFormat(loc, { day: 'numeric', month: 'long', year: 'numeric' }).format(date);
+      return new Intl.DateTimeFormat(loc, { day: 'numeric', month: 'long', year: 'numeric', ...(tz ? { timeZone: tz } : {}) }).format(date);
     } catch { /* try next */ }
   }
   return '';
 }
+
+/* Hijri calendar + Ramadan (first P2): Umm al-Qura dates on-device,
+   imsakia from the chosen place/method, fasting marks local only. */
+const fmtGregorianKey = (lang, key, options = { day: 'numeric', month: 'short', year: 'numeric' }) => {
+  if (!key) return '';
+  try {
+    return new Intl.DateTimeFormat(lang === 'ar' ? 'ar-SA-u-nu-latn' : lang,
+      { ...options, timeZone: 'UTC' }).format(ramadanLib.dateKeyToUTCNoon(key));
+  } catch { return key; }
+};
+const hijriMonthTitle = (lang, year, month, nearKey) => {
+  const start = ramadanLib.hijriMonthStart(year, month, nearKey);
+  if (!start) return `${month} / ${year}`;
+  const locale = lang === 'ar' ? 'ar-SA-u-ca-islamic-umalqura-nu-latn' : `${lang}-u-ca-islamic-umalqura`;
+  try {
+    return new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' })
+      .format(ramadanLib.dateKeyToUTCNoon(start));
+  } catch { return `${month} / ${year}`; }
+};
+const weekdayNames = (lang) => {
+  // 2026-12-27 was a Sunday; generate Sunday-first narrow names.
+  return Array.from({ length: 7 }, (_, i) => {
+    try {
+      return new Intl.DateTimeFormat(lang === 'ar' ? 'ar-SA-u-nu-latn' : lang,
+        { weekday: 'short', timeZone: 'UTC' })
+        .format(new Date(Date.UTC(2026, 11, 27 + i, 12)));
+    } catch { return ''; }
+  });
+};
+/** An instant that is noon on a date key in the chosen time zone. */
+const dateAtNoonInTz = (key, tz) => {
+  const { y, m, d } = ramadanLib.parseDateKey(key);
+  let instant = Date.UTC(y, m - 1, d, 12);
+  for (let i = 0; i < 2; i += 1) {
+    const offset = prayerLib.tzOffsetHours?.(tz, new Date(instant)) ?? 0;
+    instant = Date.UTC(y, m - 1, d, 12) - offset * 3600000;
+  }
+  return new Date(instant);
+};
+
 const dayOfYear = (d = new Date()) =>
   Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 86400000);
 // Search ignores Arabic vowel/Uthmani marks and common letter variants,
@@ -754,6 +798,11 @@ export default function App() {
   const [todoFilter, setTodoFilter] = useState('active');
   const [newDhikr, setNewDhikr] = useState('');
   const [trackerDate, setTrackerDate] = useState(() => todayKey());
+  const [calendarMonth, setCalendarMonth] = useState(() => {
+    const h = ramadanLib.hijriParts(ramadanLib.dateKeyInTimeZone(new Date(), store.tz));
+    return h ? { year: h.year, month: h.month } : { year: 1448, month: 7 };
+  });
+  const [calendarDate, setCalendarDate] = useState(() => ramadanLib.dateKeyInTimeZone(new Date(), store.tz));
   const [placeQuery, setPlaceQuery] = useState('');
   const [placeResults, setPlaceResults] = useState([]);
   const [placeState, setPlaceState] = useState('');
@@ -983,6 +1032,47 @@ export default function App() {
   const trackerSummary = prayerTrackerLib.daySummary(prayerTracker, trackerDate);
   const trackerDateObj = (() => { const [y, m, d] = trackerDate.split('-').map(Number); return new Date(y, m - 1, d, 12); })();
   const trackerTimes = prayerTimesFor({ ...prayerArgs, date: trackerDateObj });
+  // Hijri calendar + Ramadan (first P2): the civil day follows the
+  // chosen prayer place's time zone; imsakia rows reuse exactly the
+  // same prayer calculation (method, madhab, minute adjustments).
+  const ramadanTodayKey = ramadanLib.dateKeyInTimeZone(now, store.tz);
+  const ramadanInfo = useMemo(
+    () => ramadanLib.ramadanInfo(ramadanTodayKey),
+    [ramadanTodayKey],
+  );
+  const calendar = useMemo(
+    () => ramadanLib.hijriMonthDays(calendarMonth.year, calendarMonth.month, ramadanTodayKey),
+    [calendarMonth, ramadanTodayKey],
+  );
+  const fastingTracker = ramadanLib.normalizeFastingTracker(store.fastingTracker);
+  const fastingSummary = ramadanLib.fastingSummary(
+    fastingTracker,
+    ramadanInfo?.days.map((d) => d.dateKey) ?? [],
+  );
+  const imsakMinutes = ramadanLib.normalizeImsakMinutes(store.imsakMinutes);
+  const imsakiaRows = useMemo(() => {
+    if (tab !== 'ramadan' || !ramadanInfo) return [];
+    return ramadanInfo.days.map((day) => {
+      const dayTimes = prayerTimesFor({ ...prayerArgs, date: dateAtNoonInTz(day.dateKey, store.tz) });
+      return {
+        ...day,
+        times: dayTimes,
+        imsak: dayTimes.fajr ? new Date(dayTimes.fajr.getTime() - imsakMinutes * 60000) : null,
+      };
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab, ramadanInfo?.start, store.lat, store.lng, effectiveMethod, effectiveMadhab, store.prayerAdjustments, store.tz, imsakMinutes]);
+  const setFastMark = (date, status) => setStore((st) => ({
+    ...st, fastingTracker: ramadanLib.setFastStatus(st.fastingTracker, date, status),
+  }));
+  const setFastingQada = (field, value) => setStore((st) => ({
+    ...st, fastingTracker: ramadanLib.setFastingQada(st.fastingTracker, field, value),
+  }));
+  const goCalendarToday = () => {
+    const h = ramadanLib.hijriParts(ramadanTodayKey);
+    if (h) setCalendarMonth({ year: h.year, month: h.month });
+    setCalendarDate(ramadanTodayKey);
+  };
   // Adaptive khatmah plan (fourth P1): stored on this device only.
   // Logging reading mirrors the applied pages into today's wird page
   // counter, and undoing today's log mirrors them back, so the daily
@@ -1483,7 +1573,7 @@ export default function App() {
   const tasbihTarget = tasbih.targets[tasbihName] ?? 33;
 
   const nav = [['home', 'navHome', 'home'], ['wird', 'navWird', 'wird'], ['adhkar', 'navAdhkar', 'adhkar'], ['hisn', 'navHisn', 'hisn'], ['more', 'navMore', 'more']];
-  const moreItems = [['quran', 'quranWird', 'book'], ['khatmah', 'khatmahPlan', 'pages'], ['tracker', 'prayerTracker', 'tracker'], ['audio', 'audioLibrary', 'headphones'], ['todos', 'todos', 'todo'], ['tasbih', 'tasbih', 'beads'], ['qibla', 'qibla', 'compass'], ['library', 'library', 'library'], ['greats', 'greats', 'star'], ['notifications', 'notifications', 'bell'], ['offline', 'offlinePacks', 'download'], ['trust', 'trustSources', 'hisn'], ['settings', 'settings', 'gear']];
+  const moreItems = [['quran', 'quranWird', 'book'], ['khatmah', 'khatmahPlan', 'pages'], ['tracker', 'prayerTracker', 'tracker'], ['ramadan', 'ramadanCalendar', 'moon'], ['audio', 'audioLibrary', 'headphones'], ['todos', 'todos', 'todo'], ['tasbih', 'tasbih', 'beads'], ['qibla', 'qibla', 'compass'], ['library', 'library', 'library'], ['greats', 'greats', 'star'], ['notifications', 'notifications', 'bell'], ['offline', 'offlinePacks', 'download'], ['trust', 'trustSources', 'hisn'], ['settings', 'settings', 'gear']];
   const trust = TRUST[lang] ?? TRUST.en;
 
   /* Mushaf as an app-in-the-app (Ali's screenshot, 2026-12-27): top bar
@@ -1713,7 +1803,7 @@ export default function App() {
         </section>)}
         {tab === 'home' && (<>
           <section className="card prayer-card" aria-label={tr('prayerTimes')}>
-            <p className="hijri"><span {...(currentCity && cityDisplay === currentCity.name ? { lang: 'ar', dir: 'rtl' } : {})}>{cityDisplay}</span> — {hijriDate(lang, now)}</p>
+            <p className="hijri"><span {...(currentCity && cityDisplay === currentCity.name ? { lang: 'ar', dir: 'rtl' } : {})}>{cityDisplay}</span> — {hijriDate(lang, now, store.tz)}</p>
             <p className="next-label">{tr('nextPrayer')}</p>
             <h2 className="next-name">{tr(next.key)}</h2>
             <p className="next-time nowrap" dir="ltr">{fmtTime(lang, next.at, store.tz)}</p>
@@ -1737,6 +1827,28 @@ export default function App() {
             <button onClick={() => setTab('tasbih')}><Icon name="beads" size={20} /> {tr('tasbih')}</button>
             <button onClick={() => setTab('todos')}><Icon name="todo" size={20} /> {tr('todos')}</button>
           </section>
+          {ramadanInfo && (
+            <section className="card ramadan-home" aria-label={tr('ramadanCalendar')}>
+              <h2><Icon name="moon" size={24} /> {tr('ramadanCountdown')}</h2>
+              {ramadanInfo.inRamadan ? (
+                <>
+                  <p className="ramadan-big">{tr('ramadanTodayDay').replace('{day}', fmtNum(lang, ramadanInfo.dayOfRamadan))}</p>
+                  <p className="ramadan-meta">
+                    {tr('imsak')}: <strong className="nowrap" dir="ltr">{fmtTime(lang, times.fajr ? new Date(times.fajr.getTime() - imsakMinutes * 60000) : null, store.tz)}</strong>
+                    {' · '}{tr('fajr')}: <strong className="nowrap" dir="ltr">{fmtTime(lang, times.fajr, store.tz)}</strong>
+                    {' · '}{tr('iftar')}: <strong className="nowrap" dir="ltr">{fmtTime(lang, times.maghrib, store.tz)}</strong>
+                  </p>
+                  <p className="ramadan-meta">{tr('ramadanDaysLeft')}: {fmtNum(lang, ramadanInfo.daysLeft)} {tr('days')} · {tr('eidAlFitrOn')}: {fmtGregorianKey(lang, ramadanInfo.eid)}</p>
+                </>
+              ) : (
+                <>
+                  <p className="ramadan-big">{fmtNum(lang, ramadanInfo.daysUntil)} {tr('days')}</p>
+                  <p className="ramadan-meta">{tr('daysUntilRamadan')} · {tr('ramadanStartsOn')}: {fmtGregorianKey(lang, ramadanInfo.start)}</p>
+                </>
+              )}
+              <button className="primary" onClick={() => setTab('ramadan')}>{tr('openRamadan')}</button>
+            </section>
+          )}
           {wisdom && <section className="card"><h2>{tr('lightOfHour')}</h2><p className="quote" lang="ar" dir="rtl">{textOf(wisdom)}</p><p className="source" lang="ar" dir="rtl">{pick(wisdom, ['author'], '')}{wisdom.source ? ` · ${wisdom.source}` : ''}</p></section>}
           {person && <section className="card">
             <h2>{tr('personOfDay')}</h2>
@@ -2174,6 +2286,199 @@ export default function App() {
             </div>
           ))}
           <p className="notice">{tr('trackerNote')}</p>
+        </section>)}
+        {tab === 'ramadan' && ramadanInfo && (<section>
+          <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
+          <h2 className="ramadan-title"><Icon name="moon" size={26} /> {tr('ramadanCalendar')}</h2>
+
+          <section className="card ramadan-home" aria-label={tr('ramadanCountdown')}>
+            <h2>{tr('ramadanCountdown')}</h2>
+            {ramadanInfo.inRamadan ? (
+              <>
+                <p className="ramadan-big">{tr('ramadanTodayDay').replace('{day}', fmtNum(lang, ramadanInfo.dayOfRamadan))}</p>
+                <p className="ramadan-meta">
+                  {tr('imsak')}: <strong className="nowrap" dir="ltr">{fmtTime(lang, times.fajr ? new Date(times.fajr.getTime() - imsakMinutes * 60000) : null, store.tz)}</strong>
+                  {' · '}{tr('fajr')}: <strong className="nowrap" dir="ltr">{fmtTime(lang, times.fajr, store.tz)}</strong>
+                  {' · '}{tr('iftar')}: <strong className="nowrap" dir="ltr">{fmtTime(lang, times.maghrib, store.tz)}</strong>
+                </p>
+                <p className="ramadan-meta">{tr('ramadanDaysLeft')}: {fmtNum(lang, ramadanInfo.daysLeft)} {tr('days')}</p>
+              </>
+            ) : (
+              <>
+                <p className="ramadan-big">{fmtNum(lang, ramadanInfo.daysUntil)} {tr('days')}</p>
+                <p className="ramadan-meta">{tr('daysUntilRamadan')}</p>
+              </>
+            )}
+            <div className="ramadan-stats">
+              <span>{tr('ramadanStartsOn')}: {fmtGregorianKey(lang, ramadanInfo.start)}</span>
+              <span>{tr('eidAlFitrOn')}: {fmtGregorianKey(lang, ramadanInfo.eid)}</span>
+              <span>{tr('ramadanLength')}: {fmtNum(lang, ramadanInfo.length)} {tr('days')}</span>
+              <span>{cityDisplay} · {methodName}</span>
+            </div>
+            <p className="notice">{tr('hijriCalendarNote')}</p>
+          </section>
+
+          <section className="card" aria-label={tr('hijriCalendar')}>
+            <h2>{tr('hijriCalendar')}</h2>
+            <div className="tracker-datenav">
+              <button aria-label={tr('previousMonth')} title={tr('previousMonth')}
+                onClick={() => { const m = ramadanLib.shiftHijriMonth(calendarMonth.year, calendarMonth.month, -1); setCalendarMonth(m); const start = ramadanLib.hijriMonthStart(m.year, m.month, ramadanTodayKey); if (start) setCalendarDate(start); }}>‹</button>
+              <span className="tracker-date">
+                <strong>{hijriMonthTitle(lang, calendarMonth.year, calendarMonth.month, ramadanTodayKey)}</strong>
+                <span>{calendar.start ? `${fmtGregorianKey(lang, calendar.start)} — ${fmtGregorianKey(lang, calendar.days[calendar.days.length - 1]?.dateKey)}` : ''}</span>
+              </span>
+              <button aria-label={tr('nextMonth')} title={tr('nextMonth')}
+                onClick={() => { const m = ramadanLib.shiftHijriMonth(calendarMonth.year, calendarMonth.month, 1); setCalendarMonth(m); const start = ramadanLib.hijriMonthStart(m.year, m.month, ramadanTodayKey); if (start) setCalendarDate(start); }}>›</button>
+              <button onClick={goCalendarToday}>{tr('calendarToday')}</button>
+            </div>
+            <div className="hijri-grid" aria-label={hijriMonthTitle(lang, calendarMonth.year, calendarMonth.month, ramadanTodayKey)}>
+              {weekdayNames(lang).map((name, i) => (
+                <span key={i} className="hijri-weekday" aria-hidden="true">{name}</span>
+              ))}
+              {calendar.start && Array.from(
+                { length: ramadanLib.dateKeyToUTCNoon(calendar.start).getUTCDay() },
+                (_, i) => <span key={`blank-${i}`} className="hijri-blank" aria-hidden="true" />,
+              )}
+              {calendar.days.map((day) => {
+                const event = ramadanLib.eventForHijri(calendarMonth.month, day.hijriDay);
+                const status = fastingTracker.days[day.dateKey];
+                const greg = ramadanLib.parseDateKey(day.dateKey);
+                return (
+                  <button key={day.dateKey} type="button"
+                    aria-pressed={calendarDate === day.dateKey}
+                    aria-current={day.dateKey === ramadanTodayKey ? 'date' : undefined}
+                    aria-label={`${fmtNum(lang, day.hijriDay)} · ${fmtGregorianKey(lang, day.dateKey)}${event ? ` · ${tr(event)}` : ''}${status ? ` · ${tr(status === 'fasted' ? 'fasted' : status === 'missed' ? 'fastMissed' : 'fastExcused')}` : ''}`}
+                    className={'hijri-day'
+                      + (day.dateKey === ramadanTodayKey ? ' today' : '')
+                      + (calendarDate === day.dateKey ? ' selected' : '')
+                      + (event ? ' event' : '')
+                      + (status ? ` fast-${status}` : '')}
+                    onClick={() => setCalendarDate(day.dateKey)}>
+                    <strong>{fmtNum(lang, day.hijriDay)}</strong>
+                    <small>{fmtNum(lang, greg.d)}/{fmtNum(lang, greg.m)}</small>
+                    {event && <span className="hijri-event-dot" aria-hidden="true">✦</span>}
+                    {status && <span className="hijri-fast-mark" aria-hidden="true">{status === 'fasted' ? '✓' : status === 'missed' ? '✕' : '—'}</span>}
+                  </button>
+                );
+              })}
+            </div>
+            {calendar.days.some((day) => ramadanLib.eventForHijri(calendarMonth.month, day.hijriDay)) && (
+              <ul className="hijri-events">
+                {calendar.days
+                  .filter((day) => ramadanLib.eventForHijri(calendarMonth.month, day.hijriDay))
+                  .map((day) => (
+                    <li key={day.dateKey}>
+                      ✦ {tr(ramadanLib.eventForHijri(calendarMonth.month, day.hijriDay))}
+                      {' · '}{fmtNum(lang, day.hijriDay)} · {fmtGregorianKey(lang, day.dateKey)}
+                    </li>
+                  ))}
+              </ul>
+            )}
+            <p className="notice">{tr('hijriCalendarNote')}</p>
+          </section>
+
+          <section className="card" aria-label={tr('fastingTracker')}>
+            <h2>{tr('fastingTracker')}</h2>
+            <p className="tracker-summary">
+              {tr('selectedDay')}: {fmtGregorianKey(lang, calendarDate, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+              {(() => {
+                const h = ramadanLib.hijriParts(calendarDate);
+                const event = h ? ramadanLib.eventForHijri(h.month, h.day) : null;
+                return h ? <> · {tr('hijriDateLabel')}: {fmtNum(lang, h.day)} {hijriMonthTitle(lang, h.year, h.month, calendarDate)}{event ? ` · ✦ ${tr(event)}` : ''}</> : null;
+              })()}
+            </p>
+            <div className="tracker-statuses" role="group" aria-label={tr('fastingTracker')}>
+              {[['fasted', 'fasted', '✓'], ['missed', 'fastMissed', '✕'], ['excused', 'fastExcused', '—']].map(([value, label, mark]) => {
+                const active = fastingTracker.days[calendarDate] === value;
+                return (
+                  <button key={value} type="button" aria-pressed={active}
+                    disabled={calendarDate > ramadanTodayKey}
+                    className={'tracker-status' + (active ? ` active ${value === 'fasted' ? 'prayed' : value}` : '')}
+                    onClick={() => setFastMark(calendarDate, active ? null : value)}>
+                    <span aria-hidden="true">{mark}</span> {tr(label)}
+                  </button>
+                );
+              })}
+              {fastingTracker.days[calendarDate] && (
+                <button type="button" className="tracker-clear" aria-label={tr('clearMark')} title={tr('clearMark')}
+                  onClick={() => setFastMark(calendarDate, null)}>×</button>
+              )}
+            </div>
+            <p className="tracker-summary">
+              {tr('fastingSummary')}: {tr('fasted')} {fmtNum(lang, fastingSummary.fasted)}
+              {' · '}{tr('fastMissed')} {fmtNum(lang, fastingSummary.missed)}
+              {' · '}{tr('fastExcused')} {fmtNum(lang, fastingSummary.excused)}
+              {' · '}{tr('qadaBalance')}: {fmtNum(lang, fastingSummary.qadaBalance)}
+            </p>
+            <div className="tracker-qada-row">
+              <span className="tracker-qada-balance">{tr('qadaBalance')}: <strong dir="ltr">{fmtNum(lang, fastingSummary.qadaBalance)}</strong></span>
+              <label className="tracker-qada-base">
+                <span>{tr('qadaStarting')}</span>
+                <input type="number" inputMode="numeric" min="0" max="100000" dir="ltr"
+                  value={fastingTracker.qadaBase}
+                  aria-label={`${tr('qadaStarting')} — ${tr('fastingTracker')}`}
+                  onChange={(e) => setFastingQada('qadaBase', e.target.value)} />
+              </label>
+              <span className="tracker-qada-actions">
+                <button disabled={fastingSummary.qadaBalance <= 0}
+                  onClick={() => setFastingQada('qadaDone', fastingTracker.qadaDone + 1)}>✓ {tr('qadaMadeUp')}</button>
+                {fastingTracker.qadaDone > 0 && (
+                  <button aria-label={`${tr('qadaMadeUp')} −1`} title={`${tr('qadaMadeUp')} −1`}
+                    onClick={() => setFastingQada('qadaDone', fastingTracker.qadaDone - 1)}>↩</button>
+                )}
+              </span>
+            </div>
+            <p className="notice">{tr('fastingQadaNote')}</p>
+          </section>
+
+          <section className="card" aria-label={tr('imsakia')}>
+            <h2>{tr('imsakia')} · {fmtNum(lang, ramadanInfo.year)}</h2>
+            <div className="row spread imsak-offset">
+              <span>{tr('imsakOffset')}</span>
+              <span className="imsak-offset-btns" role="group" aria-label={tr('imsakOffset')}>
+                {ramadanLib.IMSAK_MINUTES.map((minutes) => (
+                  <button key={minutes} type="button" aria-pressed={imsakMinutes === minutes}
+                    className={imsakMinutes === minutes ? 'primary' : 'back'}
+                    onClick={() => setStore((st) => ({ ...st, imsakMinutes: minutes }))}>
+                    {fmtNum(lang, minutes)} {tr('minutes')}
+                  </button>
+                ))}
+              </span>
+            </div>
+            <div className="imsakia-wrap">
+              <table className="imsakia">
+                <thead>
+                  <tr>
+                    <th>{tr('hijriDateLabel')}</th>
+                    <th>{tr('gregorianDate')}</th>
+                    <th>{tr('imsak')}</th>
+                    <th>{tr('fajr')}</th>
+                    <th>{tr('sunrise')}</th>
+                    <th>{tr('dhuhr')}</th>
+                    <th>{tr('asr')}</th>
+                    <th>{tr('maghrib')} · {tr('iftar')}</th>
+                    <th>{tr('isha')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {imsakiaRows.map((row) => (
+                    <tr key={row.dateKey} className={row.dateKey === ramadanTodayKey ? 'today' : ''}>
+                      <td>{fmtNum(lang, row.hijriDay)}{fastingTracker.days[row.dateKey] ? ` ${fastingTracker.days[row.dateKey] === 'fasted' ? '✓' : fastingTracker.days[row.dateKey] === 'missed' ? '✕' : '—'}` : ''}</td>
+                      <td>{fmtGregorianKey(lang, row.dateKey, { weekday: 'short', day: 'numeric', month: 'short' })}</td>
+                      <td dir="ltr">{fmtTime(lang, row.imsak, store.tz)}</td>
+                      <td dir="ltr">{fmtTime(lang, row.times.fajr, store.tz)}</td>
+                      <td dir="ltr">{fmtTime(lang, row.times.sunrise, store.tz)}</td>
+                      <td dir="ltr">{fmtTime(lang, row.times.dhuhr, store.tz)}</td>
+                      <td dir="ltr">{fmtTime(lang, row.times.asr, store.tz)}</td>
+                      <td dir="ltr">{fmtTime(lang, row.times.maghrib, store.tz)}</td>
+                      <td dir="ltr">{fmtTime(lang, row.times.isha, store.tz)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="notice">{tr('imsakiaNote')}</p>
+          </section>
         </section>)}
         {tab === 'audio' && (<section>
           <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
