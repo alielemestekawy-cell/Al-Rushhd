@@ -439,4 +439,10 @@ export default {
   "hideOtherAyahs": "Masquer les autres versets pendant la récitation",
   "hideOtherAyahsHint": "Pendant la récitation synchronisée, seul le verset en cours reste bien visible et les autres s’estompent. Votre choix est enregistré sur votre appareil uniquement.",
   "emptySearchHint": "Essayez un autre mot, ou effacez la recherche.",
+  "mushafTheme": "Thème de la page du Mushaf",
+  "mushafThemeMadinah": "Médine",
+  "mushafThemeNight": "Nuit",
+  "mushafThemeWhite": "Blanc",
+  "mushafThemeSepia": "Sépia doux",
+  "pinchZoomHint": "Pincez deux doigts sur la page du Mushaf pour agrandir ou réduire le texte, ou utilisez le curseur de taille de police. Votre choix est enregistré uniquement sur votre appareil.",
 };

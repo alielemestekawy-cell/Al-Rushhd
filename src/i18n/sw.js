@@ -439,4 +439,10 @@ export default {
   "hideOtherAyahs": "Ficha aya nyingine wakati wa usomaji",
   "hideOtherAyahsHint": "Wakati wa usomaji unaolingana, aya ya sasa pekee itaonekana wazi na nyingine zitafifia. Chaguo lako huhifadhiwa kwenye kifaa chako pekee.",
   "emptySearchHint": "Jaribu neno lingine, au futa utafutaji.",
+  "mushafTheme": "Mandhari ya ukurasa wa Msahafu",
+  "mushafThemeMadinah": "Madina",
+  "mushafThemeNight": "Usiku",
+  "mushafThemeWhite": "Nyeupe",
+  "mushafThemeSepia": "Kahawia laini",
+  "pinchZoomHint": "Bana vidole viwili kwenye ukurasa wa Msahafu ili kukubwa au kupunguza maandishi, au tumia kitelezi cha ukubwa wa fonti. Chaguo lako huhifadhiwa kwenye kifaa chako pekee.",
 };

@@ -439,4 +439,10 @@ export default {
   "hideOtherAyahs": "Ocultar las demás aleyas durante la recitación",
   "hideOtherAyahsHint": "Durante la recitación sincronizada solo la aleya actual se verá con claridad y las demás se atenuarán. Tu elección se guarda solo en tu dispositivo.",
   "emptySearchHint": "Prueba con otra palabra o borra la búsqueda.",
+  "mushafTheme": "Tema de la página del Mushaf",
+  "mushafThemeMadinah": "Medina",
+  "mushafThemeNight": "Noche",
+  "mushafThemeWhite": "Blanco",
+  "mushafThemeSepia": "Sepia suave",
+  "pinchZoomHint": "Pellizca con dos dedos en la página del Mushaf para agrandar o reducir el texto, o usa el control de tamaño de fuente. Tu elección se guarda solo en tu dispositivo.",
 };

@@ -439,4 +439,10 @@ export default {
   "hideOtherAyahs": "Itago ang ibang ayah habang nagbabasa",
   "hideOtherAyahsHint": "Sa sabayang pagbasa, ang kasalukuyang ayah lang ang malinaw na makikita at maglalaho ang iba. Sa iyong device lang naka-save ang iyong pinili.",
   "emptySearchHint": "Subukan ang ibang salita, o i-clear ang paghahanap.",
+  "mushafTheme": "Tema ng pahina ng Mushaf",
+  "mushafThemeMadinah": "Madinah",
+  "mushafThemeNight": "Gabi",
+  "mushafThemeWhite": "Puti",
+  "mushafThemeSepia": "Malambot na sepia",
+  "pinchZoomHint": "I-pinch ang dalawang daliri sa pahina ng Mushaf para lakihan o liitan ang teksto, o gamitin ang slider ng laki ng font. Ang iyong pinili ay naka-save lamang sa iyong device.",
 };

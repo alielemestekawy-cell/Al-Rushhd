@@ -439,4 +439,10 @@ export default {
   "hideOtherAyahs": "Sembunyikan ayat lain semasa tilawah",
   "hideOtherAyahsHint": "Semasa tilawah segerak hanya ayat semasa kekal jelas dan ayat lain menjadi pudar. Pilihan anda disimpan pada peranti anda sahaja.",
   "emptySearchHint": "Cuba perkataan lain, atau kosongkan carian.",
+  "mushafTheme": "Tema halaman Mushaf",
+  "mushafThemeMadinah": "Madinah",
+  "mushafThemeNight": "Malam",
+  "mushafThemeWhite": "Putih",
+  "mushafThemeSepia": "Sepia lembut",
+  "pinchZoomHint": "Cubit dua jari pada halaman Mushaf untuk membesarkan atau mengecilkan teks, atau gunakan gelangsar saiz fon. Pilihan anda disimpan hanya pada peranti anda.",
 };

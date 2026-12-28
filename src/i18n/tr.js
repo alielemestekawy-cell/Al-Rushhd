@@ -439,4 +439,10 @@ export default {
   "hideOtherAyahs": "Tilavet sırasında diğer ayetleri gizle",
   "hideOtherAyahsHint": "Senkronize tilavet sırasında yalnızca geçerli ayet net görünür, diğerleri soluklaşır. Seçiminiz yalnızca cihazınızda saklanır.",
   "emptySearchHint": "Başka bir kelime deneyin veya aramayı temizleyin.",
+  "mushafTheme": "Mushaf sayfası teması",
+  "mushafThemeMadinah": "Medine",
+  "mushafThemeNight": "Gece",
+  "mushafThemeWhite": "Beyaz",
+  "mushafThemeSepia": "Yumuşak sepya",
+  "pinchZoomHint": "Metni büyütmek veya küçültmek için Mushaf sayfasında iki parmağınızla kıstırın ya da yazı boyutu kaydırıcısını kullanın. Seçiminiz yalnızca cihazınızda saklanır.",
 };

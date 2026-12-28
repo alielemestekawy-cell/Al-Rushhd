@@ -439,4 +439,10 @@ export default {
   "hideOtherAyahs": "Hide other ayahs during recitation",
   "hideOtherAyahsHint": "During synced recitation only the current ayah stays fully visible and the others fade. Your choice is saved on your device only.",
   "emptySearchHint": "Try another word, or clear the search.",
+  "mushafTheme": "Mushaf page theme",
+  "mushafThemeMadinah": "Madinah",
+  "mushafThemeNight": "Night",
+  "mushafThemeWhite": "White",
+  "mushafThemeSepia": "Soft sepia",
+  "pinchZoomHint": "Pinch two fingers on the Mushaf page to make the text larger or smaller, or use the font-size slider. Your choice is saved on your device only.",
 };
