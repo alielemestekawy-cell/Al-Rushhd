@@ -179,7 +179,18 @@ for (const key of ['nowPlaying', 'playbackSpeed', 'seekPosition']) {
 }
 check(appSource.indexOf('id="home-goal"') < appSource.indexOf('id="home-wisdom"')
   && appSource.indexOf('id="home-wisdom"') < appSource.indexOf('id="home-person"'),
-  'Hourly Light / Figure of the Day must stay below the daily goal on home');
+  'home section definitions must stay in default order (goal, wisdom, person)');
+// Home-card customization (UI/UX P1-2): show/hide + reorder the
+// secondary sections from Settings; the prayer hero always stays
+// first and the default is the existing calm-home order.
+for (const needle of ['visibleHomeCards', 'toggleHomeCardVisibility', 'moveHomeCard', 'home-cards-editor', 'resetHomeCards']) {
+  check(appSource.includes(needle), `App.jsx home-card customization missing: ${needle}`);
+}
+check(read('src/lib/homeLayout.js').includes('HOME_CUSTOM_KEYS'),
+  'home layout lib must define the customizable home sections');
+for (const key of ['homeCards', 'homeCardsHint', 'moveUp', 'moveDown', 'resetHomeCards']) {
+  check(referenceKeys.includes(key), `missing home-card string ${key}`);
+}
 
 // 2) Native Android wiring.
 const pkg = JSON.parse(read('package.json'));
@@ -228,6 +239,8 @@ check(css.includes('.tap-count') && css.includes('.tasbih-screen'),
   'full-area counting tap styles are missing');
 check(css.includes('.mini-player') && css.includes('.has-mini-player'),
   'fixed mini audio player styles are missing');
+check(css.includes('.home-cards-editor') && css.includes('.home-card-move'),
+  'home-card customization editor styles are missing');
 const pxFontSizes = [...css.matchAll(/font-size:[^;}]+/g)]
   .map((match) => match[0])
   .filter((decl) => decl.includes('px') && !decl.includes('--adhkar-font'));
