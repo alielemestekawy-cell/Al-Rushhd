@@ -147,6 +147,23 @@ check(read('src/main.jsx').includes('detectLanguage'),
 for (const key of ['onboardingTitle', 'onboardingIntro', 'onboardingStepOf', 'onboardingSkipSetup', 'onboardingSkip', 'onboardingNext', 'onboardingStart', 'onboardingLanguageWhy', 'onboardingLocationWhy', 'onboardingLocationChosen', 'onboardingNotificationsWhy']) {
   check(referenceKeys.includes(key), `missing onboarding string ${key}`);
 }
+// Counting vibration + full-area tap (UI/UX P0-5): light pulse per
+// count, clearer at the target, one Settings off switch, reduced
+// motion silences it, and card/screen taps never double-count
+// controls (src/lib/haptics.js). Android declares VIBRATE or the
+// WebView call silently does nothing in the app.
+for (const needle of ['vibrateForCount', 'shouldCountTap', 'tapAnywhereToCount', 'tap-count', 'tasbih-screen', 'normalizeVibration']) {
+  check(appSource.includes(needle), `App.jsx counting vibration/tap missing: ${needle}`);
+}
+check(read('src/lib/haptics.js').includes('prefers-reduced-motion'),
+  'haptics lib must respect the reduced-motion preference');
+check(read('scripts/install-android-haptics.mjs').includes('android.permission.VIBRATE'),
+  'android haptics installer must declare the VIBRATE permission');
+check(read('.github/workflows/android-build.yml').includes('install-android-haptics.mjs'),
+  'android workflow must install counting vibration');
+for (const key of ['vibration', 'vibrationHint', 'tapAnywhereToCount']) {
+  check(referenceKeys.includes(key), `missing vibration string ${key}`);
+}
 check(appSource.indexOf('id="home-goal"') < appSource.indexOf('id="home-wisdom"')
   && appSource.indexOf('id="home-wisdom"') < appSource.indexOf('id="home-person"'),
   'Hourly Light / Figure of the Day must stay below the daily goal on home');
@@ -194,6 +211,8 @@ check(css.includes('html[data-theme="light"]') && css.includes('.appearance-choi
   'light-mode / appearance-control styles are missing');
 check(css.includes('.onboarding-card') && css.includes('.onboarding-dots'),
   'first-run setup styles are missing');
+check(css.includes('.tap-count') && css.includes('.tasbih-screen'),
+  'full-area counting tap styles are missing');
 const pxFontSizes = [...css.matchAll(/font-size:[^;}]+/g)]
   .map((match) => match[0])
   .filter((decl) => decl.includes('px') && !decl.includes('--adhkar-font'));
