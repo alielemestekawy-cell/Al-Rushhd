@@ -164,6 +164,19 @@ check(read('.github/workflows/android-build.yml').includes('install-android-hapt
 for (const key of ['vibration', 'vibrationHint', 'tapAnywhereToCount']) {
   check(referenceKeys.includes(key), `missing vibration string ${key}`);
 }
+// Fixed mini audio player (UI/UX P1-1): root audio elements keep
+// playing across sections, one track at a time, with seek/speed/
+// previous/next for the library and verse stepping for the Mushaf.
+for (const needle of ['mini-player', 'libraryNow', 'startLibrary', 'stopLibrary', 'nowPlaying', 'playbackSpeed', 'seekPosition', 'mediaSession']) {
+  check(appSource.includes(needle), `App.jsx mini player missing: ${needle}`);
+}
+check(!appSource.includes("if (tab !== 'quran') stopSync()"),
+  'leaving the Mushaf must not stop synced playback (mini player)');
+check(read('src/lib/miniPlayer.js').includes('adjacentSurah'),
+  'mini player lib must bound previous/next surah');
+for (const key of ['nowPlaying', 'playbackSpeed', 'seekPosition']) {
+  check(referenceKeys.includes(key), `missing mini-player string ${key}`);
+}
 check(appSource.indexOf('id="home-goal"') < appSource.indexOf('id="home-wisdom"')
   && appSource.indexOf('id="home-wisdom"') < appSource.indexOf('id="home-person"'),
   'Hourly Light / Figure of the Day must stay below the daily goal on home');
@@ -213,6 +226,8 @@ check(css.includes('.onboarding-card') && css.includes('.onboarding-dots'),
   'first-run setup styles are missing');
 check(css.includes('.tap-count') && css.includes('.tasbih-screen'),
   'full-area counting tap styles are missing');
+check(css.includes('.mini-player') && css.includes('.has-mini-player'),
+  'fixed mini audio player styles are missing');
 const pxFontSizes = [...css.matchAll(/font-size:[^;}]+/g)]
   .map((match) => match[0])
   .filter((decl) => decl.includes('px') && !decl.includes('--adhkar-font'));
