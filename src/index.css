@@ -791,3 +791,39 @@ html[data-theme="light"] .mushaf-page{box-shadow:0 14px 34px rgba(107,78,18,.28)
   .dhikr.tap-count:active{outline:none}
   .tasbihbtn:active{transform:none}
 }
+
+/* Fixed mini audio player (UI/UX P1-1): one calm bar above the
+   bottom navigation, navy/gold identity in both themes through
+   the shared variables. Content gets extra bottom room while it
+   is visible so nothing hides behind it. */
+.app.has-mini-player{padding-bottom:216px}
+.mini-player{
+  position:fixed;inset-inline:8px;bottom:calc(68px + env(safe-area-inset-bottom));
+  max-width:744px;margin:0 auto;z-index:11;
+  background:var(--nav-bg);backdrop-filter:blur(10px);
+  border:1px solid var(--line);border-radius:18px;
+  box-shadow:0 14px 36px rgba(0,0,0,.38),inset 0 1px 0 rgba(236,202,122,.14);
+  padding:8px 12px 10px;
+}
+.mini-player-title{
+  display:flex;flex-direction:column;align-items:flex-start;gap:0;width:100%;
+  background:none;border:0;color:var(--ink);cursor:pointer;text-align:start;
+  padding:2px 4px;min-height:44px;
+}
+.mini-player-name{font-weight:700;color:var(--gold);line-height:1.45}
+.mini-player-sub{color:var(--muted);font-size:0.875rem;line-height:1.45}
+.mini-player-seek{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:0.8125rem;font-variant-numeric:tabular-nums}
+.mini-player-seek input[type=range]{flex:1;min-height:44px;accent-color:var(--gold);cursor:pointer}
+.mini-player-controls{display:flex;align-items:center;justify-content:center;gap:6px}
+.mini-player-controls button{
+  width:48px;height:48px;border-radius:999px;cursor:pointer;flex:none;
+  display:inline-flex;align-items:center;justify-content:center;
+  background:none;border:1px solid transparent;color:var(--gold);
+}
+.mini-player-controls button:disabled{opacity:.35;cursor:not-allowed}
+.mini-player-controls .mini-player-main{
+  background:linear-gradient(180deg,var(--gold-fill-bright),var(--gold-fill));
+  color:var(--gold-ink);border-color:var(--gold);width:54px;height:54px;
+}
+.mini-player-controls .mini-player-rate{font-weight:700;font-size:0.9375rem;width:auto;padding:0 10px}
+.mini-player-error{margin:4px 0 0;text-align:center;color:var(--muted);font-size:0.875rem}

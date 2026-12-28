@@ -28,6 +28,7 @@ import * as moreSearchLib from './lib/moreSearch.js';
 import * as appearanceLib from './lib/appearance.js';
 import * as onboardingLib from './lib/onboarding.js';
 import * as hapticsLib from './lib/haptics.js';
+import * as miniPlayerLib from './lib/miniPlayer.js';
 import { LANGUAGES, dirOf, loadStringBundle, translateFrom } from './i18n.js';
 import { loadContentLocale } from './data/content-i18n/index.js';
 
@@ -336,6 +337,10 @@ const ICONS = {
   back: 'M14 5l-7 7 7 7',
   bookmark: 'M6 3h12v18l-6-4-6 4z',
   play: 'M7 4l13 8-13 8z',
+  pause: 'M7 4h3.5v16H7zM13.5 4H17v16h-3.5z',
+  close: 'M5 5l14 14M19 5L5 19',
+  prevTrack: 'M6 5v14M19 5l-9 7 9 7z',
+  nextTrack: 'M18 5v14M5 5l9 7-9 7z',
   external: 'M14 4h6v6M20 4 11 13M19 13v7H4V5h7',
   check: 'M4 12.5 9.5 18 20 6.5',
   reset: 'M4 10a8 8 0 1 1-1 6M3 4v6h6',
@@ -1200,6 +1205,14 @@ export default function App({ initialStrings = null } = {}) {
   const [syncEdition, setSyncEdition] = useState(quranApi.SYNC_RECITERS[0].id);
   const [playingAyah, setPlayingAyah] = useState(null); // ayah number sounding now, null = stopped
   const [syncPaused, setSyncPaused] = useState(false);
+  const [syncSurah, setSyncSurah] = useState(null); // surah of the synced recitation, for the mini player
+  // Fixed mini audio player (UI/UX P1-1): the audio-library track
+  // keeps playing above the bottom navigation in every section.
+  const [libraryNow, setLibraryNow] = useState(null); // { reciterIdx, surah } | null
+  const [libraryPaused, setLibraryPaused] = useState(false);
+  const [libraryError, setLibraryError] = useState(false);
+  const [libraryTime, setLibraryTime] = useState({ current: 0, duration: 0 });
+  const [libraryRate, setLibraryRate] = useState(1);
   const syncAudioRef = useRef(null);
   const syncRef = useRef({ surah: null, ayah: null, edition: quranApi.SYNC_RECITERS[0].id, errors: 0 });
   const [notifPerm, setNotifPerm] = useState(() => notifLib.notifPermission());
@@ -2197,13 +2210,15 @@ export default function App({ initialStrings = null } = {}) {
   const stopSync = () => {
     syncRef.current = { ...syncRef.current, surah: null, ayah: null, errors: 0 };
     if (syncAudioRef.current) { syncAudioRef.current.pause(); syncAudioRef.current.removeAttribute('src'); }
-    setPlayingAyah(null); setSyncPaused(false);
+    setPlayingAyah(null); setSyncPaused(false); setSyncSurah(null);
   };
   const playAyah = (n, edition = syncEdition, surahNum = surah, list = ayahs) => {
     const a = list.find((x) => x.n === n);
     const el = syncAudioRef.current;
     if (!a?.global || !el) return;
+    stopLibrary(); // one recitation at a time: the mini player shows one track
     syncRef.current = { surah: surahNum, ayah: n, edition, errors: syncRef.current.errors ?? 0 };
+    setSyncSurah(surahNum);
     el.src = quranApi.ayahAudioUrl(edition, a.global);
     el.play().catch(() => {});
     setPlayingAyah(n); setSyncPaused(false); setTargetAyah(n); closeAyahInsight(); if (groupOfAyah(n) !== mushafGroup) setPageTurn(groupOfAyah(n) > mushafGroup ? 'next' : 'prev'); setMushafGroup(groupOfAyah(n));
@@ -2229,7 +2244,124 @@ export default function App({ initialStrings = null } = {}) {
     playAyah(n + 1, edition, sNum, ayahs);
   };
 
-  useEffect(() => { if (tab !== 'quran') stopSync(); }, [tab]); // leaving the Mushaf stops synced playback
+  // Leaving the Mushaf no longer stops synced playback: the fixed
+  // mini player (UI/UX P1-1) keeps it controllable in every section,
+  // and the highlight is waiting when the reader returns.
+
+  // Audio-library playback for the fixed mini player. The <audio>
+  // element lives at the app root (below), so changing sections
+  // never unmounts it or interrupts the recitation.
+  const stopLibrary = () => {
+    if (audioRef.current) { audioRef.current.pause(); audioRef.current.removeAttribute('src'); }
+    setLibraryNow(null); setLibraryPaused(false); setLibraryError(false);
+    setLibraryTime({ current: 0, duration: 0 });
+  };
+  const startLibrary = (reciterIndex, surahNum) => {
+    const el = audioRef.current;
+    const reciter = RECITERS[reciterIndex];
+    if (!el || !reciter || !surahNum) return;
+    if (libraryNow?.reciterIdx === reciterIndex && libraryNow?.surah === surahNum && el.src) {
+      el.play().then(() => setLibraryPaused(false)).catch(() => setLibraryPaused(true));
+      return;
+    }
+    stopSync(); // one recitation at a time
+    stopSpeakingDhikr();
+    setLibraryNow({ reciterIdx: reciterIndex, surah: surahNum });
+    setAudioSurah(surahNum);
+    setLibraryError(false);
+    setLibraryTime({ current: 0, duration: 0 });
+    el.src = quranApi.reciterSurahUrl(reciter, surahNum);
+    el.playbackRate = miniPlayerLib.normalizeRate(libraryRate);
+    el.play().then(() => setLibraryPaused(false)).catch(() => setLibraryPaused(true));
+  };
+  const toggleLibrary = () => {
+    const el = audioRef.current;
+    if (!el || !libraryNow) return;
+    if (libraryPaused || el.paused) {
+      el.play().then(() => setLibraryPaused(false)).catch(() => setLibraryPaused(true));
+    } else {
+      el.pause(); setLibraryPaused(true);
+    }
+  };
+  const stepLibrary = (delta) => {
+    if (!libraryNow) return;
+    const next = miniPlayerLib.adjacentSurah(libraryNow.surah, delta);
+    if (next) startLibrary(libraryNow.reciterIdx, next);
+  };
+  const onLibraryEnded = () => {
+    const next = libraryNow ? miniPlayerLib.adjacentSurah(libraryNow.surah, 1) : null;
+    if (next) startLibrary(libraryNow.reciterIdx, next);
+    else stopLibrary(); // end of the mushaf: stop calmly, no wrap
+  };
+  const onLibraryTime = () => {
+    const el = audioRef.current;
+    if (!el) return;
+    const current = Math.floor(el.currentTime || 0);
+    const duration = Math.floor(el.duration || 0);
+    setLibraryTime((prev) => (prev.current === current && prev.duration === duration
+      ? prev : { current, duration }));
+  };
+  const cycleLibraryRate = () => {
+    const rate = miniPlayerLib.nextRate(libraryRate);
+    setLibraryRate(rate);
+    if (audioRef.current) audioRef.current.playbackRate = rate;
+  };
+
+  // Lock-screen / headset controls where the platform offers them
+  // (Media Session): same play/pause/skip as the mini player, no
+  // account, no tracking, nothing leaves the device.
+  useEffect(() => {
+    const session = globalThis.navigator?.mediaSession;
+    if (!session || typeof globalThis.MediaMetadata !== 'function') return undefined;
+    const setHandler = (action, handler) => {
+      try { session.setActionHandler(action, handler); } catch { /* unsupported action */ }
+    };
+    if (libraryNow) {
+      const surahMeta = SURAHS[libraryNow.surah - 1];
+      try {
+        session.metadata = new globalThis.MediaMetadata({
+          title: surahMeta?.name ?? '',
+          artist: reciterNameOf(RECITERS[libraryNow.reciterIdx]) ?? '',
+          album: tr('audioLibrary'),
+        });
+      } catch { /* metadata is a nicety, never a blocker */ }
+      session.playbackState = libraryPaused ? 'paused' : 'playing';
+      setHandler('play', toggleLibrary);
+      setHandler('pause', toggleLibrary);
+      setHandler('previoustrack', () => stepLibrary(-1));
+      setHandler('nexttrack', () => stepLibrary(1));
+      setHandler('seekto', (details) => {
+        if (audioRef.current && details?.seekTime != null) {
+          audioRef.current.currentTime = miniPlayerLib.clampSeek(details.seekTime, audioRef.current.duration);
+        }
+      });
+    } else if (playingAyah !== null) {
+      const surahMeta = SURAHS[(syncSurah ?? surah) - 1];
+      try {
+        session.metadata = new globalThis.MediaMetadata({
+          title: `${surahMeta?.name ?? ''} · ${tr('verse')} ${playingAyah}`,
+          artist: syncReciterNameOf(quranApi.SYNC_RECITERS.find((r) => r.id === syncEdition)) ?? '',
+          album: tr('syncedRecitation'),
+        });
+      } catch { /* metadata is a nicety, never a blocker */ }
+      session.playbackState = syncPaused ? 'paused' : 'playing';
+      const toggleSync = () => {
+        if (syncPaused) { syncAudioRef.current?.play().catch(() => {}); setSyncPaused(false); }
+        else { syncAudioRef.current?.pause(); setSyncPaused(true); }
+      };
+      setHandler('play', toggleSync);
+      setHandler('pause', toggleSync);
+      setHandler('previoustrack', () => { if (playingAyah > 1) playAyah(playingAyah - 1); });
+      setHandler('nexttrack', () => playAyah(playingAyah + 1));
+      setHandler('seekto', null);
+    } else {
+      session.playbackState = 'none';
+      for (const action of ['play', 'pause', 'previoustrack', 'nexttrack', 'seekto']) setHandler(action, null);
+    }
+    return undefined;
+    // Titles follow the interface language; handlers read live refs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [libraryNow, libraryPaused, playingAyah, syncPaused, syncSurah, syncEdition, lang]);
 
   // Counting vibration (UI/UX P0-5): light per count, clearer at
   // the target; the Settings switch and the reduced-motion
@@ -2905,8 +3037,86 @@ export default function App({ initialStrings = null } = {}) {
     );
   }
 
+  // Fixed mini audio player (UI/UX P1-1): one calm bar above the
+  // bottom navigation for whichever recitation is sounding — the
+  // audio library's full surah (seek, speed, previous/next) or the
+  // Mushaf's verse-synced recitation (previous/next verse). Tapping
+  // the title returns to its section; the close button stops it.
+  const miniPlayer = (() => {
+    if (libraryNow) {
+      const surahMeta = SURAHS[libraryNow.surah - 1];
+      const title = surahMeta ? `${fmtNum(lang, libraryNow.surah)}. ${surahMeta.name}` : '';
+      const subtitle = reciterNameOf(RECITERS[libraryNow.reciterIdx]) ?? '';
+      return (
+        <section className="mini-player" aria-label={`${tr('nowPlaying')}: ${title} — ${subtitle}`}>
+          <button type="button" className="mini-player-title" onClick={() => setTab('audio')}>
+            <span className="mini-player-name">{title}</span>
+            <span className="mini-player-sub">{subtitle}</span>
+          </button>
+          <div className="mini-player-seek" dir="ltr">
+            <span>{miniPlayerLib.formatAudioTime(libraryTime.current)}</span>
+            <input type="range" min="0" max={Math.max(libraryTime.duration, 0)} step="1"
+              value={miniPlayerLib.clampSeek(libraryTime.current, libraryTime.duration)}
+              aria-label={tr('seekPosition')}
+              onChange={(e) => {
+                const target = miniPlayerLib.clampSeek(e.target.value, libraryTime.duration);
+                if (audioRef.current) audioRef.current.currentTime = target;
+                setLibraryTime((prev) => ({ ...prev, current: Math.floor(target) }));
+              }} />
+            <span>{miniPlayerLib.formatAudioTime(libraryTime.duration)}</span>
+          </div>
+          <div className="mini-player-controls" dir="ltr">
+            <button type="button" aria-label={tr('previousSurah')}
+              disabled={!miniPlayerLib.adjacentSurah(libraryNow.surah, -1)}
+              onClick={() => stepLibrary(-1)}><Icon name="prevTrack" size={20} /></button>
+            <button type="button" className="mini-player-main" aria-label={libraryPaused ? tr('resume') : tr('pause')}
+              onClick={toggleLibrary}><Icon name={libraryPaused ? 'play' : 'pause'} size={22} /></button>
+            <button type="button" aria-label={tr('nextSurah')}
+              disabled={!miniPlayerLib.adjacentSurah(libraryNow.surah, 1)}
+              onClick={() => stepLibrary(1)}><Icon name="nextTrack" size={20} /></button>
+            <button type="button" className="mini-player-rate" dir="ltr"
+              aria-label={`${tr('playbackSpeed')}: ${libraryRate}×`}
+              onClick={cycleLibraryRate}>{libraryRate}×</button>
+            <button type="button" aria-label={tr('stop')} onClick={stopLibrary}>
+              <Icon name="close" size={20} /></button>
+          </div>
+          {libraryError && <p className="mini-player-error" role="alert">{tr('error')}</p>}
+        </section>
+      );
+    }
+    if (playingAyah !== null) {
+      const surahMeta = SURAHS[(syncSurah ?? surah) - 1];
+      const title = surahMeta ? `${fmtNum(lang, surahMeta.n)}. ${surahMeta.name}` : '';
+      const subtitle = `${syncReciterNameOf(quranApi.SYNC_RECITERS.find((r) => r.id === syncEdition)) ?? ''} · ${tr('verse')} ${fmtNum(lang, playingAyah)}`;
+      const toggleSync = () => {
+        if (syncPaused) { syncAudioRef.current?.play().catch(() => {}); setSyncPaused(false); }
+        else { syncAudioRef.current?.pause(); setSyncPaused(true); }
+      };
+      return (
+        <section className="mini-player" aria-label={`${tr('nowPlaying')}: ${title} — ${subtitle}`}>
+          <button type="button" className="mini-player-title" onClick={() => setTab('quran')}>
+            <span className="mini-player-name">{title}</span>
+            <span className="mini-player-sub">{subtitle}</span>
+          </button>
+          <div className="mini-player-controls" dir="ltr">
+            <button type="button" aria-label={`${tr('verse')} ${fmtNum(lang, Math.max(playingAyah - 1, 1))}`}
+              disabled={playingAyah <= 1}
+              onClick={() => playAyah(playingAyah - 1)}><Icon name="prevTrack" size={20} /></button>
+            <button type="button" className="mini-player-main" aria-label={syncPaused ? tr('resume') : tr('pause')}
+              onClick={toggleSync}><Icon name={syncPaused ? 'play' : 'pause'} size={22} /></button>
+            <button type="button" aria-label={`${tr('verse')} ${fmtNum(lang, playingAyah + 1)}`}
+              onClick={() => playAyah(playingAyah + 1)}><Icon name="nextTrack" size={20} /></button>
+            <button type="button" aria-label={tr('stop')} onClick={stopSync}>
+              <Icon name="close" size={20} /></button>
+          </div>
+        </section>
+      );
+    }
+    return null;
+  })();
+
   return (
-    <div className="app">
+    <div className={`app${miniPlayer ? ' has-mini-player' : ''}`}>
       <header className={`topbar${headerCompact ? ' compact' : ''}`}>
         <div className="langrow">
           <button ref={langBtnRef} className="langbtn" onClick={() => setLangOpen(!langOpen)} aria-label={tr('language')} aria-haspopup="true" aria-expanded={langOpen} aria-controls="langmenu">
@@ -3410,7 +3620,6 @@ export default function App({ initialStrings = null } = {}) {
                 </>)}
               </div>
               <p className="notice">{tr('syncedNote')}</p>
-              <audio ref={syncAudioRef} preload="none" onEnded={onSyncEnded} onError={onSyncError} />
             </div>
             {ayahs.length > 0 && (() => {
               const totalGroups = Math.ceil(ayahs.length / MUSHAF_GROUP_SIZE);
@@ -3815,11 +4024,11 @@ export default function App({ initialStrings = null } = {}) {
             <select value={audioSurah} onChange={(e) => setAudioSurah(Number(e.target.value))} aria-label={tr('surahs')}>
               {SURAHS.map((s) => <option key={s.n} value={s.n}>{fmtNum(lang, s.n)}. {s.name}{lang !== 'ar' && surahMeaningOf(s) ? ` — ${surahMeaningOf(s)}` : ''}</option>)}
             </select>
-            <button className="primary" onClick={() => { if (audioRef.current) { audioRef.current.src = quranApi.reciterSurahUrl(RECITERS[reciterIdx], audioSurah); audioRef.current.play().catch(() => {}); } }}>
+            <button className="primary" onClick={() => startLibrary(reciterIdx, audioSurah)}>
               <Icon name="play" size={16} /> {tr('listen')}
             </button>
           </div>
-          <audio ref={audioRef} controls preload="none" onEnded={() => setAudioSurah((s) => Math.min(114, s + 1))} />
+          {libraryError && <p className="notice" role="alert">{tr('error')}</p>}
           <div className="card">
             <h3>{tr('bahtimi')}</h3>
             <p lang={contentLocale?.bahtimi?.note ? lang : 'ar'} dir={contentLocale?.bahtimi?.note ? contentDir : 'rtl'}>{contentLocale?.bahtimi?.note || pick(BAHTIMI, ['note'], '')}</p>
@@ -4256,6 +4465,14 @@ export default function App({ initialStrings = null } = {}) {
           <p><a href="privacy/">{tr('aboutPrivacy')}</a> · <a href="https://github.com/alielemestekawy-cell/Al-Rushhd" target="_blank" rel="noreferrer">GitHub</a></p>
         </section>)}
       </main>
+      {/* Root audio elements: mounted once, so the mini player keeps
+          playing across sections instead of unmounting with a tab. */}
+      <audio ref={syncAudioRef} preload="none" onEnded={onSyncEnded} onError={onSyncError} />
+      <audio ref={audioRef} preload="none" onEnded={onLibraryEnded}
+        onTimeUpdate={onLibraryTime} onLoadedMetadata={onLibraryTime}
+        onPlay={() => setLibraryPaused(false)} onPause={() => setLibraryPaused(true)}
+        onError={() => { if (libraryNow) { setLibraryError(true); setLibraryPaused(true); } }} />
+      {miniPlayer}
       <nav className="bottomnav">
         {nav.map(([id, label, icon]) => (
           <button key={id} aria-label={tr(label)} aria-current={tab === id || (id === 'more' && moreItems.some(([m]) => m === tab)) ? 'page' : undefined} className={tab === id || (id === 'more' && moreItems.some(([m]) => m === tab)) ? 'active' : ''} onClick={() => setTab(id)}>
