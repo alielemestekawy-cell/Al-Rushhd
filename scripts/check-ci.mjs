@@ -91,6 +91,13 @@ const swVersion = read('public/sw.js').match(/const VERSION = "([^"]+)"/)?.[1];
 const offlineVersion = read('src/lib/offline.js').match(/OFFLINE_VERSION = '([^']+)'/)?.[1];
 check(Boolean(swVersion) && swVersion === offlineVersion,
   `cache version mismatch: sw=${swVersion} offline=${offlineVersion}`);
+// Localized long-form content chunks must stay out of the service
+// worker install precache: precaching all 14 starves the one chunk
+// the user needs and leaves Adhkar/Hisn stuck on "loading".
+check(read('public/sw.js').includes('LOCALIZED_CONTENT_CHUNK'),
+  'sw.js must exclude localized content chunks from install precache');
+check(read('src/App.jsx').includes('contentLocaleSlowLang'),
+  'App.jsx must stop gating sections on a slow localized-content chunk');
 
 // 2) Native Android wiring.
 const pkg = JSON.parse(read('package.json'));
