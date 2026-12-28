@@ -529,3 +529,19 @@ input[type=time],input[type=date],input[type=text]{
 .offline-card h3 { margin-top: 0; }
 .offline-status { font-weight: 700; }
 .offline-actions { gap: 10px; flex-wrap: wrap; }
+
+/* Accessibility + Latin transliteration (sixth P1, 2026-12-28) */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.adhkar-access{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:10px 0;padding:10px 12px;border:1px solid var(--line-soft);border-radius:14px}
+.adhkar-access-btn{min-height:44px;border:1px solid var(--line-soft);border-radius:12px;background:transparent;color:var(--gold);padding:8px 14px;cursor:pointer;font:inherit;font-weight:700}
+.adhkar-access-btn.active{border-color:var(--gold);background:rgba(212,175,55,.14);color:var(--gold-bright)}
+.adhkar-access-size{display:flex;flex-wrap:wrap;align-items:center;gap:6px;color:var(--muted);font-size:14px}
+.adhkar-access-size button{min-height:44px;border:1px solid var(--line-soft);border-radius:12px;background:transparent;color:var(--ink);padding:8px 12px;cursor:pointer;font:inherit}
+.adhkar-access-size button.active{border-color:var(--gold);background:rgba(212,175,55,.14);color:var(--gold-bright);font-weight:700}
+.adhkar-access .notice{flex-basis:100%;margin:0}
+.dhikr .arabic{font-size:var(--adhkar-font,22px)}
+.translit{color:var(--muted);font-size:16px;line-height:1.9;text-align:start;margin:8px 0}
+@media (prefers-contrast:more){
+  :root{--muted:#d7e0ee;--line:rgba(217,180,91,.75);--line-soft:rgba(217,180,91,.5)}
+  .source,.notice,.translit{color:var(--muted)}
+}
