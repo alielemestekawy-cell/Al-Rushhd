@@ -11,6 +11,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as prayerLib from './lib/prayer.js';
 import * as quranApi from './lib/quranApi.js';
 import * as notifLib from './lib/notifications.js';
+import * as nativeNotifLib from './lib/nativeNotifications.js';
 import * as locationLib from './lib/location.js';
 import * as adhkarVoice from './lib/adhkarVoice.js';
 import * as dailyGoal from './lib/dailyGoal.js';
@@ -1115,6 +1116,7 @@ export default function App({ initialStrings = null } = {}) {
   const syncAudioRef = useRef(null);
   const syncRef = useRef({ surah: null, ayah: null, edition: quranApi.SYNC_RECITERS[0].id, errors: 0 });
   const [notifPerm, setNotifPerm] = useState(() => notifLib.notifPermission());
+  const [nativeNotif, setNativeNotif] = useState(null); // Android state; null on web/PWA
   const [surahQuery, setSurahQuery] = useState('');
   const [targetAyah, setTargetAyah] = useState(1);
   const [mushafGroup, setMushafGroup] = useState(0); // 15-ayah group shown in the Mushaf (Ali's strip/pages request)
@@ -1410,10 +1412,43 @@ export default function App({ initialStrings = null } = {}) {
     ...s,
     notifications: notifLib.normalizeNotifications({ ...(s.notifications ?? {}), ...patch }),
   }));
-  const requestNotifIfNeeded = async (value) => {
-    if (value && notifLib.notifPermission() === 'default') {
-      setNotifPerm(await notifLib.requestNotifPermission());
+  const applyNativeNotifState = (state) => {
+    if (!state) return null;
+    setNativeNotif(state);
+    setNotifPerm(state.permission);
+    return state;
+  };
+  const refreshNativeNotif = async () => applyNativeNotifState(
+    await nativeNotifLib.getNativeNotificationState(),
+  );
+  // Android permission/exact-alarm grants can change in system settings
+  // while Rushd is backgrounded; refresh on return so the schedule
+  // effect re-arms alarms with the new grant instead of stale state.
+  useEffect(() => {
+    refreshNativeNotif();
+    const refresh = () => { if (!document.hidden) refreshNativeNotif(); };
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const ensureNotifPermission = async () => {
+    const native = applyNativeNotifState(
+      await nativeNotifLib.requestNativeNotificationPermission(),
+    );
+    if (native) return native.permission;
+    if (notifLib.notifPermission() === 'default') {
+      const permission = await notifLib.requestNotifPermission();
+      setNotifPerm(permission);
+      return permission;
     }
+    return notifLib.notifPermission();
+  };
+  const requestNotifIfNeeded = async (value) => {
+    if (value) await ensureNotifPermission();
   };
   const toggleNotif = async (key, value) => {
     await requestNotifIfNeeded(value);
@@ -1449,16 +1484,22 @@ export default function App({ initialStrings = null } = {}) {
     await requestNotifIfNeeded(value);
     setPrayerNotification(key, { enabled: value });
   };
-  // Local notification schedule: page timers while open + the same
-  // 7-day schedule handed to the Service Worker (see lib/notifications.js
-  // for the honest platform limits shown in the UI).
+  // Local notification schedule: in the Android shell the 7-day events
+  // go to native AlarmManager (closed-app + boot restore); on web/PWA
+  // page timers while open + the same schedule in the Service Worker.
   const dayStamp = todayKey(now);
   useEffect(() => {
+    let cancelled = false;
+    let timers = [];
     const anyOn = (notifSettings.prayer && FIVE_PRAYERS.some((key) => notifSettings.prayers[key].enabled))
       || notifSettings.adhkar || notifSettings.wisdom
       || (notifSettings.custom ?? []).some((r) => r.enabled)
       || (store.todos ?? []).some((t) => t.remind && !t.done);
-    if (!anyOn || notifLib.notifPermission() !== 'granted') { notifLib.syncScheduleToSW([]); return undefined; }
+    if (!anyOn) {
+      notifLib.syncScheduleToSW([]);
+      nativeNotifLib.syncNativeNotifications([]);
+      return () => { cancelled = true; };
+    }
     const base = new Date();
     const prayerDays = Array.from({ length: 7 }, (_, i) => {
       const t = prayerTimesFor({ ...prayerArgs, date: prayerDateAfterDays(base, i, store.tz) });
@@ -1486,12 +1527,29 @@ export default function App({ initialStrings = null } = {}) {
         todoBody: (text) => tr('todoNotifBody').replace('{text}', text),
       },
     });
-    notifLib.syncScheduleToSW(events);
+    (async () => {
+      const native = await nativeNotifLib.syncNativeNotifications(events, {
+        channelName: tr('notifications'),
+        channelDescription: tr('nativeNotifLimits'),
+      });
+      if (cancelled) return;
+      if (native) {
+        // Native alarms own delivery in Android; clear any web schedule
+        // and do not arm page timers, or the same alert would fire twice.
+        applyNativeNotifState(native);
+        notifLib.syncScheduleToSW([]);
+        return;
+      }
+      if (notifLib.notifPermission() !== 'granted') {
+        notifLib.syncScheduleToSW([]);
+        return;
+      }
+      notifLib.syncScheduleToSW(events);
     if (!firedNotifs.current) {
       try { firedNotifs.current = new Set(JSON.parse(localStorage.getItem('al-rushd-notif-fired') ?? '[]')); }
       catch { firedNotifs.current = new Set(); }
     }
-    const timers = events
+    timers = events
       .filter((e) => e.at - Date.now() < 48 * 3600000)
       .map((e) => setTimeout(() => {
         if (firedNotifs.current.has(e.key)) return;
@@ -1501,9 +1559,10 @@ export default function App({ initialStrings = null } = {}) {
         try { localStorage.setItem('al-rushd-notif-fired', JSON.stringify(recent)); } catch { /* quota: the notification still shows */ }
         notifLib.showNotification(e.title, e.body, e.key, e.url);
       }, Math.max(0, e.at - Date.now())));
-    return () => timers.forEach(clearTimeout);
+    })();
+    return () => { cancelled = true; timers.forEach(clearTimeout); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [notifSettings, lang, store.lat, store.lng, effectiveMethod, effectiveMadhab, store.prayerAdjustments, store.tz, store.todos, dayStamp]);
+  }, [notifSettings, lang, store.lat, store.lng, effectiveMethod, effectiveMadhab, store.prayerAdjustments, store.tz, store.todos, dayStamp, nativeNotif?.permission, nativeNotif?.exactAlarm]);
 
   const day = store.wird[todayKey()] ?? emptyWirdDay();
   const goalStreak = useMemo(
@@ -3172,7 +3231,7 @@ export default function App({ initialStrings = null } = {}) {
             <label className="row"><input type="checkbox" checked={todoForm.remind} onChange={(e) => setTodoForm({ ...todoForm, remind: e.target.checked })} /> {tr('remindMe')}</label>
             <button className="primary" disabled={!todoForm.text.trim() || !todoForm.date}
               onClick={async () => {
-                if (todoForm.remind && notifLib.notifPermission() === 'default') setNotifPerm(await notifLib.requestNotifPermission());
+                if (todoForm.remind) await ensureNotifPermission();
                 setStore((s) => ({ ...s, todos: [...(s.todos ?? []), { id: `t${Date.now()}`, text: todoForm.text.trim(), date: todoForm.date, time: todoForm.time || '09:00', priority: todoForm.priority, repeat: todoForm.repeat, anchorDay: todoForm.repeat === 'monthly' ? Number(todoForm.date.slice(8, 10)) : undefined, remind: todoForm.remind, done: false, createdAt: Date.now() }] }));
                 setTodoForm({ ...todoForm, text: '' });
               }}>{tr('addTask')}</button>
@@ -3210,7 +3269,7 @@ export default function App({ initialStrings = null } = {}) {
           {(store.todos ?? []).some((t) => t.done) && (
             <button onClick={() => setStore((s) => ({ ...s, todos: s.todos.filter((t) => !t.done) }))}>{tr('clearDone')}</button>
           )}
-          <p className="notice">{tr('notifLimits')}</p>
+          <p className="notice">{tr(nativeNotif ? 'nativeNotifLimits' : 'notifLimits')}</p>
         </section>)}
         {tab === 'tasbih' && (lazyGate('content') ?? (<section className="card center">
           <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
@@ -3285,18 +3344,35 @@ export default function App({ initialStrings = null } = {}) {
         {tab === 'notifications' && (<section className="card">
           <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
           <h2>{tr('notifications')}</h2>
-          {notifPerm === 'unsupported' && <p className="notice" role="alert">{tr('notifUnsupported')}</p>}
-          {notifPerm === 'denied' && <p className="notice" role="alert">{tr('permissionDenied')}</p>}
+          {!nativeNotif && notifPerm === 'unsupported' && <p className="notice" role="alert">{tr('notifUnsupported')}</p>}
+          {notifPerm === 'denied' && <p className="notice" role="alert">{tr(nativeNotif ? 'nativePermissionDenied' : 'permissionDenied')}</p>}
           {notifPerm === 'granted' && <p className="notice">{tr('permissionGranted')}</p>}
           {notifPerm === 'default' && (
-            <button className="primary" onClick={async () => setNotifPerm(await notifLib.requestNotifPermission())}>
+            <button className="primary" onClick={ensureNotifPermission}>
               <Icon name="bell" size={18} /> {tr('enableNotifications')}
             </button>
           )}
           {notifPerm === 'granted' && (
-            <button onClick={() => notifLib.showNotification(tr('notifications'), tr('testNotifBody'), `test-${Date.now()}`)}>
+            <button onClick={async () => {
+              const key = `test-${Date.now()}`;
+              const native = await nativeNotifLib.showNativeNotification(
+                tr('notifications'), tr('testNotifBody'), key,
+                { channelName: tr('notifications'), channelDescription: tr('nativeNotifLimits') },
+              );
+              if (!native) notifLib.showNotification(tr('notifications'), tr('testNotifBody'), key);
+            }}>
               {tr('testNotification')}
             </button>
+          )}
+          {nativeNotif && notifPerm === 'granted' && nativeNotif.exactAlarm !== 'granted' && (
+            <>
+              <p className="notice">{tr('exactAlarmNotice')}</p>
+              <button onClick={async () => applyNativeNotifState(
+                await nativeNotifLib.openNativeExactAlarmSettings(),
+              )}>
+                <Icon name="bell" size={18} /> {tr('exactAlarmButton')}
+              </button>
+            </>
           )}
           <h3>{tr('notifPrayer')}</h3>
           <label className="row"><input type="checkbox" checked={!!notifSettings.prayer} onChange={(e) => setPrayerMaster(e.target.checked)} /> {tr('notifPrayer')}</label>
@@ -3341,7 +3417,7 @@ export default function App({ initialStrings = null } = {}) {
             <div key={r.id} className="row spread reminderrow">
               <label className="row">
                 <input type="checkbox" checked={!!r.enabled} aria-label={`${tr('customEnabled')}: ${r.text}`}
-                  onChange={(e) => { if (e.target.checked && notifLib.notifPermission() === 'default') notifLib.requestNotifPermission().then(setNotifPerm); setNotif({ custom: notifSettings.custom.map((x) => (x.id === r.id ? { ...x, enabled: e.target.checked } : x)) }); }} />
+                  onChange={(e) => { if (e.target.checked) ensureNotifPermission(); setNotif({ custom: notifSettings.custom.map((x) => (x.id === r.id ? { ...x, enabled: e.target.checked } : x)) }); }} />
                 <span>{r.text} · <span dir="ltr">{r.time}</span> · {tr(r.repeat === 'once' ? 'repeatOnce' : r.repeat === 'weekly' ? 'repeatWeekly' : 'repeatDaily')}{r.repeat === 'once' && r.date ? ` · ${r.date}` : ''}{r.repeat === 'weekly' ? ` · ${new Intl.DateTimeFormat(lang, { weekday: 'long' }).format(new Date(2024, 0, 7 + Number(r.weekday)))}` : ''}</span>
               </label>
               <button aria-label={`${tr('deleteReminder')}: ${r.text}`}
@@ -3377,12 +3453,12 @@ export default function App({ initialStrings = null } = {}) {
             )}
             <button className="primary" disabled={!customForm.text.trim() || !customForm.time}
               onClick={async () => {
-                if (notifLib.notifPermission() === 'default') setNotifPerm(await notifLib.requestNotifPermission());
+                await ensureNotifPermission();
                 setNotif({ custom: [...(notifSettings.custom ?? []), { id: `r${Date.now()}`, text: customForm.text.trim(), time: customForm.time, date: customForm.date, repeat: customForm.repeat, weekday: customForm.weekday, enabled: true }] });
                 setCustomForm({ ...customForm, text: '' });
               }}>{tr('addReminder')}</button>
           </div>
-          <p className="notice">{tr('notifLimits')}</p>
+          <p className="notice">{tr(nativeNotif ? 'nativeNotifLimits' : 'notifLimits')}</p>
         </section>)}
         {tab === 'offline' && (<section>
           <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
