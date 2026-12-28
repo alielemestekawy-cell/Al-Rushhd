@@ -203,6 +203,17 @@ check(read('src/lib/ayahMenu.js').includes('normalizeHideOtherAyahs'),
 for (const key of ['ayahMenu', 'copyAyah', 'shareAyah', 'hideOtherAyahs', 'hideOtherAyahsHint']) {
   check(referenceKeys.includes(key), `missing ayah-menu string ${key}`);
 }
+// Mushaf page themes + pinch zoom (UI/UX P2-1): Madinah cream
+// stays the default, other themes are opt-in, and pinch adjusts
+// the same font size as the slider inside the same bounds.
+for (const needle of ['mushafTheme', 'mushaf-theme-', 'pinchZoomHint', 'pinchFontSize', 'normalizeMushafTheme', 'mushafPointersRef']) {
+  check(appSource.includes(needle), `App.jsx mushaf themes/pinch missing: ${needle}`);
+}
+check(read('src/lib/mushafTheme.js').includes('MUSHAF_THEMES'),
+  'mushaf theme lib must define the page themes');
+for (const key of ['mushafTheme', 'mushafThemeMadinah', 'mushafThemeNight', 'mushafThemeWhite', 'mushafThemeSepia', 'pinchZoomHint']) {
+  check(referenceKeys.includes(key), `missing mushaf-theme string ${key}`);
+}
 // Tablet + landscape two-column layout (UI/UX P1-4): wide screens
 // split home and card lists into two columns, short landscape
 // reclaims height, and the Mushaf stays one readable column.
@@ -264,6 +275,9 @@ check(css.includes('.ayah-menu-actions') && css.includes('.mushaf-ayah.dimmed'),
 check(css.includes('@media (min-width:820px)') && css.includes('.home-layout{display:grid')
   && css.includes('.quran-page{max-width:860px'),
   'tablet/landscape two-column layout styles are missing');
+check(css.includes('.mushaf-theme-night') && css.includes('.mushaf-theme-white')
+  && css.includes('.mushaf-theme-sepia') && css.includes('.mushaf-theme-choice'),
+  'mushaf page theme styles are missing');
 check(css.includes('.empty-state') && css.includes('.loading-state')
   && css.includes('.completion-note') && css.includes('.skeleton-bar'),
   'empty / loading / calm-completion state styles are missing');
