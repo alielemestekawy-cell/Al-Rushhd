@@ -661,3 +661,30 @@ input[type=time],input[type=date],input[type=text]{
 .collapsible-body{margin-top:6px}
 .ramadan-home .collapsible-head{display:block}
 .ramadan-home .collapsible-body{text-align:center}
+
+/* Organized More + global search (UI/UX P0-2, 2026-12-28): four
+   titled groups instead of one flat 15-tile grid, and one search
+   reaching any section, dhikr, surah or ayah. Navy/gold identity
+   unchanged; every target stays >=44px. */
+.more-search-card{margin-top:16px}
+.more-search-card h2{margin-bottom:6px}
+.more-search-row{align-items:center}
+.more-search-row .searchbox{min-width:0}
+.more-search-row .back{flex:none;padding-inline:10px}
+.global-results{margin-top:8px;text-align:start}
+.global-results h3{color:var(--gold);font-family:var(--serif);font-size:21px;margin:18px 0 4px;line-height:1.6}
+.global-result{display:flex;align-items:center;gap:12px}
+.global-result svg{color:var(--gold);flex:none}
+.global-result-body{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.global-result-body small{color:var(--muted);line-height:1.6}
+.global-result-snippet{
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+  overflow:hidden;line-height:1.9;font-family:var(--quran);font-size:18px;
+}
+.global-result mark{background:rgba(217,180,91,.45);color:inherit;border-radius:4px;padding:0 2px}
+.more-group{margin-top:26px}
+.more-group-title{
+  color:var(--gold);font-family:var(--serif);font-size:24px;line-height:1.6;
+  margin:0;padding-bottom:8px;border-bottom:1px solid var(--line-soft);
+}
+.more-grid{margin-top:12px}

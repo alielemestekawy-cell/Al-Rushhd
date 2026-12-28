@@ -24,6 +24,7 @@ import * as familyLib from './lib/familyKhatmah.js';
 import * as widgetLib from './lib/widgetSnapshot.js';
 import * as storageLib from './lib/storage.js';
 import * as homeLayoutLib from './lib/homeLayout.js';
+import * as moreSearchLib from './lib/moreSearch.js';
 import { LANGUAGES, dirOf, loadStringBundle, translateFrom } from './i18n.js';
 import { loadContentLocale } from './data/content-i18n/index.js';
 
@@ -885,21 +886,8 @@ const dayOfYear = (d = new Date()) =>
   Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 86400000);
 // Search ignores Arabic vowel/Uthmani marks and common letter variants,
 // so a dhikr is found whether typed with tashkeel or without it.
-const normalizeSearchText = (value) => String(value ?? '')
-  .normalize('NFKD')
-  .replace(/[\u064B-\u065F\u0670\u0640\u06D6-\u06ED]/g, '')
-  .replace(/[إأآٱ]/g, 'ا')
-  .replace(/ى/g, 'ي')
-  .replace(/ة/g, 'ه')
-  .replace(/ؤ/g, 'و')
-  .replace(/ئ/g, 'ي')
-  .toLowerCase()
-  .replace(/\s+/g, ' ')
-  .trim();
-const matches = (q, ...fields) => {
-  const needle = normalizeSearchText(q);
-  return !needle || normalizeSearchText(fields.join(' ')).includes(needle);
-};
+const normalizeSearchText = moreSearchLib.normalizeSearchText;
+const matches = (q, ...fields) => moreSearchLib.matchesSearch(q, ...fields);
 const virtueOf = (item, virtues) => virtues?.[item?.id] ?? null;
 const dhikrSearchFields = (item, virtues, contentLocale = null) => {
   const virtue = virtueOf(item, virtues);
@@ -1166,6 +1154,19 @@ export default function App({ initialStrings = null } = {}) {
   const [adhkarFavsOnly, setAdhkarFavsOnly] = useState(false);
   const [hisnFavsOnly, setHisnFavsOnly] = useState(false);
   const [hisnItemQuery, setHisnItemQuery] = useState('');
+  // One global search at the top of More (UI/UX P0-2): sections and
+  // adhkar/surahs are searched on-device from lazy data; ayahs use
+  // the existing verse search (debounced, stale replies dropped).
+  const [globalQuery, setGlobalQuery] = useState('');
+  const [globalVerseResults, setGlobalVerseResults] = useState([]);
+  const [globalVerseTotal, setGlobalVerseTotal] = useState(0);
+  const [globalVerseState, setGlobalVerseState] = useState(''); // '' | 'loading' | 'error'
+  const [globalVerseQuery, setGlobalVerseQuery] = useState(''); // query the shown ayahs belong to
+  const [globalVerseQueryUsed, setGlobalVerseQueryUsed] = useState('');
+  const globalVerseReqRef = useRef(0);
+  const globalScrollTimerRef = useRef(null);
+  const tabRef = useRef(tab);
+  tabRef.current = tab;
   const [autoAdhkar, setAutoAdhkar] = useState(null); // { kind, index } | null
   const [autoHisn, setAutoHisn] = useState(null); // { chapter, index } | null
   const [speakingDhikr, setSpeakingDhikr] = useState(null); // surface-specific dhikr key | null
@@ -1311,6 +1312,52 @@ export default function App({ initialStrings = null } = {}) {
     else if (tab === 'quran' || tab === 'audio') ensureLazy('quran', loadQuranData);
     else if (tab === 'trust') ensureLazy('trust', loadTrustData);
   }, [tab]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (tab !== 'more') return undefined;
+    const q = globalQuery.trim();
+    if (!q) {
+      globalVerseReqRef.current += 1;
+      setGlobalVerseResults([]); setGlobalVerseTotal(0);
+      setGlobalVerseState(''); setGlobalVerseQuery(''); setGlobalVerseQueryUsed('');
+      return undefined;
+    }
+    // Local corpora load only once the user actually searches, so
+    // opening More stays instant; both chunks are precached offline.
+    if (lazyData.hisn === undefined) ensureLazy('hisn', loadHisnData);
+    if (lazyData.quran === undefined) ensureLazy('quran', loadQuranData);
+    const reference = moreSearchLib.parseAyahReference(
+      q, AYAH_COUNTS, lazyData.quran?.surahs ?? [],
+      (surah) => [surah.name, surah.englishName, surah.englishNameTranslation],
+    );
+    if (reference || normalizeSearchText(q).length < 2) {
+      globalVerseReqRef.current += 1;
+      setGlobalVerseResults([]); setGlobalVerseTotal(0);
+      setGlobalVerseState(''); setGlobalVerseQuery(q); setGlobalVerseQueryUsed('');
+      return undefined;
+    }
+    setGlobalVerseState('loading');
+    const req = globalVerseReqRef.current + 1;
+    globalVerseReqRef.current = req;
+    const timer = setTimeout(async () => {
+      try {
+        const { results, total, queryUsed } = await quranApi.searchVerses(q, lang, 'all');
+        if (globalVerseReqRef.current !== req) return;
+        setGlobalVerseResults(results); setGlobalVerseTotal(total);
+        setGlobalVerseQuery(q); setGlobalVerseQueryUsed(queryUsed);
+        setGlobalVerseState('');
+      } catch {
+        if (globalVerseReqRef.current !== req) return;
+        setGlobalVerseResults([]); setGlobalVerseTotal(0);
+        setGlobalVerseQuery(q); setGlobalVerseQueryUsed('');
+        setGlobalVerseState('error');
+      }
+    }, 700);
+    return () => clearTimeout(timer);
+    // lazyData.quran: rerun once surah metadata lands so a named
+    // reference ("سورة الكهف 10") is recognised instead of sent to
+    // the text search. ensureLazy is intentionally not a dependency.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab, globalQuery, lang, lazyData.quran]);
   const ADHKAR_SABAH = lazyData.hisn?.sabah ?? [];
   const ADHKAR_MASA = lazyData.hisn?.masa ?? [];
   const HISN_CHAPTERS = lazyData.hisn?.chapters ?? [];
@@ -2385,6 +2432,112 @@ export default function App({ initialStrings = null } = {}) {
     </section>
   ));
 
+  /* Organized More + global search (UI/UX P0-2, 2026-12-28): the
+     fifteen destinations in four titled groups (src/lib/moreSearch.js),
+     and one search reaching any section, dhikr, surah or ayah.
+     Section aliases include the Arabic/English labels whatever the
+     interface language, so a Bengali user typing the Arabic name of
+     a section still lands on it. */
+  const moreItemById = Object.fromEntries(moreItems.map(([id, label, icon]) => [id, { id, label, icon }]));
+  const labelAliases = (labelKey, extraKeys = []) => [labelKey, ...extraKeys]
+    .flatMap((key) => [tr(key), stringBundle.ar?.[key], stringBundle.en?.[key]]);
+  const globalSections = [
+    { id: 'home', label: tr('navHome'), icon: 'home', aliases: labelAliases('navHome', ['prayerTimes', 'nextPrayer']) },
+    { id: 'wird', label: tr('navWird'), icon: 'wird', aliases: labelAliases('navWird', ['wirdTitle', 'dailyGoal']) },
+    { id: 'adhkar', label: tr('navAdhkar'), icon: 'adhkar', aliases: labelAliases('navAdhkar', ['sabah', 'masa']) },
+    { id: 'hisn', label: tr('navHisn'), icon: 'hisn', aliases: labelAliases('navHisn', ['chapter']) },
+    { id: 'dedication', label: tr('dedicationTitle'), icon: 'heartHand', aliases: labelAliases('dedicationTitle', ['mercyTitle']) },
+    ...moreItems.map(([id, label, icon]) => ({
+      id, label: tr(label), icon,
+      aliases: labelAliases(label, {
+        quran: ['mushaf', 'surahs', 'verseSearch', 'bookmarks'],
+        audio: ['reciters', 'listen'],
+        khatmah: ['khatmahTodayQuota'],
+        family: ['familyParticipants'],
+        tracker: ['qadaTitle', 'last30Days'],
+        ramadan: ['hijriCalendar', 'imsakia', 'fastingTracker'],
+        todos: ['addTask'],
+        tasbih: ['addDhikr'],
+        qibla: ['degrees'],
+        library: ['bahtimi'],
+        greats: ['personOfDay'],
+        notifications: ['notifPrayer', 'notifAdhkar', 'notifCustom'],
+        offline: ['offlineCore', 'offlineQuran'],
+        trust: ['aboutPrivacy', 'noDonations'],
+        settings: ['language', 'method', 'city', 'locationSection'],
+      }[id] ?? []),
+    })),
+  ];
+  const globalQueryTrim = globalQuery.trim();
+  const globalSectionResults = tab === 'more' && globalQueryTrim
+    ? moreSearchLib.searchSections(globalQueryTrim, globalSections)
+    : [];
+  const globalDhikr = useMemo(() => (tab !== 'more' || !globalQueryTrim || !lazyData.hisn || lazyData.hisn === 'error'
+    ? { results: [], total: 0 }
+    : moreSearchLib.searchDhikr(globalQueryTrim, {
+      sabah: ADHKAR_SABAH, masa: ADHKAR_MASA, chapters: HISN_CHAPTERS,
+      // Ayat al-Kursi is searched by its well-known name, which is
+      // not part of the dhikr text itself (id 75, morning/evening).
+      fieldsFor: (item) => [...dhikrSearchFields(item, ADHKAR_VIRTUES, contentLocale),
+        ...(String(item?.id) === '75' ? ['آية الكرسي', 'Ayat al-Kursi', 'Ayatul Kursi'] : [])],
+      chapterTitleFor: chapterTitleOf,
+    })),
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  [tab, globalQueryTrim, lazyData.hisn, contentLocale, lang]);
+  const globalSurahResults = tab === 'more' && globalQueryTrim
+    ? moreSearchLib.searchSurahs(globalQueryTrim, SURAHS,
+      (surah) => [surah.name, surah.englishName, surah.englishNameTranslation, surahMeaningOf(surah) ?? '', String(surah.n)])
+    : [];
+  const globalAyahReference = tab === 'more' && globalQueryTrim
+    ? moreSearchLib.parseAyahReference(globalQueryTrim, AYAH_COUNTS, SURAHS,
+      (surah) => [surah.name, surah.englishName, surah.englishNameTranslation, surahMeaningOf(surah) ?? ''])
+    : null;
+  const globalLocalLoading = Boolean(globalQueryTrim)
+    && (lazyData.hisn === undefined || lazyData.quran === undefined);
+  const globalLocalError = Boolean(globalQueryTrim)
+    && (lazyData.hisn === 'error' || lazyData.quran === 'error');
+  const globalVerseShown = globalVerseQuery === globalQueryTrim ? globalVerseResults.slice(0, 10) : [];
+  const globalHasResults = globalSectionResults.length > 0 || globalDhikr.total > 0
+    || globalSurahResults.length > 0 || Boolean(globalAyahReference) || globalVerseShown.length > 0;
+  // A dhikr destination may sit behind a lazy chunk or the brief
+  // localized-content gate; keep trying until it is in the DOM
+  // (bounded, and a newer jump replaces the older one).
+  const scrollToElementSoon = (id, expectedTab) => {
+    if (globalScrollTimerRef.current) clearTimeout(globalScrollTimerRef.current);
+    let tries = 0;
+    const attempt = () => {
+      if (tabRef.current !== expectedTab) return; // user moved on
+      const el = document.getElementById(id);
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+      tries += 1;
+      if (tries < 80) globalScrollTimerRef.current = setTimeout(attempt, 100);
+    };
+    globalScrollTimerRef.current = setTimeout(attempt, 80);
+  };
+  const openGlobalSection = (id) => {
+    if (id === 'hisn') setHisnChapter(null);
+    setTab(id);
+  };
+  const openGlobalDhikr = (result) => {
+    stopSpeakingDhikr();
+    if (result.kind === 'chapter' || result.surface === 'hisn') {
+      setAutoHisn(null); setHisnFavsOnly(false);
+      setHisnQuery(''); setHisnItemQuery('');
+      setHisnChapter(result.chapterIdx); setTab('hisn');
+      if (result.kind === 'dhikr') scrollToElementSoon(`hisn-${result.chapterIdx}-${result.index}`, 'hisn');
+      return;
+    }
+    setAutoAdhkar(null);
+    setAdhkarKind(result.adhkarKind); setAdhkarQuery(''); setAdhkarFavsOnly(false);
+    setTab('adhkar');
+    scrollToElementSoon(`adhkar-${result.adhkarKind}-${result.index}`, 'adhkar');
+  };
+  const openGlobalAyah = (surahNum, ayahNum) => {
+    ensureLazy('quran', loadQuranData);
+    setTab('quran'); setMushafPanel(null);
+    openSurah(surahNum, ayahNum);
+  };
+
   /* Mushaf as an app-in-the-app (Ali's screenshot, 2026-12-27): top bar
      (juz' · page · surah), index / ajza' / pages, save & go-to bookmark,
      verse search, page brightness + font size, share — with the three
@@ -2910,9 +3063,124 @@ export default function App({ initialStrings = null } = {}) {
             );
           })}
         </section>)))}
-        {tab === 'more' && (<section className="grid">
-          {moreItems.map(([id, label, icon]) => (
-            <button key={id} className="tile" onClick={() => setTab(id)}><Icon name={icon} size={28} /><span>{tr(label)}</span></button>
+        {tab === 'more' && (<section className="more-page">
+          <section className="card more-search-card">
+            <h2>{tr('search')}</h2>
+            <div className="row more-search-row">
+              <SearchBox value={globalQuery} onChange={setGlobalQuery} placeholder={tr('globalSearch')}
+                onEnter={() => { if (globalAyahReference) openGlobalAyah(globalAyahReference.surah, globalAyahReference.ayah); }} />
+              {globalQuery && (
+                <button type="button" className="back" onClick={() => setGlobalQuery('')}>{tr('cancel')}</button>
+              )}
+            </div>
+            <p className="notice">{tr('globalSearchHint')}</p>
+            {globalQueryTrim && (
+              <div className="global-results" aria-live="polite">
+                {globalSectionResults.length > 0 && (<>
+                  <h3>{tr('searchSections')}</h3>
+                  {globalSectionResults.map((section) => (
+                    <button key={section.id} className="listitem global-result" onClick={() => openGlobalSection(section.id)}>
+                      <Icon name={section.icon} size={20} />
+                      <span className="global-result-body"><strong>{section.label}</strong></span>
+                    </button>
+                  ))}
+                </>)}
+                {globalDhikr.results.length > 0 && (<>
+                  <h3>{tr('adhkar')}{globalDhikr.total > globalDhikr.results.length
+                    ? ` · ${tr('showingFirstResults').replace('{count}', fmtNum(lang, globalDhikr.results.length))} / ${fmtNum(lang, globalDhikr.total)}` : ''}</h3>
+                  {globalDhikr.results.map((result) => (
+                    <button key={result.kind === 'chapter'
+                      ? `chapter-${result.chapterIdx}`
+                      : `dhikr-${result.surface}-${result.adhkarKind ?? result.chapterIdx}-${result.index}-${result.item.id}`}
+                      className="listitem global-result" onClick={() => openGlobalDhikr(result)}>
+                      <Icon name={result.surface === 'hisn' ? 'hisn' : 'adhkar'} size={20} />
+                      <span className="global-result-body">
+                        {result.kind === 'chapter' ? (
+                          <strong>{fmtNum(lang, result.chapter.id ?? result.chapterIdx + 1)}. {chapterTitleOf(result.chapter)}</strong>
+                        ) : (<>
+                          <span className="global-result-snippet" lang="ar" dir="rtl">{textOf(result.item)}</span>
+                          <small>{result.surface === 'adhkar'
+                            ? tr(result.adhkarKind)
+                            : `${tr('hisn')} · ${chapterTitleOf(result.chapter)}`}</small>
+                        </>)}
+                      </span>
+                    </button>
+                  ))}
+                </>)}
+                {globalSurahResults.length > 0 && (<>
+                  <h3>{tr('surahs')}</h3>
+                  {globalSurahResults.map((surah) => (
+                    <button key={surah.n} className="listitem global-result" onClick={() => openGlobalAyah(surah.n, 1)}>
+                      <Icon name="book" size={20} />
+                      <span className="global-result-body">
+                        <strong>{fmtNum(lang, surah.n)}. <span className="surah-name">{surah.name}</span></strong>
+                        <small lang={lang === 'ar' ? 'en' : lang} dir={lang === 'ar' ? 'ltr' : contentDir}>{surahMeaningOf(surah)}</small>
+                      </span>
+                    </button>
+                  ))}
+                </>)}
+                {(globalAyahReference || globalVerseShown.length > 0 || globalVerseState) && (<>
+                  <h3>{tr('verseSearch')}</h3>
+                  {globalAyahReference && (
+                    <button className="listitem global-result"
+                      onClick={() => openGlobalAyah(globalAyahReference.surah, globalAyahReference.ayah)}>
+                      <Icon name="book" size={20} />
+                      <span className="global-result-body">
+                        <strong><span className="surah-name">{SURAHS[globalAyahReference.surah - 1]?.name}</span>
+                          {' · '}{tr('verse')} {fmtNum(lang, globalAyahReference.ayah)}</strong>
+                      </span>
+                    </button>
+                  )}
+                  {globalVerseShown.map((r) => (
+                    <button key={`${r.surah}:${r.ayah}`} className="listitem global-result"
+                      onClick={() => openGlobalAyah(r.surah, r.ayah)}>
+                      <Icon name="book" size={20} />
+                      <span className="global-result-body">
+                        <strong><span className="surah-name">{cleanSurahName(r.surahName)}</span>
+                          {' · '}{tr('verse')} {fmtNum(lang, r.ayah)}</strong>
+                        <span className="global-result-snippet" dir="auto">
+                          <HighlightedText text={r.text} query={globalVerseQueryUsed} />
+                        </span>
+                      </span>
+                    </button>
+                  ))}
+                  {globalVerseTotal > globalVerseShown.length && globalVerseShown.length > 0 && (
+                    <p className="notice">{fmtNum(lang, globalVerseTotal)} {tr('searchResults')}
+                      {' · '}{tr('showingFirstResults').replace('{count}', fmtNum(lang, globalVerseShown.length))}</p>
+                  )}
+                  {globalVerseState === 'loading' && <p className="notice" role="status">{tr('loading')}</p>}
+                  {globalVerseState === 'error' && <p className="notice" role="alert">{tr('error')}</p>}
+                </>)}
+                {globalLocalLoading && <p className="notice" role="status">{tr('loading')}</p>}
+                {globalLocalError && (
+                  <p className="notice" role="alert">{tr('error')}{' '}
+                    <button type="button" className="back"
+                      onClick={() => { ensureLazy('hisn', loadHisnData); ensureLazy('quran', loadQuranData); }}>
+                      {tr('retry')}
+                    </button>
+                  </p>
+                )}
+                {!globalHasResults && !globalLocalLoading && !globalLocalError
+                  && globalVerseState === '' && globalVerseQuery === globalQueryTrim && (
+                    <Empty text={tr('noResults')} />
+                  )}
+              </div>
+            )}
+          </section>
+          {moreSearchLib.MORE_GROUPS.map((group) => (
+            <section key={group.id} className="more-group" aria-labelledby={`more-group-${group.id}`}>
+              <h2 id={`more-group-${group.id}`} className="more-group-title">{tr(group.labelKey)}</h2>
+              <div className="grid more-grid">
+                {group.items.map((id) => {
+                  const item = moreItemById[id];
+                  return item ? (
+                    <button key={id} className="tile" onClick={() => setTab(id)}>
+                      <Icon name={item.icon} size={28} /><span>{tr(item.label)}</span>
+                    </button>
+                  ) : null;
+                })}
+              </div>
+            </section>
           ))}
         </section>)}
         {tab === 'quran' && (lazyGate('quran') ?? (<section>
