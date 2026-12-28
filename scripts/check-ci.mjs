@@ -203,6 +203,12 @@ check(read('src/lib/ayahMenu.js').includes('normalizeHideOtherAyahs'),
 for (const key of ['ayahMenu', 'copyAyah', 'shareAyah', 'hideOtherAyahs', 'hideOtherAyahsHint']) {
   check(referenceKeys.includes(key), `missing ayah-menu string ${key}`);
 }
+// Tablet + landscape two-column layout (UI/UX P1-4): wide screens
+// split home and card lists into two columns, short landscape
+// reclaims height, and the Mushaf stays one readable column.
+for (const needle of ['home-layout', 'home-secondary', 'adhkar-page', 'hisn-page', 'greats-page', 'library-page', 'trust-page', 'quran-page']) {
+  check(appSource.includes(needle), `App.jsx two-column layout missing: ${needle}`);
+}
 
 // 2) Native Android wiring.
 const pkg = JSON.parse(read('package.json'));
@@ -255,6 +261,9 @@ check(css.includes('.home-cards-editor') && css.includes('.home-card-move'),
   'home-card customization editor styles are missing');
 check(css.includes('.ayah-menu-actions') && css.includes('.mushaf-ayah.dimmed'),
   'unified ayah menu / hide-other-ayahs styles are missing');
+check(css.includes('@media (min-width:820px)') && css.includes('.home-layout{display:grid')
+  && css.includes('.quran-page{max-width:860px'),
+  'tablet/landscape two-column layout styles are missing');
 const pxFontSizes = [...css.matchAll(/font-size:[^;}]+/g)]
   .map((match) => match[0])
   .filter((decl) => decl.includes('px') && !decl.includes('--adhkar-font'));
