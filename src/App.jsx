@@ -18,7 +18,6 @@ import * as dailyGoal from './lib/dailyGoal.js';
 import * as prayerTrackerLib from './lib/prayerTracker.js';
 import * as khatmahLib from './lib/khatmah.js';
 import * as offlineLib from './lib/offline.js';
-import * as transliterateLib from './lib/transliterate.js';
 import * as ramadanLib from './lib/ramadan.js';
 import * as familyLib from './lib/familyKhatmah.js';
 import * as widgetLib from './lib/widgetSnapshot.js';
@@ -50,6 +49,7 @@ const pick = (obj, keys, fallback = '') => {
 };
 const textOf = (item) =>
   typeof item === 'string' ? item : pick(item, ['text', 'arabic', 'content', 'title', 'name', 'dhikr', 'quote'], '');
+const normalizeAdhkarFontSize = (value) => (['s', 'm', 'l'].includes(value) ? value : 'm');
 const numOf = (v, fallback) => {
   const n = Number(v);
   return Number.isFinite(n) && n > 0 ? n : fallback;
@@ -301,7 +301,7 @@ function normalizeStore(parsed) {
       countryCode: typeof parsed.countryCode === 'string' && parsed.countryCode ? parsed.countryCode : (knownCity?.countryCode ?? ''),
     };
     const wirdNorm = dailyGoal.normalizeWird(parsed.wird);
-    return { ...DEFAULT_STORE, ...parsed, ...prayerMigration, prayerTracker: prayerTrackerLib.seedFromWird(parsed.prayerTracker, wirdNorm), tasbih: { ...DEFAULT_STORE.tasbih, ...(parsed.tasbih ?? {}), custom: Array.isArray(parsed.tasbih?.custom) ? parsed.tasbih.custom.filter((x) => typeof x === 'string' && x.trim()) : [] }, todos: Array.isArray(parsed.todos) ? parsed.todos : [], bookmarks: normalizeBookmarks(parsed.bookmarks), lastRead: normalizeQuranPosition(parsed.lastRead), mushafBookmark: normalizeQuranPosition(parsed.mushafBookmark, { withText: true }), quranSearchHistory: Array.isArray(parsed.quranSearchHistory) ? [...new Set(parsed.quranSearchHistory.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim()))].slice(0, 8) : [], adhkarFavs: Array.isArray(parsed.adhkarFavs) ? [...new Set(parsed.adhkarFavs.map((x) => String(x)).filter(Boolean))] : [], autoCounterInterval: [1, 2, 3, 5, 10].includes(Number(parsed.autoCounterInterval)) ? Number(parsed.autoCounterInterval) : 2, adhkarVoiceRate: adhkarVoice.normalizeVoiceRate(parsed.adhkarVoiceRate), showTranslit: typeof parsed.showTranslit === 'boolean' ? parsed.showTranslit : null, adhkarFontSize: transliterateLib.normalizeAdhkarFontSize(parsed.adhkarFontSize), goals: dailyGoal.normalizeGoals(parsed.goals), wird: wirdNorm, khatmah: khatmahLib.normalizeKhatmah(parsed.khatmah), familyKhatmahs: familyLib.normalizeFamilies(parsed.familyKhatmahs), fastingTracker: ramadanLib.normalizeFastingTracker(parsed.fastingTracker), imsakMinutes: ramadanLib.normalizeImsakMinutes(parsed.imsakMinutes), notifications: notifLib.normalizeNotifications(parsed.notifications), seenHome: parsed.seenHome === true, homeOpen: homeLayoutLib.normalizeHomeOpen(parsed.homeOpen), homeCards: homeLayoutLib.normalizeHomeCards(parsed.homeCards), theme: appearanceLib.normalizeTheme(parsed.theme), uiFontSize: appearanceLib.normalizeUiFontSize(parsed.uiFontSize), onboardingDone: onboardingLib.normalizeOnboardingDone(parsed.onboardingDone), vibration: hapticsLib.normalizeVibration(parsed.vibration), hideOtherAyahs: ayahMenuLib.normalizeHideOtherAyahs(parsed.hideOtherAyahs), mushafTheme: mushafThemeLib.normalizeMushafTheme(parsed.mushafTheme), hifzMarks: hifzTestLib.normalizeHifzMarks(parsed.hifzMarks), quranFont: mushafThemeLib.normalizeMushafFont(parsed.quranFont) };
+    return { ...DEFAULT_STORE, ...parsed, ...prayerMigration, prayerTracker: prayerTrackerLib.seedFromWird(parsed.prayerTracker, wirdNorm), tasbih: { ...DEFAULT_STORE.tasbih, ...(parsed.tasbih ?? {}), custom: Array.isArray(parsed.tasbih?.custom) ? parsed.tasbih.custom.filter((x) => typeof x === 'string' && x.trim()) : [] }, todos: Array.isArray(parsed.todos) ? parsed.todos : [], bookmarks: normalizeBookmarks(parsed.bookmarks), lastRead: normalizeQuranPosition(parsed.lastRead), mushafBookmark: normalizeQuranPosition(parsed.mushafBookmark, { withText: true }), quranSearchHistory: Array.isArray(parsed.quranSearchHistory) ? [...new Set(parsed.quranSearchHistory.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim()))].slice(0, 8) : [], adhkarFavs: Array.isArray(parsed.adhkarFavs) ? [...new Set(parsed.adhkarFavs.map((x) => String(x)).filter(Boolean))] : [], autoCounterInterval: [1, 2, 3, 5, 10].includes(Number(parsed.autoCounterInterval)) ? Number(parsed.autoCounterInterval) : 2, adhkarVoiceRate: adhkarVoice.normalizeVoiceRate(parsed.adhkarVoiceRate), showTranslit: typeof parsed.showTranslit === 'boolean' ? parsed.showTranslit : null, adhkarFontSize: normalizeAdhkarFontSize(parsed.adhkarFontSize), goals: dailyGoal.normalizeGoals(parsed.goals), wird: wirdNorm, khatmah: khatmahLib.normalizeKhatmah(parsed.khatmah), familyKhatmahs: familyLib.normalizeFamilies(parsed.familyKhatmahs), fastingTracker: ramadanLib.normalizeFastingTracker(parsed.fastingTracker), imsakMinutes: ramadanLib.normalizeImsakMinutes(parsed.imsakMinutes), notifications: notifLib.normalizeNotifications(parsed.notifications), seenHome: parsed.seenHome === true, homeOpen: homeLayoutLib.normalizeHomeOpen(parsed.homeOpen), homeCards: homeLayoutLib.normalizeHomeCards(parsed.homeCards), theme: appearanceLib.normalizeTheme(parsed.theme), uiFontSize: appearanceLib.normalizeUiFontSize(parsed.uiFontSize), onboardingDone: onboardingLib.normalizeOnboardingDone(parsed.onboardingDone), vibration: hapticsLib.normalizeVibration(parsed.vibration), hideOtherAyahs: ayahMenuLib.normalizeHideOtherAyahs(parsed.hideOtherAyahs), mushafTheme: mushafThemeLib.normalizeMushafTheme(parsed.mushafTheme), hifzMarks: hifzTestLib.normalizeHifzMarks(parsed.hifzMarks), quranFont: mushafThemeLib.normalizeMushafFont(parsed.quranFont) };
 }
 
 // Corrupt bytes are preserved under a backup key before the default
@@ -1068,9 +1068,17 @@ function AdhkarVoiceControls({ tr, lang, available, rate, onRate }) {
 /* Latin transliteration for one dhikr: the published Hisn text where
    the source has it, otherwise derived on-device from the vocalised
    Arabic (see lib/transliterate.js). Pronunciation aid only. */
+let translitModule = null;
 function DhikrTranslit({ item, tr, show }) {
-  if (!show) return null;
-  const result = transliterateLib.dhikrTransliteration(item);
+  const [, setLoaded] = useState(Boolean(translitModule));
+  useEffect(() => {
+    if (!show || translitModule) return undefined;
+    let live = true;
+    import('./lib/transliterate.js').then((m) => { translitModule = m; if (live) setLoaded(true); }).catch(() => {});
+    return () => { live = false; };
+  }, [show]);
+  if (!show || !translitModule) return null;
+  const result = translitModule.dhikrTransliteration(item);
   if (!result) return null;
   return (
     <p className="translit" lang="en" dir="ltr">
@@ -1225,6 +1233,7 @@ export default function App({ initialStrings = null } = {}) {
   const [adhkarFavsOnly, setAdhkarFavsOnly] = useState(false);
   const [hisnFavsOnly, setHisnFavsOnly] = useState(false);
   const [feelingId, setFeelingId] = useState(null); // "I feel…" doorway into Hisn chapters
+  const [duaCategoryId, setDuaCategoryId] = useState(null); // supplications section category
   const [hisnItemQuery, setHisnItemQuery] = useState('');
   // One global search at the top of More (UI/UX P0-2): sections and
   // adhkar/surahs are searched on-device from lazy data; ayahs use
@@ -1499,7 +1508,7 @@ export default function App({ initialStrings = null } = {}) {
   // Latin transliteration: shown by default for a non-Arabic UI (as
   // before), hidden for Arabic, until the user chooses either way.
   const showTranslit = store.showTranslit ?? (lang !== 'ar');
-  const adhkarFontSize = transliterateLib.normalizeAdhkarFontSize(store.adhkarFontSize);
+  const adhkarFontSize = normalizeAdhkarFontSize(store.adhkarFontSize);
   const adhkarStyle = { '--adhkar-font': { s: '19px', m: '22px', l: '27px' }[adhkarFontSize] };
   const accessControls = (
     <AdhkarAccessControls tr={tr} showTranslit={showTranslit}
@@ -2617,6 +2626,10 @@ export default function App({ initialStrings = null } = {}) {
     : feelingsLib.feelingEntries(feelingId, HISN_CHAPTERS)),
   // eslint-disable-next-line react-hooks/exhaustive-deps
   [tab, lazyData.hisn, feelingId]);
+  const duaChapterList = useMemo(() => (tab !== 'hisn' ? []
+    : feelingsLib.duaChapters(duaCategoryId, HISN_CHAPTERS)),
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  [tab, lazyData.hisn, duaCategoryId]);
   const visibleAdhkar = useMemo(() => (tab !== 'adhkar' ? [] : adhkarList
     .map((item, index) => ({ item, index }))
     .filter(({ item }) => matches(adhkarQuery, ...dhikrSearchFields(item, ADHKAR_VIRTUES, contentLocale)))
@@ -2857,7 +2870,7 @@ export default function App({ initialStrings = null } = {}) {
   const homeCards = homeLayoutLib.normalizeHomeCards(store.homeCards);
   const homeCardLabels = { quick: tr('quickAccess'), goal: tr('dailyGoal'), ramadan: tr('ramadanCountdown'), wisdom: tr('lightOfHour'), person: tr('personOfDay') };
   const nav = [['home', 'navHome', 'home'], ['wird', 'navWird', 'wird'], ['adhkar', 'navAdhkar', 'adhkar'], ['hisn', 'navHisn', 'hisn'], ['more', 'navMore', 'more']];
-  const moreItems = [['quran', 'quranWird', 'book'], ['khatmah', 'khatmahPlan', 'pages'], ['family', 'familyKhatmah', 'family'], ['tracker', 'prayerTracker', 'tracker'], ['ramadan', 'ramadanCalendar', 'moon'], ['audio', 'audioLibrary', 'headphones'], ['todos', 'todos', 'todo'], ['tasbih', 'tasbih', 'beads'], ['qibla', 'qibla', 'compass'], ['library', 'library', 'library'], ['greats', 'greats', 'star'], ['notifications', 'notifications', 'bell'], ['offline', 'offlinePacks', 'download'], ['trust', 'trustSources', 'hisn'], ['settings', 'settings', 'gear']];
+  const moreItems = [['quran', 'quranWird', 'book'], ['khatmah', 'khatmahPlan', 'pages'], ['family', 'familyKhatmah', 'family'], ['tracker', 'prayerTracker', 'tracker'], ['ramadan', 'ramadanCalendar', 'moon'], ['audio', 'audioLibrary', 'headphones'], ['todos', 'todos', 'todo'], ['tasbih', 'tasbih', 'beads'], ['duas', 'duas', 'heartHand'], ['qibla', 'qibla', 'compass'], ['library', 'library', 'library'], ['greats', 'greats', 'star'], ['notifications', 'notifications', 'bell'], ['offline', 'offlinePacks', 'download'], ['trust', 'trustSources', 'hisn'], ['settings', 'settings', 'gear']];
   const trust = lazyData.trust?.[lang] ?? lazyData.trust?.en ?? null;
   // Placeholder while a lazily loaded data section is on its way (or
   // failed): sections must never render their empty state — "no
@@ -2958,7 +2971,12 @@ export default function App({ initialStrings = null } = {}) {
     };
     globalScrollTimerRef.current = setTimeout(attempt, 80);
   };
+  const openDuas = () => {
+    setHisnChapter(null); setHisnFavsOnly(false); setTab('hisn');
+    scrollToElementSoon('duas-section', 'hisn');
+  };
   const openGlobalSection = (id) => {
+    if (id === 'duas') { openDuas(); return; }
     if (id === 'hisn') setHisnChapter(null);
     setTab(id);
   };
@@ -3649,6 +3667,28 @@ export default function App({ initialStrings = null } = {}) {
           })}
         </section>))}
         {tab === 'hisn' && (lazyGate('hisn') ?? (hisnChapter === null ? (<section className="hisn-page" style={adhkarStyle}>
+          <section className="card feelings-card duas-card" id="duas-section" aria-label={tr('duas')}>
+            <h2>{tr('duas')}</h2>
+            <p className="notice">{tr('duasHint')}</p>
+            <div className="feelings-chips" role="group" aria-label={tr('duas')}>
+              {feelingsLib.DUA_CATEGORIES.map((category) => (
+                <button key={category.id} type="button" className={'chip feeling-chip' + (duaCategoryId === category.id ? ' active' : '')}
+                  aria-pressed={duaCategoryId === category.id}
+                  onClick={() => setDuaCategoryId(duaCategoryId === category.id ? null : category.id)}>
+                  {tr(category.labelKey)}
+                </button>
+              ))}
+            </div>
+            {duaCategoryId && duaChapterList.map(({ chapter: c, chapterIdx: i }) => (
+              <div key={i} className="row hisnrow">
+                <button className="listitem grow" onClick={() => { setAutoHisn(null); stopSpeakingDhikr(); setHisnItemQuery(''); setHisnChapter(i); }}>{fmtNum(lang, c.id ?? i + 1)}. {chapterTitleOf(c)}</button>
+                <button className="favbtn" aria-label={tr('favorites')} aria-pressed={(store.hisnFavs ?? []).includes(i)}
+                  onClick={() => setStore((st) => ({ ...st, hisnFavs: (st.hisnFavs ?? []).includes(i) ? st.hisnFavs.filter((x) => x !== i) : [...(st.hisnFavs ?? []), i] }))}>
+                  {(store.hisnFavs ?? []).includes(i) ? '★' : '☆'}
+                </button>
+              </div>
+            ))}
+          </section>
           <section className="card feelings-card" aria-label={tr('iFeel')}>
             <h2>{tr('iFeel')}</h2>
             <p className="notice">{tr('iFeelHint')}</p>
@@ -3903,7 +3943,7 @@ export default function App({ initialStrings = null } = {}) {
                 {group.items.map((id) => {
                   const item = moreItemById[id];
                   return item ? (
-                    <button key={id} className="tile" onClick={() => setTab(id)}>
+                    <button key={id} className="tile" onClick={() => (id === 'duas' ? openDuas() : setTab(id))}>
                       <Icon name={item.icon} size={28} /><span>{tr(item.label)}</span>
                     </button>
                   ) : null;
