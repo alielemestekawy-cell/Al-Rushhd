@@ -214,6 +214,21 @@ check(read('src/lib/mushafTheme.js').includes('MUSHAF_THEMES'),
 for (const key of ['mushafTheme', 'mushafThemeMadinah', 'mushafThemeNight', 'mushafThemeWhite', 'mushafThemeSepia', 'pinchZoomHint']) {
   check(referenceKeys.includes(key), `missing mushaf-theme string ${key}`);
 }
+// "I feel…" entry (UI/UX P2-2): feelings only open existing Hisn
+// chapters; the lib holds no dua text and entries are the shipped
+// items with their own sources.
+for (const needle of ['feelings-card', 'feeling-chip', 'iFeel', 'iFeelHint', 'feelingEntries']) {
+  check(appSource.includes(needle), `App.jsx I-feel entry missing: ${needle}`);
+}
+check(read('src/lib/feelings.js').includes('FEELINGS')
+  && !/اللهم|يا رب|أعوذ|بسم الله/.test(read('src/lib/feelings.js')),
+  'feelings lib must map feelings to chapters without any dua text');
+for (const key of ['iFeel', 'iFeelHint', 'feelingWorry', 'feelingDistress', 'feelingFear',
+  'feelingAnger', 'feelingDebt', 'feelingDifficult', 'feelingRepentance', 'feelingWhispers',
+  'feelingPain', 'feelingCalamity', 'feelingLonely', 'feelingDecision', 'feelingInjustice',
+  'feelingJoy']) {
+  check(referenceKeys.includes(key), `missing I-feel string ${key}`);
+}
 // Tablet + landscape two-column layout (UI/UX P1-4): wide screens
 // split home and card lists into two columns, short landscape
 // reclaims height, and the Mushaf stays one readable column.
@@ -278,6 +293,8 @@ check(css.includes('@media (min-width:820px)') && css.includes('.home-layout{dis
 check(css.includes('.mushaf-theme-night') && css.includes('.mushaf-theme-white')
   && css.includes('.mushaf-theme-sepia') && css.includes('.mushaf-theme-choice'),
   'mushaf page theme styles are missing');
+check(css.includes('.feelings-chips') && css.includes('.feeling-chip.active'),
+  'I-feel chip styles are missing');
 check(css.includes('.empty-state') && css.includes('.loading-state')
   && css.includes('.completion-note') && css.includes('.skeleton-bar'),
   'empty / loading / calm-completion state styles are missing');
