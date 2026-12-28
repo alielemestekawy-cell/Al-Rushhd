@@ -523,3 +523,9 @@ input[type=time],input[type=date],input[type=text]{
 .khatmah-actions{flex-wrap:wrap}
 .khatmah-actions button{min-height:42px}
 @media(max-width:480px){.khatmah-stats{grid-template-columns:1fr}}
+
+/* Offline packs (fifth P1) */
+.offline-card { margin: 12px 0; }
+.offline-card h3 { margin-top: 0; }
+.offline-status { font-weight: 700; }
+.offline-actions { gap: 10px; flex-wrap: wrap; }

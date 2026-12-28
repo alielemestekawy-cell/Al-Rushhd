@@ -16,6 +16,7 @@ import * as adhkarVoice from './lib/adhkarVoice.js';
 import * as dailyGoal from './lib/dailyGoal.js';
 import * as prayerTrackerLib from './lib/prayerTracker.js';
 import * as khatmahLib from './lib/khatmah.js';
+import * as offlineLib from './lib/offline.js';
 import { LANGUAGES, STRINGS, t as translate, dirOf } from './i18n.js';
 import { TRUST } from './data/trust.js';
 import { ADHKAR_VIRTUES } from './data/adhkar-virtues.js';
@@ -288,6 +289,7 @@ const ICONS = {
   list: 'M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01',
   pages: 'M7 3h10v18H7zM4 6v15h10',
   tracker: 'M12 21a9 9 0 1 1 9-9M12 7v5l3.5 2M8.5 12.5 11 15l4.5-5',
+  download: 'M12 3v12M6.5 10.5 12 16l5.5-5.5M4 20h16',
   heartHand: 'M12 8.2c-.9-1.7-3-2.4-4.6-1.5C5.7 7.6 5.2 9.8 6.3 11.6c1 1.7 3.2 3.2 5.7 4.7 2.5-1.5 4.7-3 5.7-4.7 1.1-1.8.6-4-1.1-4.9-1.6-.9-3.7-.2-4.6 1.5zM3.5 17.5c2.8 2 5.6 3 8.5 3s5.7-1 8.5-3',
 };
 function Icon({ name, size = 22 }) {
@@ -648,7 +650,12 @@ function Countdown({ target, label }) {
 const ADHAN_URL = 'https://cdn.aladhan.com/audio/adhans/a1.mp3';
 export default function App() {
   const [store, setStore] = useState(loadStore);
-  const [tab, setTab] = useState('home');
+  const [tab, setTab] = useState(() => {
+    try {
+      const wanted = new URLSearchParams(window.location.search).get('tab');
+      return ['adhkar', 'quran', 'hisn', 'wird', 'more'].includes(wanted) ? wanted : 'home';
+    } catch { return 'home'; }
+  });
   const [now, setNow] = useState(new Date());
   const [langOpen, setLangOpen] = useState(false);
   const [adhkarKind, setAdhkarKind] = useState('sabah');
@@ -658,6 +665,9 @@ export default function App() {
   const [personOpen, setPersonOpen] = useState(false);
   const [openGreat, setOpenGreat] = useState(null);
   const [installPrompt, setInstallPrompt] = useState(null);
+  const [offlineState, setOfflineState] = useState(null); // { core, quran, storage, sw, online, standalone }
+  const [offlineBusy, setOfflineBusy] = useState(''); // '' | 'core' | 'quran'
+  const [offlineError, setOfflineError] = useState(false);
   const [surah, setSurah] = useState(null);
   const [ayahs, setAyahs] = useState([]);
   const [quranState, setQuranState] = useState('');
@@ -726,6 +736,35 @@ export default function App() {
     window.addEventListener('beforeinstallprompt', onPrompt);
     return () => window.removeEventListener('beforeinstallprompt', onPrompt);
   }, []);
+  const refreshOffline = async () => {
+    const [core, quran, storage, sw] = await Promise.all([
+      offlineLib.corePackStatus().catch(() => null),
+      offlineLib.getQuranPackMeta().catch(() => null),
+      offlineLib.storageStatus().catch(() => null),
+      offlineLib.serviceWorkerStatus().catch(() => null),
+    ]);
+    setOfflineState({ core, quran, storage, sw, online: navigator.onLine, standalone: offlineLib.isStandalone() });
+  };
+  useEffect(() => { if (tab === 'offline') refreshOffline(); }, [tab]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const sync = () => setOfflineState((st) => (st ? { ...st, online: navigator.onLine } : st));
+    window.addEventListener('online', sync);
+    window.addEventListener('offline', sync);
+    return () => { window.removeEventListener('online', sync); window.removeEventListener('offline', sync); };
+  }, []);
+  const runOffline = async (kind, action) => {
+    setOfflineBusy(kind);
+    setOfflineError(false);
+    try {
+      await action();
+      await refreshOffline();
+    } catch {
+      setOfflineError(true);
+      await refreshOffline().catch(() => {});
+    } finally {
+      setOfflineBusy('');
+    }
+  };
   useEffect(() => {
     if (tab === 'greats' && openGreat !== null)
       document.getElementById(`great-${openGreat}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1389,7 +1428,7 @@ export default function App() {
   const tasbihTarget = tasbih.targets[tasbihName] ?? 33;
 
   const nav = [['home', 'navHome', 'home'], ['wird', 'navWird', 'wird'], ['adhkar', 'navAdhkar', 'adhkar'], ['hisn', 'navHisn', 'hisn'], ['more', 'navMore', 'more']];
-  const moreItems = [['quran', 'quranWird', 'book'], ['khatmah', 'khatmahPlan', 'pages'], ['tracker', 'prayerTracker', 'tracker'], ['audio', 'audioLibrary', 'headphones'], ['todos', 'todos', 'todo'], ['tasbih', 'tasbih', 'beads'], ['qibla', 'qibla', 'compass'], ['library', 'library', 'library'], ['greats', 'greats', 'star'], ['notifications', 'notifications', 'bell'], ['trust', 'trustSources', 'hisn'], ['settings', 'settings', 'gear']];
+  const moreItems = [['quran', 'quranWird', 'book'], ['khatmah', 'khatmahPlan', 'pages'], ['tracker', 'prayerTracker', 'tracker'], ['audio', 'audioLibrary', 'headphones'], ['todos', 'todos', 'todo'], ['tasbih', 'tasbih', 'beads'], ['qibla', 'qibla', 'compass'], ['library', 'library', 'library'], ['greats', 'greats', 'star'], ['notifications', 'notifications', 'bell'], ['offline', 'offlinePacks', 'download'], ['trust', 'trustSources', 'hisn'], ['settings', 'settings', 'gear']];
   const trust = TRUST[lang] ?? TRUST.en;
 
   /* Mushaf as an app-in-the-app (Ali's screenshot, 2026-12-27): top bar
@@ -2338,6 +2377,70 @@ export default function App() {
               }}>{tr('addReminder')}</button>
           </div>
           <p className="notice">{tr('notifLimits')}</p>
+        </section>)}
+        {tab === 'offline' && (<section>
+          <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
+          <h2>{tr('offlinePacks')}</h2>
+          <p className="notice">{tr('offlineIntro')}</p>
+          <p className="notice" role="status">
+            {offlineState?.online === false ? tr('offlineOffline') : tr('offlineOnline')}
+            {offlineState?.standalone ? ` · ${tr('offlineInstalled')}` : ''}
+          </p>
+          {offlineError && <p className="notice" role="alert">{tr('offlineFailed')}</p>}
+          <article className="card offline-card">
+            <h3>{tr('offlineCore')}</h3>
+            <p>{tr('offlineCoreDesc')}</p>
+            <p className="offline-status">{offlineState?.core?.ready ? `✓ ${tr('offlineReady')}` : tr('offlineNotReady')}</p>
+            <div className="row offline-actions">
+              <button className="primary" disabled={offlineBusy !== '' || offlineState?.online === false}
+                onClick={() => runOffline('core', () => offlineLib.downloadCorePack())}>
+                {offlineBusy === 'core' ? tr('offlineDownloading') : tr('offlineDownload')}
+              </button>
+              {offlineState?.core?.entries > 0 && (
+                <button disabled={offlineBusy !== ''}
+                  onClick={() => runOffline('core', () => offlineLib.deleteCorePack())}>{tr('offlineDelete')}</button>
+              )}
+            </div>
+          </article>
+          <article className="card offline-card">
+            <h3>{tr('offlineQuran')}</h3>
+            <p>{tr('offlineQuranDesc')}</p>
+            {!quranApi.editionFor(lang) && lang !== 'ar' && <p className="notice">{tr('offlineNoTranslation')}</p>}
+            <p className="offline-status">
+              {offlineState?.quran
+                ? `✓ ${tr('offlineReady')} · ${fmtNum(lang, offlineState.quran.surahCount)} ${tr('surahs')} · ${fmtNum(lang, offlineState.quran.ayahCount)} ${tr('ayahs')}`
+                : tr('offlineNotReady')}
+            </p>
+            {offlineState?.quran?.bytes ? (
+              <p className="notice">{tr('offlineSize')}: <span dir="ltr">{offlineLib.formatBytes(offlineState.quran.bytes)}</span>
+                {offlineState.quran.downloadedAt ? ` · ${tr('offlineUpdated')}: ${fmtSavedDate(lang, offlineState.quran.downloadedAt)}` : ''}</p>
+            ) : null}
+            <div className="row offline-actions">
+              <button className="primary" disabled={offlineBusy !== '' || offlineState?.online === false}
+                onClick={() => runOffline('quran', () => offlineLib.downloadQuranPack({ lang, edition: quranApi.editionFor(lang) }))}>
+                {offlineBusy === 'quran' ? tr('offlineDownloading') : tr('offlineDownload')}
+              </button>
+              {offlineState?.quran && (
+                <button disabled={offlineBusy !== ''}
+                  onClick={() => runOffline('quran', () => offlineLib.deleteQuranPack())}>{tr('offlineDelete')}</button>
+              )}
+            </div>
+          </article>
+          <article className="card offline-card">
+            <h3>{tr('installApp')}</h3>
+            {installPrompt
+              ? <button className="primary" onClick={async () => { installPrompt.prompt(); await installPrompt.userChoice.catch(() => {}); setInstallPrompt(null); }}>{tr('installApp')}</button>
+              : <p className="notice">{offlineState?.standalone ? tr('offlineInstalled') : tr('installHint')}</p>}
+            {offlineState?.storage?.usage != null && (
+              <p className="notice">{tr('offlineStorageUsed')}: <span dir="ltr">{offlineLib.formatBytes(offlineState.storage.usage)}</span>
+                {offlineState.storage.quota ? <> / <span dir="ltr">{offlineLib.formatBytes(offlineState.storage.quota)}</span></> : null}</p>
+            )}
+            {offlineState?.storage?.persisted
+              ? <p className="notice">✓ {tr('offlinePersisted')}</p>
+              : <button disabled={offlineBusy !== ''}
+                  onClick={() => runOffline('core', () => offlineLib.requestPersistentStorage())}>{tr('offlinePersist')}</button>}
+          </article>
+          <p className="notice">{tr('offlineLimits')}</p>
         </section>)}
         {tab === 'trust' && (<section>
           <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
