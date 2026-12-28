@@ -978,6 +978,8 @@ function Countdown({ target, label }) {
 /* Main app                                                            */
 /* ------------------------------------------------------------------ */
 const ADHAN_URL = 'https://cdn.aladhan.com/audio/adhans/a1.mp3';
+const ADHAN_PLAYED_KEY = 'al-rushd-adhan-played'; // last adhan instance played, device only
+const ADHAN_WINDOW_MS = 60000; // fire at the prayer time, or within a minute after it — never before
 export default function App() {
   const [store, setStore] = useState(loadStore);
   const [tab, setTab] = useState(() => {
@@ -1057,6 +1059,7 @@ export default function App() {
   const firedNotifs = useRef(null);
   const audioRef = useRef(null);
   const adhanPlayed = useRef('');
+  const adhanAttempted = useRef('');
   const lang = store.lang;
   const tr = (k) => translate(lang, k);
   // Latin transliteration: shown by default for a non-Arabic UI (as
@@ -1135,13 +1138,40 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [times, now, store.lat, store.lng, effectiveMethod, effectiveMadhab, store.prayerAdjustments, store.tz]);
   useEffect(() => {
-    if (!store.adhan || !next.at) return;
-    const key = `${todayKey()}-${next.key}`;
-    if (Math.abs(next.at - now) < 60000 && adhanPlayed.current !== key) {
-      adhanPlayed.current = key;
-      new Audio(ADHAN_URL).play().catch(() => {});
-    }
-  }, [now, next, store.adhan]);
+    if (!store.adhan) return;
+    // Fire at/after the prayer time, never before it: `next` already
+    // points past a due prayer, so scan today's five for one that has
+    // just become due instead of measuring distance to the next one.
+    const dueKey = FIVE_PRAYERS.find((k) => times[k] && now - times[k] >= 0 && now - times[k] < ADHAN_WINDOW_MS);
+    if (!dueKey) return;
+    // Instance id from the prayer's own civil date in the place's time
+    // zone: stable across midnight and reloads, so the same prayer can
+    // never sound twice.
+    const instance = `${ramadanLib.dateKeyInTimeZone(times[dueKey], store.tz)}-${dueKey}`;
+    if (adhanPlayed.current === instance || adhanAttempted.current === instance) return;
+    let alreadyPlayed = '';
+    try { alreadyPlayed = localStorage.getItem(ADHAN_PLAYED_KEY) ?? ''; } catch { alreadyPlayed = ''; }
+    if (alreadyPlayed === instance) { adhanPlayed.current = instance; return; }
+    adhanAttempted.current = instance;
+    const markPlayed = () => {
+      adhanPlayed.current = instance;
+      try { localStorage.setItem(ADHAN_PLAYED_KEY, instance); } catch { /* ref still guards this session */ }
+    };
+    new Audio(ADHAN_URL).play().then(markPlayed).catch(() => {
+      // Playback blocked (e.g. autoplay policy): do not mark it played.
+      // Retry once on the next interaction while the prayer is still
+      // recent, instead of failing silently forever.
+      const retry = () => {
+        window.removeEventListener('pointerdown', retry);
+        window.removeEventListener('keydown', retry);
+        if (adhanPlayed.current === instance) return;
+        if (Date.now() - times[dueKey].getTime() > 5 * 60000) return;
+        new Audio(ADHAN_URL).play().then(markPlayed).catch(() => {});
+      };
+      window.addEventListener('pointerdown', retry);
+      window.addEventListener('keydown', retry);
+    });
+  }, [now, times, store.adhan, store.tz]);
 
   const notifSettings = notifLib.normalizeNotifications(store.notifications);
   const setNotif = (patch) => setStore((s) => ({
