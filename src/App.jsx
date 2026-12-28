@@ -1082,6 +1082,9 @@ export default function App({ initialStrings = null } = {}) {
   // Hisn meanings/chapters/virtues, surah/reciter names): one lazy
   // chunk per language, loaded on switch and precached offline.
   const [localizedContent, setLocalizedContent] = useState(() => (store.lang === 'ar' ? null : { lang: store.lang, status: 'loading', data: null })); // { lang, status, data }
+  // Language whose localized-content chunk has been loading long
+  // enough that sections stop waiting for it (see contentLocalePending).
+  const [contentLocaleSlowLang, setContentLocaleSlowLang] = useState(null);
   const ensureLazy = (key, loader) => {
     if (lazyData[key] && lazyData[key] !== 'error') return;
     if (lazyPending.current[key]) return;
@@ -1191,6 +1194,21 @@ export default function App({ initialStrings = null } = {}) {
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lang]);
+  // A localized-content chunk is several hundred KB; on a slow phone
+  // connection (or while a new service worker precaches) it can take
+  // far longer than opening Adhkar/Hisn should wait. Sections show
+  // the loading card only briefly, then render with the existing
+  // Arabic-original/English fallbacks and swap to the chosen
+  // language automatically when the chunk arrives — never a section
+  // stuck on "loading" (Ali's Bengali screenshots, 2026-12-28).
+  useEffect(() => {
+    if (lang === 'ar' || localizedContent?.lang !== lang || localizedContent.status !== 'loading') {
+      setContentLocaleSlowLang(null);
+      return undefined;
+    }
+    const timer = setTimeout(() => setContentLocaleSlowLang(lang), 6000);
+    return () => clearTimeout(timer);
+  }, [lang, localizedContent]);
   const chooseLanguage = async (code) => {
     setLangOpen(false);
     langBtnRef.current?.focus();
@@ -1242,7 +1260,8 @@ export default function App({ initialStrings = null } = {}) {
   const BAHTIMI = lazyData.quran?.bahtimi ?? {};
   const contentLocale = lang !== 'ar' && localizedContent?.lang === lang && localizedContent.status === 'ready'
     ? localizedContent.data : null;
-  const contentLocalePending = lang !== 'ar' && localizedContent?.lang === lang && localizedContent.status === 'loading';
+  const contentLocalePending = lang !== 'ar' && localizedContent?.lang === lang
+    && localizedContent.status === 'loading' && contentLocaleSlowLang !== lang;
   const contentDir = dirOf(lang);
   const chapterTitleOf = (chapter) => (lang === 'ar'
     ? chapter?.title
