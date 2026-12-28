@@ -25,6 +25,7 @@ import * as widgetLib from './lib/widgetSnapshot.js';
 import * as storageLib from './lib/storage.js';
 import * as homeLayoutLib from './lib/homeLayout.js';
 import * as moreSearchLib from './lib/moreSearch.js';
+import * as appearanceLib from './lib/appearance.js';
 import { LANGUAGES, dirOf, loadStringBundle, translateFrom } from './i18n.js';
 import { loadContentLocale } from './data/content-i18n/index.js';
 
@@ -262,6 +263,8 @@ const DEFAULT_STORE = {
   todos: [], // [{ id, text, date, time, priority:'high'|'normal'|'low', repeat:'once'|'daily'|'weekly'|'monthly', anchorDay, spawnedNextId, done, remind, createdAt }]
   seenHome: false, // full header on first open, compact after — device only
   homeOpen: {}, // { goal|ramadan|wisdom|person: bool } saved card choices — device only
+  theme: 'dark', // 'dark' (navy/gold identity, default) | 'light' — device only
+  uiFontSize: 'm', // 's' | 'm' | 'l' | 'xl' whole-interface text size — device only
 };
 
 function normalizeStore(parsed) {
@@ -278,7 +281,7 @@ function normalizeStore(parsed) {
       countryCode: typeof parsed.countryCode === 'string' && parsed.countryCode ? parsed.countryCode : (knownCity?.countryCode ?? ''),
     };
     const wirdNorm = dailyGoal.normalizeWird(parsed.wird);
-    return { ...DEFAULT_STORE, ...parsed, ...prayerMigration, prayerTracker: prayerTrackerLib.seedFromWird(parsed.prayerTracker, wirdNorm), tasbih: { ...DEFAULT_STORE.tasbih, ...(parsed.tasbih ?? {}), custom: Array.isArray(parsed.tasbih?.custom) ? parsed.tasbih.custom.filter((x) => typeof x === 'string' && x.trim()) : [] }, todos: Array.isArray(parsed.todos) ? parsed.todos : [], bookmarks: normalizeBookmarks(parsed.bookmarks), lastRead: normalizeQuranPosition(parsed.lastRead), mushafBookmark: normalizeQuranPosition(parsed.mushafBookmark, { withText: true }), quranSearchHistory: Array.isArray(parsed.quranSearchHistory) ? [...new Set(parsed.quranSearchHistory.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim()))].slice(0, 8) : [], adhkarFavs: Array.isArray(parsed.adhkarFavs) ? [...new Set(parsed.adhkarFavs.map((x) => String(x)).filter(Boolean))] : [], autoCounterInterval: [1, 2, 3, 5, 10].includes(Number(parsed.autoCounterInterval)) ? Number(parsed.autoCounterInterval) : 2, adhkarVoiceRate: adhkarVoice.normalizeVoiceRate(parsed.adhkarVoiceRate), showTranslit: typeof parsed.showTranslit === 'boolean' ? parsed.showTranslit : null, adhkarFontSize: transliterateLib.normalizeAdhkarFontSize(parsed.adhkarFontSize), goals: dailyGoal.normalizeGoals(parsed.goals), wird: wirdNorm, khatmah: khatmahLib.normalizeKhatmah(parsed.khatmah), familyKhatmahs: familyLib.normalizeFamilies(parsed.familyKhatmahs), fastingTracker: ramadanLib.normalizeFastingTracker(parsed.fastingTracker), imsakMinutes: ramadanLib.normalizeImsakMinutes(parsed.imsakMinutes), notifications: notifLib.normalizeNotifications(parsed.notifications), seenHome: parsed.seenHome === true, homeOpen: homeLayoutLib.normalizeHomeOpen(parsed.homeOpen) };
+    return { ...DEFAULT_STORE, ...parsed, ...prayerMigration, prayerTracker: prayerTrackerLib.seedFromWird(parsed.prayerTracker, wirdNorm), tasbih: { ...DEFAULT_STORE.tasbih, ...(parsed.tasbih ?? {}), custom: Array.isArray(parsed.tasbih?.custom) ? parsed.tasbih.custom.filter((x) => typeof x === 'string' && x.trim()) : [] }, todos: Array.isArray(parsed.todos) ? parsed.todos : [], bookmarks: normalizeBookmarks(parsed.bookmarks), lastRead: normalizeQuranPosition(parsed.lastRead), mushafBookmark: normalizeQuranPosition(parsed.mushafBookmark, { withText: true }), quranSearchHistory: Array.isArray(parsed.quranSearchHistory) ? [...new Set(parsed.quranSearchHistory.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim()))].slice(0, 8) : [], adhkarFavs: Array.isArray(parsed.adhkarFavs) ? [...new Set(parsed.adhkarFavs.map((x) => String(x)).filter(Boolean))] : [], autoCounterInterval: [1, 2, 3, 5, 10].includes(Number(parsed.autoCounterInterval)) ? Number(parsed.autoCounterInterval) : 2, adhkarVoiceRate: adhkarVoice.normalizeVoiceRate(parsed.adhkarVoiceRate), showTranslit: typeof parsed.showTranslit === 'boolean' ? parsed.showTranslit : null, adhkarFontSize: transliterateLib.normalizeAdhkarFontSize(parsed.adhkarFontSize), goals: dailyGoal.normalizeGoals(parsed.goals), wird: wirdNorm, khatmah: khatmahLib.normalizeKhatmah(parsed.khatmah), familyKhatmahs: familyLib.normalizeFamilies(parsed.familyKhatmahs), fastingTracker: ramadanLib.normalizeFastingTracker(parsed.fastingTracker), imsakMinutes: ramadanLib.normalizeImsakMinutes(parsed.imsakMinutes), notifications: notifLib.normalizeNotifications(parsed.notifications), seenHome: parsed.seenHome === true, homeOpen: homeLayoutLib.normalizeHomeOpen(parsed.homeOpen), theme: appearanceLib.normalizeTheme(parsed.theme), uiFontSize: appearanceLib.normalizeUiFontSize(parsed.uiFontSize) };
 }
 
 // Corrupt bytes are preserved under a backup key before the default
@@ -1462,6 +1465,15 @@ export default function App({ initialStrings = null } = {}) {
       document.removeEventListener('visibilitychange', retrySave);
     };
   }, []);
+  // Appearance (UI/UX P0-3): optional light mode + whole-interface
+  // text size. main.jsx already applied the saved choice before the
+  // first render; this keeps it in step with Settings and with a
+  // choice made in another tab (storage merge above).
+  const theme = appearanceLib.normalizeTheme(store.theme);
+  const uiFontSize = appearanceLib.normalizeUiFontSize(store.uiFontSize);
+  useEffect(() => {
+    appearanceLib.applyAppearance(document, theme, uiFontSize);
+  }, [theme, uiFontSize]);
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = dirOf(lang);
@@ -2464,7 +2476,7 @@ export default function App({ initialStrings = null } = {}) {
         notifications: ['notifPrayer', 'notifAdhkar', 'notifCustom'],
         offline: ['offlineCore', 'offlineQuran'],
         trust: ['aboutPrivacy', 'noDonations'],
-        settings: ['language', 'method', 'city', 'locationSection'],
+        settings: ['language', 'method', 'city', 'locationSection', 'appearance', 'themeDark', 'themeLight', 'uiFontSize'],
       }[id] ?? []),
     })),
   ];
@@ -4009,6 +4021,31 @@ export default function App({ initialStrings = null } = {}) {
         {tab === 'settings' && (<section className="card">
           <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
           <h2>{tr('settings')}</h2>
+          <h3>{tr('appearance')}</h3>
+          <div className="row spread appearance-row">
+            <span id="theme-label">{tr('appearance')}</span>
+            <span className="appearance-choices" role="group" aria-labelledby="theme-label">
+              {[['dark', 'themeDark'], ['light', 'themeLight']].map(([value, label]) => (
+                <button key={value} type="button" className={theme === value ? 'active' : ''}
+                  aria-pressed={theme === value} aria-label={`${tr('appearance')}: ${tr(label)}`}
+                  onClick={() => setStore((st) => ({ ...st, theme: value }))}>
+                  {tr(label)}
+                </button>
+              ))}
+            </span>
+          </div>
+          <div className="row spread appearance-row">
+            <span id="ui-font-label">{tr('uiFontSize')}</span>
+            <span className="appearance-choices" role="group" aria-labelledby="ui-font-label">
+              {[['s', 'sizeSmall'], ['m', 'sizeMedium'], ['l', 'sizeLarge'], ['xl', 'sizeExtraLarge']].map(([value, label]) => (
+                <button key={value} type="button" className={uiFontSize === value ? 'active' : ''}
+                  aria-pressed={uiFontSize === value} aria-label={`${tr('uiFontSize')}: ${tr(label)}`}
+                  onClick={() => setStore((st) => ({ ...st, uiFontSize: value }))}>
+                  {tr(label)}
+                </button>
+              ))}
+            </span>
+          </div>
           <label className="row spread">{tr('city')}
             <select value={store.cityName} onChange={(e) => chooseCity(e.target.value)} aria-label={tr('city')}>
               {!currentCity && <option value={store.cityName}>{store.cityName}</option>}

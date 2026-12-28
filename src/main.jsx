@@ -2,6 +2,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
 import { LANGUAGES, loadStringBundle } from './i18n.js';
+import { applyAppearance, appearanceFromStored } from './lib/appearance.js';
 import './index.css';
 
 // Preload only the chosen language's strings (plus en/ar fallbacks)
@@ -17,6 +18,15 @@ function storedLang() {
     return 'ar';
   }
 }
+
+// Apply the saved appearance (light mode / interface text size)
+// before the first render so a light-mode user never flashes the
+// navy identity theme; the inline script in index.html covers the
+// static skeleton even earlier. Dark navy/gold stays the default.
+try {
+  const saved = appearanceFromStored(localStorage.getItem('al-rushd-v1'));
+  applyAppearance(document, saved.theme, saved.uiFontSize);
+} catch { /* identity theme stays */ }
 
 loadStringBundle(storedLang())
   .catch(() => ({}))
