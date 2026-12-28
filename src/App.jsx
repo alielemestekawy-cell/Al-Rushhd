@@ -804,6 +804,16 @@ const dateAtNoonInTz = (key, tz) => {
   }
   return new Date(instant);
 };
+/**
+ * Noon `days` civil days after `base` in the chosen place's time zone.
+ * Calendar arithmetic on the civil date, never `+ days * 86400000` ms:
+ * a DST day is 23 or 25 hours, so adding fixed milliseconds from late
+ * evening lands two civil days ahead at spring-forward (skipping a
+ * whole day's Fajr) and on the same civil day again at fall-back
+ * (duplicating a day of prayer notifications).
+ */
+const prayerDateAfterDays = (base, days, tz) =>
+  dateAtNoonInTz(ramadanLib.addDaysKey(ramadanLib.dateKeyInTimeZone(base, tz), days), tz);
 
 const dayOfYear = (d = new Date()) =>
   Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 86400000);
@@ -1133,7 +1143,7 @@ export default function App() {
   const times = useMemo(() => prayerTimesFor({ ...prayerArgs, date: now }), [store.lat, store.lng, effectiveMethod, effectiveMadhab, store.prayerAdjustments, store.tz, now]);
   const next = useMemo(() => {
     for (const k of FIVE_PRAYERS) if (times[k] && times[k] > now) return { key: k, at: times[k] };
-    const tomorrow = prayerTimesFor({ ...prayerArgs, date: new Date(now.getTime() + 86400000) });
+    const tomorrow = prayerTimesFor({ ...prayerArgs, date: prayerDateAfterDays(now, 1, store.tz) });
     return { key: 'fajr', at: tomorrow.fajr };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [times, now, store.lat, store.lng, effectiveMethod, effectiveMadhab, store.prayerAdjustments, store.tz]);
@@ -1229,7 +1239,7 @@ export default function App() {
     if (!anyOn || notifLib.notifPermission() !== 'granted') { notifLib.syncScheduleToSW([]); return undefined; }
     const base = new Date();
     const prayerDays = Array.from({ length: 7 }, (_, i) => {
-      const t = prayerTimesFor({ ...prayerArgs, date: new Date(base.getTime() + i * 86400000) });
+      const t = prayerTimesFor({ ...prayerArgs, date: prayerDateAfterDays(base, i, store.tz) });
       return Object.fromEntries(FIVE_PRAYERS.map((k) => [k, t[k]]));
     });
     const events = notifLib.buildEvents({
