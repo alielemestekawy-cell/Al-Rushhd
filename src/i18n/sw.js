@@ -398,5 +398,12 @@ export default {
   "familyMine": "Mimi",
   "widgetOpenApp": "Fungua Rushd kusasisha",
   "familyLimitReached": "Umefika kikomo cha khatma 20 za familia kwenye kifaa hiki. Futa moja kwanza; hatutafuta khatma yoyote kwa niaba yako.",
-  "storageSaveFailed": "Haikuweza kuhifadhi kwenye kifaa hiki; hifadhi inaweza kuwa imejaa. Mabadiliko yako yamebaki hapa kwa sasa — tenda nafasi, kisha rudi Rushd ili yahifadhiwe."
+  "storageSaveFailed": "Haikuweza kuhifadhi kwenye kifaa hiki; hifadhi inaweza kuwa imejaa. Mabadiliko yako yamebaki hapa kwa sasa — tenda nafasi, kisha rudi Rushd ili yahifadhiwe.",
+  "moreGroupQuranWird": "Qur’ani na Wird",
+  "moreGroupTrackers": "Vifuatiliaji",
+  "moreGroupTools": "Zana",
+  "moreGroupSettingsTrust": "Mipangilio na Uaminifu",
+  "globalSearch": "Tafuta sehemu, dhikr au aya…",
+  "globalSearchHint": "Utafutaji mmoja hufikia sehemu, dhikr au aya yoyote. Utafutaji wa aya huhitaji intaneti isipokuwa zimehifadhiwa.",
+  "searchSections": "Sehemu",
 };

@@ -398,5 +398,12 @@ export default {
   "familyMine": "Saya",
   "widgetOpenApp": "Buka Rushd untuk menyegarkan",
   "familyLimitReached": "Anda telah mencapai batas 20 khatmah keluarga di perangkat ini. Hapus satu dulu; kami tidak akan menghapus khatmah apa pun untuk Anda.",
-  "storageSaveFailed": "Tidak dapat menyimpan di perangkat ini; penyimpanan mungkin penuh. Perubahan Anda tetap di sini untuk sekarang — kosongkan ruang, lalu kembali ke Rushd agar tersimpan."
+  "storageSaveFailed": "Tidak dapat menyimpan di perangkat ini; penyimpanan mungkin penuh. Perubahan Anda tetap di sini untuk sekarang — kosongkan ruang, lalu kembali ke Rushd agar tersimpan.",
+  "moreGroupQuranWird": "Al-Qur’an & Wird",
+  "moreGroupTrackers": "Pelacak",
+  "moreGroupTools": "Alat",
+  "moreGroupSettingsTrust": "Pengaturan & Kepercayaan",
+  "globalSearch": "Cari bagian, dzikir, atau ayat…",
+  "globalSearchHint": "Satu pencarian menjangkau bagian, dzikir, atau ayat apa pun. Pencarian ayat memerlukan internet kecuali sudah tersimpan.",
+  "searchSections": "Bagian",
 };

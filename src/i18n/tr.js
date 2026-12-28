@@ -398,5 +398,12 @@ export default {
   "familyMine": "Ben",
   "widgetOpenApp": "Yenilemek için Rushd’u açın",
   "familyLimitReached": "Bu cihazda 20 aile hatmi sınırına ulaştınız. Önce birini silin; sizin yerinize hiçbir hatmi silmeyeceğiz.",
-  "storageSaveFailed": "Bu cihaza kaydedilemedi; depolama dolu olabilir. Değişiklikleriniz şimdilik burada — biraz yer açıp kaydedilmesi için Rüşd’e dönün."
+  "storageSaveFailed": "Bu cihaza kaydedilemedi; depolama dolu olabilir. Değişiklikleriniz şimdilik burada — biraz yer açıp kaydedilmesi için Rüşd’e dönün.",
+  "moreGroupQuranWird": "Kur’an ve Vird",
+  "moreGroupTrackers": "Takipçiler",
+  "moreGroupTools": "Araçlar",
+  "moreGroupSettingsTrust": "Ayarlar ve Güven",
+  "globalSearch": "Bir bölüm, zikir veya ayet arayın…",
+  "globalSearchHint": "Tek aramayla her bölüme, zikre veya ayete ulaşın. Kayıtlı değilse ayet araması internet ister.",
+  "searchSections": "Bölümler",
 };

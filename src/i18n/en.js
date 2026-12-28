@@ -398,5 +398,12 @@ export default {
   "familyMine": "Me",
   "widgetOpenApp": "Open Rushd to refresh",
   "familyLimitReached": "You have reached the limit of 20 family khatmahs on this device. Delete one first; we will not delete any khatmah for you.",
-  "storageSaveFailed": "Could not save on this device; storage may be full. Your changes are kept here for now — free some space, then return to Rushd so they can save."
+  "storageSaveFailed": "Could not save on this device; storage may be full. Your changes are kept here for now — free some space, then return to Rushd so they can save.",
+  "moreGroupQuranWird": "Qur’an & Wird",
+  "moreGroupTrackers": "Trackers",
+  "moreGroupTools": "Tools",
+  "moreGroupSettingsTrust": "Settings & Trust",
+  "globalSearch": "Search for a section, dhikr, or verse…",
+  "globalSearchHint": "One search reaches any section, dhikr, or verse. Verse search needs internet unless already saved.",
+  "searchSections": "Sections",
 };

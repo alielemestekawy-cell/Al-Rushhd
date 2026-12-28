@@ -398,5 +398,12 @@ export default {
   "familyMine": "Yo",
   "widgetOpenApp": "Abre Rushd para actualizar",
   "familyLimitReached": "Has alcanzado el límite de 20 khatmah familiares en este dispositivo. Borra una primero; no borraremos ninguna por ti.",
-  "storageSaveFailed": "No se pudo guardar en este dispositivo; el almacenamiento puede estar lleno. Tus cambios quedan aquí por ahora: libera espacio y vuelve a Rushd para guardarlos."
+  "storageSaveFailed": "No se pudo guardar en este dispositivo; el almacenamiento puede estar lleno. Tus cambios quedan aquí por ahora: libera espacio y vuelve a Rushd para guardarlos.",
+  "moreGroupQuranWird": "Corán y wird",
+  "moreGroupTrackers": "Registros",
+  "moreGroupTools": "Herramientas",
+  "moreGroupSettingsTrust": "Ajustes y confianza",
+  "globalSearch": "Busca una sección, un dhikr o un versículo…",
+  "globalSearchHint": "Una búsqueda llega a cualquier sección, dhikr o versículo. Buscar versículos necesita internet salvo que ya estén guardados.",
+  "searchSections": "Secciones",
 };

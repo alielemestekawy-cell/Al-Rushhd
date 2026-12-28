@@ -398,5 +398,12 @@ export default {
   "familyMine": "Ako",
   "widgetOpenApp": "Buksan ang Rushd para i-refresh",
   "familyLimitReached": "Naabot mo na ang limit na 20 family khatmah sa device na ito. Burahin muna ang isa; hindi kami magbubura ng khatmah para sa iyo.",
-  "storageSaveFailed": "Hindi mai-save sa device na ito; maaaring puno ang storage. Nandito muna ang mga pagbabago mo — magbakante ng espasyo, saka bumalik sa Rushd para mai-save."
+  "storageSaveFailed": "Hindi mai-save sa device na ito; maaaring puno ang storage. Nandito muna ang mga pagbabago mo — magbakante ng espasyo, saka bumalik sa Rushd para mai-save.",
+  "moreGroupQuranWird": "Qur’an at Wird",
+  "moreGroupTrackers": "Mga Tracker",
+  "moreGroupTools": "Mga Tool",
+  "moreGroupSettingsTrust": "Mga Setting at Tiwala",
+  "globalSearch": "Maghanap ng seksyon, dhikr, o talata…",
+  "globalSearchHint": "Isang paghahanap para sa anumang seksyon, dhikr, o talata. Kailangan ng internet sa paghahanap ng talata maliban kung naka-save na.",
+  "searchSections": "Mga Seksyon",
 };

@@ -398,5 +398,12 @@ export default {
   "familyMine": "Moi",
   "widgetOpenApp": "Ouvrez Rushd pour actualiser",
   "familyLimitReached": "Vous avez atteint la limite de 20 khatmah familiales sur cet appareil. Supprimez-en une d’abord ; nous n’en supprimerons aucune à votre place.",
-  "storageSaveFailed": "Impossible d’enregistrer sur cet appareil ; le stockage est peut-être plein. Vos changements restent ici pour le moment — libérez de l’espace, puis revenez à Rushd pour les enregistrer."
+  "storageSaveFailed": "Impossible d’enregistrer sur cet appareil ; le stockage est peut-être plein. Vos changements restent ici pour le moment — libérez de l’espace, puis revenez à Rushd pour les enregistrer.",
+  "moreGroupQuranWird": "Coran et wird",
+  "moreGroupTrackers": "Suivis",
+  "moreGroupTools": "Outils",
+  "moreGroupSettingsTrust": "Paramètres et confiance",
+  "globalSearch": "Rechercher une section, un dhikr ou un verset…",
+  "globalSearchHint": "Une seule recherche pour toute section, tout dhikr ou tout verset. La recherche de versets nécessite Internet sauf s’ils sont déjà enregistrés.",
+  "searchSections": "Sections",
 };
