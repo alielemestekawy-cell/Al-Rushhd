@@ -7,7 +7,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { recordedAudioUrl, dhikrVoiceAvailable } from '../src/lib/adhkarVoice.js';
+import { recordedAudioUrl, generatedAudioUrl, dhikrVoiceAvailable } from '../src/lib/adhkarVoice.js';
 import { ADHKAR_SABAH, ADHKAR_MASA, HISN_CHAPTERS } from '../src/data/hisn.js';
 import { ADHKAR_SABAH_EXTRA, ADHKAR_MASA_EXTRA } from '../src/data/adhkar-extra.js';
 
@@ -32,9 +32,23 @@ test('additions carry recorded audio only where the wording matches exactly', ()
   assert.equal(recordedAudioUrl(byId.y10), 'https://www.hisnmuslim.com/audio/ar/111.mp3');
   // x8/y8 differ in word order from file 121 and y7's file 93 says
   // "a hundred times in the morning", so none of them may borrow it.
-  for (const id of ['x2', 'x3', 'x4', 'x5', 'x6', 'x7', 'x8',
-    'y1', 'y2', 'y3', 'y4', 'y5', 'y6', 'y7', 'y8']) {
+  // Instead each carries the app-generated voice file reading its own
+  // displayed wording (Ali's note, 2026-12-29: not every dhikr had a
+  // voice); duplicates of the same wording share one file.
+  const generated = { x2: 'x2', x3: 'x3', x4: 'x4', x5: 'x5', x6: 'x6',
+    x7: 'x7', x8: 'x8', y1: 'y1', y2: 'x3', y3: 'x4', y4: 'x5',
+    y5: 'x6', y6: 'x7', y7: 'y7', y8: 'x8' };
+  for (const [id, file] of Object.entries(generated)) {
     assert.equal(recordedAudioUrl(byId[id]), null, id);
+    assert.equal(generatedAudioUrl(byId[id]),
+      `/audio/adhkar-extra/${file}.mp3`, id);
+    assert.equal(dhikrVoiceAvailable(byId[id], false), true, id);
+  }
+  // Every morning/evening dhikr now has a voice with no local device
+  // voice at all (Ali's phone has none).
+  for (const item of [...ADHKAR_SABAH, ...ADHKAR_MASA,
+    ...ADHKAR_SABAH_EXTRA, ...ADHKAR_MASA_EXTRA]) {
+    assert.equal(dhikrVoiceAvailable(item, false), true, item.id);
   }
 });
 
@@ -49,6 +63,10 @@ test('only the documented Hisn source pattern can be played', () => {
   assert.equal(dhikrVoiceAvailable({ audio: 'https://www.hisnmuslim.com/audio/ar/75.mp3' }, false), true);
   assert.equal(dhikrVoiceAvailable({}, true), true);
   assert.equal(dhikrVoiceAvailable({}, false), false);
+  assert.equal(generatedAudioUrl({ generatedAudio: '/audio/adhkar-extra/x2.mp3' }),
+    '/audio/adhkar-extra/x2.mp3');
+  assert.equal(generatedAudioUrl({ generatedAudio: 'https://evil.example/x2.mp3' }), null);
+  assert.equal(generatedAudioUrl({ generatedAudio: '/audio/adhkar-extra/z9.mp3' }), null);
 });
 
 test('app streams on tap only and keeps the local-voice fallback rule', () => {
