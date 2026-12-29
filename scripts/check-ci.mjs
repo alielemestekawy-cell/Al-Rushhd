@@ -370,14 +370,20 @@ check(bundles.ar.adhanFamousLimit.includes('إذنًا صريحًا')
   'adhan famous-voice limit must be explicit in Arabic and English');
 // Ibtihalat was removed at Ali's request (2026-12-29): the section,
 // its component, More/search destination and its strings stay out.
-// Reciter search (Ali, 2026-12-29): the 174-name audio library
-// searches by name in all 15 languages; the two synced-recitation
-// pickers choose between only three reciters, so Ali asked for no
-// search box there — the choice list alone, no filler.
+// Reciter search (Ali, 2026-12-29/30): the 174-name audio library
+// searches by name in all 15 languages through an app-built list —
+// Android Chrome (browser and installed PWA) broke <datalist>, so it
+// must not return. The two synced-recitation pickers choose between
+// only three reciters, so Ali asked for no search box there.
+const reciterPickerSource = read('src/components/ReciterPicker.jsx');
 check((appSource.match(/<ReciterPicker/g) ?? []).length === 3
   && (appSource.match(/search=\{false\}/g) ?? []).length === 2
-  && read('src/components/ReciterPicker.jsx').includes('list="ro"')
-  && read('src/components/ReciterPicker.jsx').includes('onChange(item.value)')
+  && !/<datalist[\s>]/.test(reciterPickerSource)
+  && reciterPickerSource.includes('role="listbox"')
+  && reciterPickerSource.includes('onClick={() => choose(item)}')
+  && reciterPickerSource.includes('onClick={clear}')
+  && reciterPickerSource.includes('clearReciterSearch')
+  && existsSync(join(root, 'src/lib/reciterPicker.js'))
   && !appSource.includes('syncReciterQuery')
   && referenceKeys.includes('reciterSearch') && referenceKeys.includes('clearSearch')
   && read('src/lib/moreSearch.js').includes('filterReciters')

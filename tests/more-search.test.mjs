@@ -13,6 +13,9 @@ import {
 } from '../src/lib/moreSearch.js';
 import { RECITERS } from '../src/data/quran.js';
 import reciterNamesAll from '../src/data/reciter-names-i18n.js';
+import {
+  chooseReciterSearch, clearReciterSearch, reciterSearchText,
+} from '../src/lib/reciterPicker.js';
 
 test('More is four titled groups holding the seventeen destinations once', () => {
   assert.deepEqual(MORE_GROUPS.map((g) => g.id), ['quran', 'trackers', 'tools', 'settings']);
@@ -184,23 +187,42 @@ test('reciter search matches names in all 15 languages', () => {
   assert.equal(filterReciters(syncItems, 'മിശാരി റാശിദ്', syncFields, syncItems[0]).matches.length, 1);
 });
 
-test('choosing a combobox result changes the selected reciter', async () => {
+test('mobile reciter list clears the name and choosing a result changes the reciter', async () => {
   const { readFile } = await import('node:fs/promises');
-  const app = await readFile(new URL('../src/App.jsx', import.meta.url), 'utf8')
-    + await readFile(new URL('../src/components/ReciterPicker.jsx', import.meta.url), 'utf8');
-  // Library is one search combobox; choosing a result calls
-  // onChange with that reciter's value (Ali: typed al-Minshawi,
-  // al-Hawashi played — the separate box filtered but never chose).
-  assert.ok(app.includes('list="ro"'));
-  assert.ok(app.includes('const choose = (item) => { onChange(item.value);'));
-  assert.ok(app.includes('choose(hit)'));
+  const app = await readFile(new URL('../src/App.jsx', import.meta.url), 'utf8');
+  const picker = await readFile(new URL('../src/components/ReciterPicker.jsx', import.meta.url), 'utf8');
+  // Android Chrome (browser and installed PWA) broke the native
+  // <datalist>: the arrow opened nothing and the current name could
+  // not be cleared. The library list is app-built instead.
+  assert.ok(!/<datalist[\s>]/.test(picker));
+  assert.ok(picker.includes('role="listbox"'));
+  assert.ok(picker.includes('role="option"'));
+  assert.ok(picker.includes('onClick={() => choose(item)}'));
+  assert.ok(picker.includes('onClick={clear}'));
+  assert.ok(picker.includes('aria-expanded={open}'));
+  assert.ok(picker.includes("e.key === 'Enter'"));
   // Quran section: both synced pickers have no search at all.
   assert.equal((app.match(/search=\{false\}/g) ?? []).length, 2);
   assert.ok(!app.includes('syncReciterQuery'));
-  // The typed name resolves to al-Minshawi, not the current reciter.
+  // Clearing really empties the box (it must not fall back to the
+  // current name) and opens the full list for a fresh name.
   const items = RECITERS.map((r, i) => ({ value: i, reciter: r }));
   const fields = ({ reciter }) => [reciter.name, reciter.nameEn];
+  const cleared = clearReciterSearch();
+  assert.deepEqual(cleared, { draft: '', query: '', open: true });
+  assert.equal(reciterSearchText(cleared.draft, items[0].reciter.name), '');
+  assert.equal(filterReciters(items, cleared.query, fields, items[0]).matches.length, 174);
+  // Typing after the clear resolves to al-Minshawi, and choosing
+  // that result selects him — not the previously current reciter —
+  // then the box shows his name with the list closed.
   const found = filterReciters(items, 'المنشاوي', fields, items[0]).matches;
   assert.ok(found.length >= 1 && found.every((x) => x.reciter.name.includes('المنشاوي')));
-  assert.notEqual(found[0].value, items[0].value);
+  const chosen = chooseReciterSearch(found[0]);
+  assert.equal(chosen.value, found[0].value);
+  assert.notEqual(chosen.value, items[0].value);
+  assert.deepEqual(
+    { draft: chosen.draft, query: chosen.query, open: chosen.open },
+    { draft: null, query: '', open: false },
+  );
+  assert.equal(reciterSearchText(chosen.draft, found[0].reciter.name), found[0].reciter.name);
 });
