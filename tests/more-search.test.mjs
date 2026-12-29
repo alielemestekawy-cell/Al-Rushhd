@@ -134,7 +134,7 @@ test('reciter search filters by Arabic, English and folded spellings', () => {
   const items = RECITERS.map((r, i) => ({ value: i, reciter: r }));
   const fields = ({ reciter }) => [reciter.name, reciter.nameEn];
   assert.equal(items.length, 174);
-  assert.ok(items.every(({ reciter }) => reciter.nameEn), 'every reciter searchable in English');
+  assert.ok(items.every(({ reciter }) => reciter.nameEn), 'every reciter search in English');
   // Arabic without hamza finds أحمد names; English finds the same people.
   const arabic = filterReciters(items, 'احمد الحواشي', fields, items[0]);
   assert.deepEqual(arabic.matches.map((x) => x.reciter.name), ['أحمد الحواشي']);
@@ -182,4 +182,25 @@ test('reciter search matches names in all 15 languages', () => {
   const syncFields = ({ reciter }) => [reciter.name, ...(reciterNamesAll.sync[reciter.id] ?? [])];
   const syncItems = [{ value: 'ar.alafasy', reciter: { id: 'ar.alafasy', name: 'مشاري راشد العفاسي' } }];
   assert.equal(filterReciters(syncItems, 'മിശാരി റാശിദ്', syncFields, syncItems[0]).matches.length, 1);
+});
+
+test('choosing a combobox result changes the selected reciter', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const app = await readFile(new URL('../src/App.jsx', import.meta.url), 'utf8')
+    + await readFile(new URL('../src/components/ReciterPicker.jsx', import.meta.url), 'utf8');
+  // Library is one search combobox; choosing a result calls
+  // onChange with that reciter's value (Ali: typed al-Minshawi,
+  // al-Hawashi played — the separate box filtered but never chose).
+  assert.ok(app.includes('list="ro"'));
+  assert.ok(app.includes('const choose = (item) => { onChange(item.value);'));
+  assert.ok(app.includes('choose(hit)'));
+  // Quran section: both synced pickers have no search at all.
+  assert.equal((app.match(/search=\{false\}/g) ?? []).length, 2);
+  assert.ok(!app.includes('syncReciterQuery'));
+  // The typed name resolves to al-Minshawi, not the current reciter.
+  const items = RECITERS.map((r, i) => ({ value: i, reciter: r }));
+  const fields = ({ reciter }) => [reciter.name, reciter.nameEn];
+  const found = filterReciters(items, 'المنشاوي', fields, items[0]).matches;
+  assert.ok(found.length >= 1 && found.every((x) => x.reciter.name.includes('المنشاوي')));
+  assert.notEqual(found[0].value, items[0].value);
 });

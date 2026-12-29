@@ -145,10 +145,11 @@ select,input[type=search]{
 }
 .searchbox{display:flex;align-items:center;gap:8px;flex:1;color:var(--gold)}
 .searchbox input{flex:1}
-.reciter-picker{flex:1;min-width:min(320px,100%);display:grid;gap:8px}
-.reciter-picker select{width:100%}
-.reciter-search-row{margin:0}
-.reciter-clear{min-width:44px;min-height:44px;flex:none}
+.rp{flex:1;min-width:min(320px,100%);display:grid;gap:8px}
+.rp select{width:100%}
+.rsr{display:flex;align-items:center;gap:10px}
+.rc{min-width:44px;min-height:44px;flex:none}
+
 .listitem{
   display:block;width:100%;text-align:start;padding:14px 16px;margin:8px 0;
   border:1px solid var(--line-soft);border-radius:16px;

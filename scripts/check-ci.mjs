@@ -337,15 +337,20 @@ check(bundles.ar.adhanFamousLimit.includes('إذنًا صريحًا')
   'adhan famous-voice limit must be explicit in Arabic and English');
 // Ibtihalat was removed at Ali's request (2026-12-29): the section,
 // its component, More/search destination and its strings stay out.
-// Reciter search (Ali, 2026-12-29): every reciter picker searches by
-// name instead of scrolling; the strings exist in all 15 languages
-// (parity above) and the audio-library data carries English names.
+// Reciter search (Ali, 2026-12-29): the 174-name audio library
+// searches by name in all 15 languages; the two synced-recitation
+// pickers choose between only three reciters, so Ali asked for no
+// search box there — the choice list alone, no filler.
 check((appSource.match(/<ReciterPicker/g) ?? []).length === 3
+  && (appSource.match(/search=\{false\}/g) ?? []).length === 2
+  && read('src/components/ReciterPicker.jsx').includes('list="ro"')
+  && read('src/components/ReciterPicker.jsx').includes('onChange(item.value)')
+  && !appSource.includes('syncReciterQuery')
   && referenceKeys.includes('reciterSearch') && referenceKeys.includes('clearSearch')
   && read('src/lib/moreSearch.js').includes('filterReciters')
   && appSource.includes("import('./data/reciter-names-i18n.js')")
   && existsSync(join(root, 'src/data/reciter-names-i18n.js')),
-  'reciter search must stay on all three reciter pickers, in all 15 languages');
+  'reciter combobox must stay in the audio library only, in all 15 languages');
 check(!appSource.includes('IbtihalatSection') && !appSource.includes("'ibtihalat'")
   && !read('src/lib/moreSearch.js').includes("'ibtihalat'")
   && !existsSync(join(root, 'src/components/IbtihalatSection.jsx'))

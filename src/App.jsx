@@ -42,6 +42,7 @@ import { loadContentLocale } from './data/content-i18n/index.js';
 // bundle is what leaves room for the adhan section under the 150KB
 // gzip budget without raising it.
 const AdhanSection = React.lazy(() => import('./components/AdhanSection.jsx'));
+const ReciterPicker = React.lazy(() => import('./components/ReciterPicker.jsx'));
 let nativeNotifPromise = null;
 let offlinePromise = null;
 const loadOffline = () => {
@@ -831,37 +832,6 @@ function SearchBox({ value, onChange, placeholder, onEnter }) {
     </label>
   );
 }
-/* Reciter search (Ali, 2026-12-29): type a favourite reciter's name
-   instead of scrolling the list. Used by every reciter picker — the
-   174-name audio library and both synced-recitation pickers. Search
-   matches the interface-language, Arabic and English names with the
-   shared folding (hamza/tashkeel/accents ignored); the current
-   selection stays visible even when it does not match, and clearing
-   the search brings the full list back. */
-function ReciterPicker({ items, value, onChange, nameOf, fieldsOf, query, setQuery, labels }) {
-  const current = items.find((item) => item.value === value) ?? null;
-  const { matches, options } = moreSearchLib.filterReciters(items, query, fieldsOf, current);
-  const searching = query.trim().length > 0;
-  return (
-    <div className="reciter-picker">
-      <div className="row reciter-search-row">
-        <SearchBox value={query} onChange={setQuery} placeholder={labels.search} />
-        {searching && (
-          <button type="button" className="reciter-clear" aria-label={labels.clear}
-            onClick={() => setQuery('')}>✕</button>
-        )}
-      </div>
-      <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={labels.reciters}>
-        {options.map((item) => (
-          <option key={item.value} value={item.value}>{nameOf(item.reciter)}</option>
-        ))}
-      </select>
-      {searching && (matches.length
-        ? <p className="notice" role="status">{labels.count(matches.length)} {labels.results}</p>
-        : <Empty text={labels.noResults} hint={labels.hint} />)}
-    </div>
-  );
-}
 // Highlight the matched words inside a search result, as plain React
 // text (never HTML), case-insensitively for translation searches.
 function HighlightedText({ text, query }) {
@@ -1284,7 +1254,6 @@ export default function App({ initialStrings = null } = {}) {
   const [verseQueryUsed, setVerseQueryUsed] = useState(''); // spelling that matched, for highlighting
   const [reciterIdx, setReciterIdx] = useState(0);
   const [reciterQuery, setReciterQuery] = useState('');
-  const [syncReciterQuery, setSyncReciterQuery] = useState('');
   // Reciter names in all 15 languages (Ali, 2026-12-29): a small lazy
   // index loaded on the first reciter search, so searching matches a
   // name written in any language without loading every language's
@@ -1292,12 +1261,12 @@ export default function App({ initialStrings = null } = {}) {
   const [reciterNamesAll, setReciterNamesAll] = useState(null);
   const reciterNamesLoadRef = useRef(false);
   useEffect(() => {
-    if ((!reciterQuery.trim() && !syncReciterQuery.trim()) || reciterNamesAll || reciterNamesLoadRef.current) return;
+    if (!reciterQuery.trim() || reciterNamesAll || reciterNamesLoadRef.current) return;
     reciterNamesLoadRef.current = true;
     import('./data/reciter-names-i18n.js')
       .then((m) => setReciterNamesAll(m.default ?? null))
       .catch(() => { reciterNamesLoadRef.current = false; });
-  }, [reciterQuery, syncReciterQuery, reciterNamesAll]);
+  }, [reciterQuery, reciterNamesAll]);
   const [adhkarQuery, setAdhkarQuery] = useState('');
   const [adhkarFavsOnly, setAdhkarFavsOnly] = useState(false);
   const [hisnFavsOnly, setHisnFavsOnly] = useState(false);
@@ -1587,7 +1556,7 @@ export default function App({ initialStrings = null } = {}) {
     : (contentLocale?.syncReciters?.[reciter?.id] || reciter?.name));
   const reciterPickerLabels = {
     search: tr('reciterSearch'), clear: tr('clearSearch'), reciters: tr('reciters'),
-    results: tr('searchResults'), noResults: tr('noResults'), hint: tr('emptySearchHint'),
+    results: tr('searchResults'), noResults: tr('noResults'),
     count: (n) => fmtNum(lang, n),
   };
   const reciterFieldsOf = (nameOf) => ({ reciter }) => [
@@ -3391,12 +3360,12 @@ export default function App({ initialStrings = null } = {}) {
             </span>
           </div>
           <div className="row spread"><span>{tr('syncedRecitation')}</span>
-            <ReciterPicker
+            <React.Suspense fallback={null}><ReciterPicker
               items={quranApi.SYNC_RECITERS.map((r) => ({ value: r.id, reciter: r }))}
               value={syncEdition}
               onChange={(v) => { setSyncEdition(v); if (playingAyah !== null) playAyah(playingAyah, v); }}
               nameOf={syncReciterNameOf} fieldsOf={reciterFieldsOf(syncReciterNameOf)}
-              query={syncReciterQuery} setQuery={setSyncReciterQuery} labels={reciterPickerLabels} />
+              search={false} labels={reciterPickerLabels} /></React.Suspense>
           </div>
         </div>
       )}
@@ -4207,12 +4176,12 @@ export default function App({ initialStrings = null } = {}) {
             <div className="card">
               <h3>{tr('syncedRecitation')}</h3>
               <div className="row syncbar">
-                <ReciterPicker
+                <React.Suspense fallback={null}><ReciterPicker
                   items={quranApi.SYNC_RECITERS.map((r) => ({ value: r.id, reciter: r }))}
                   value={syncEdition}
                   onChange={(v) => { setSyncEdition(v); if (playingAyah !== null) playAyah(playingAyah, v); }}
                   nameOf={syncReciterNameOf} fieldsOf={reciterFieldsOf(syncReciterNameOf)}
-                  query={syncReciterQuery} setQuery={setSyncReciterQuery} labels={reciterPickerLabels} />
+                  search={false} labels={reciterPickerLabels} /></React.Suspense>
                 {playingAyah === null ? (
                   <button className="primary" disabled={!ayahs.length} onClick={() => playAyah(targetAyah)}>
                     <Icon name="play" size={16} /> {tr('playFromHere')} · {tr('verse')} {fmtNum(lang, targetAyah)}
@@ -4675,11 +4644,11 @@ export default function App({ initialStrings = null } = {}) {
           <h2>{tr('audioLibrary')}</h2>
           <p className="notice">{tr('syncedNote')}</p>
           <h3>{tr('reciters')} ({fmtNum(lang, RECITERS.length)})</h3>
-          <ReciterPicker
+          <React.Suspense fallback={null}><ReciterPicker
             items={RECITERS.map((r, i) => ({ value: i, reciter: r }))}
             value={reciterIdx} onChange={(v) => setReciterIdx(Number(v))}
             nameOf={reciterNameOf} fieldsOf={reciterFieldsOf(reciterNameOf)}
-            query={reciterQuery} setQuery={setReciterQuery} labels={reciterPickerLabels} />
+            query={reciterQuery} setQuery={setReciterQuery} labels={reciterPickerLabels} /></React.Suspense>
           <div className="row">
             <select value={audioSurah} onChange={(e) => setAudioSurah(Number(e.target.value))} aria-label={tr('surahs')}>
               {SURAHS.map((s) => <option key={s.n} value={s.n}>{fmtNum(lang, s.n)}. {s.name}{lang !== 'ar' && surahMeaningOf(s) ? ` — ${surahMeaningOf(s)}` : ''}</option>)}
