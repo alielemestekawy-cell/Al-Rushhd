@@ -140,3 +140,43 @@ test('exact-alarm manifest patch is inserted once and fails loudly without ancho
   assert.equal(patchAndroidManifestForExactAlarm(once), once);
   assert.throws(() => patchAndroidManifestForExactAlarm('<manifest>'), /anchor/);
 });
+
+test('at-time prayer alerts use selected adhan channel/sound, reminders do not', async () => {
+  const prayer = { ...event('prayer-fajr', 10), kind: 'prayer', prayer: 'fajr', before: 0 };
+  const before = { ...event('prayer-fajr-before', 5), kind: 'prayer', prayer: 'fajr', before: 5 };
+  const custom = event('custom', 7);
+  const options = {
+    adhanVoiceId: 'aaqib-azeez',
+    adhanSoundResource: 'adhan_aaqib_azeez',
+    adhanChannelName: 'Prayer adhan',
+  };
+  const converted = toNativeNotifications([prayer, before, custom], NOW, options);
+  const byKey = Object.fromEntries(converted.map((n) => [n.extra.key, n]));
+  assert.equal(byKey['prayer-fajr'].channelId, 'rushd-prayer-aaqib-azeez');
+  assert.equal(byKey['prayer-fajr'].sound, 'adhan_aaqib_azeez');
+  assert.equal(byKey['prayer-fajr-before'].channelId, NATIVE_NOTIFICATION_CHANNEL_ID);
+  assert.equal(byKey['prayer-fajr-before'].sound, undefined);
+  assert.equal(byKey.custom.channelId, NATIVE_NOTIFICATION_CHANNEL_ID);
+
+  // Without bundled raw resources no channel references a missing sound.
+  const unbundled = toNativeNotifications([prayer], NOW, { adhanVoiceId: 'aaqib-azeez' });
+  assert.equal(unbundled[0].channelId, NATIVE_NOTIFICATION_CHANNEL_ID);
+  assert.equal(unbundled[0].sound, undefined);
+
+  const plugin = fakePlugin();
+  const bridge = createNativeNotificationBridge(async () => plugin);
+  await bridge.sync([prayer], { now: NOW, channelName: 'Reminders', ...options });
+  const channels = plugin.calls.filter(([name]) => name === 'channel').map(([, c]) => c);
+  assert.deepEqual(channels.map((c) => c.id), [NATIVE_NOTIFICATION_CHANNEL_ID, 'rushd-prayer-aaqib-azeez']);
+  assert.equal(channels[1].sound, 'adhan_aaqib_azeez');
+  // Changing voice re-arms on the new voice channel (channel sounds
+  // are immutable, so the signature must change with the voice).
+  const changed = await bridge.sync([prayer], {
+    now: NOW,
+    channelName: 'Reminders',
+    adhanVoiceId: 'galata-istanbul',
+    adhanSoundResource: 'adhan_galata_istanbul',
+    adhanChannelName: 'Prayer adhan',
+  });
+  assert.equal(changed.skipped, false);
+});

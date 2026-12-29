@@ -11,15 +11,15 @@ import {
   searchSurahs,
 } from '../src/lib/moreSearch.js';
 
-test('More is four titled groups holding the sixteen destinations once', () => {
+test('More is four titled groups holding the seventeen destinations once', () => {
   assert.deepEqual(MORE_GROUPS.map((g) => g.id), ['quran', 'trackers', 'tools', 'settings']);
   assert.deepEqual(MORE_GROUPS.map((g) => g.labelKey), [
     'moreGroupQuranWird', 'moreGroupTrackers', 'moreGroupTools', 'moreGroupSettingsTrust',
   ]);
-  assert.equal(MORE_ITEM_IDS.length, 16);
-  assert.equal(new Set(MORE_ITEM_IDS).size, 16);
+  assert.equal(MORE_ITEM_IDS.length, 17);
+  assert.equal(new Set(MORE_ITEM_IDS).size, 17);
   assert.deepEqual([...MORE_ITEM_IDS].sort(), [
-    'audio', 'duas', 'family', 'greats', 'khatmah', 'library', 'notifications',
+    'adhan', 'audio', 'duas', 'family', 'greats', 'khatmah', 'library', 'notifications',
     'offline', 'qibla', 'quran', 'ramadan', 'settings', 'tasbih',
     'todos', 'tracker', 'trust',
   ]);
