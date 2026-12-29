@@ -248,7 +248,7 @@ export default {
   "stopListening": "Sesi durdur",
   "adhkarVoice": "Zikir sesi",
   "voiceRate": "Konuşma hızı",
-  "adhkarVoiceNote": "Ses, Hisn al-Muslim kaynağından (hisnmuslim.com) kaydedilmiş insan okumasıdır; yalnızca «Zikri dinle»ye dokununca yayınlanır ve bağlantı ister, bu yüzden kaynak bağlantı isteğini her web sitesi gibi görür. Zikir metni veya cihazınızdan veri gönderilmez; hesap veya izleme yoktur. Sabah/akşam eklerinden birkaçının kayıtlı dosyası yoktur, varsa cihazın yerel Arapça sesiyle okunur.",
+  "adhkarVoiceNote": "Ses, Hisn al-Muslim kaynağından (hisnmuslim.com) kaydedilmiş insan okumasıdır; yalnızca «Zikri dinle»ye dokununca yayınlanır ve bağlantı ister, bu yüzden kaynak bağlantı isteğini her web sitesi gibi görür. Zikir metni veya cihazınızdan veri gönderilmez; hesap veya izleme yoktur. Kendi ifadesiyle kayıtlı dosyası olmayan sabah/akşam eklerinin, gösterilen ifadenin kendisini okuyan, uygulama tarafından üretilmiş Arapça sesi vardır; bu üretilmiş bir sestir, insan kaydı değildir.",
   "adhkarVoiceUnavailable": "Bu zikrin kayıtlı ses dosyası yok ve bu cihazda yerel Arapça ses de yok; bu yüzden onun için ses burada kullanılamıyor.",
   "dailyGoal": "Birleşik günlük hedef",
   "dailyGoalNote": "Üç eşit sütundan tek hedef: beş vakit namaz, sabah ve akşam zikirleri ve okuma ile ezberde Kur’an. Her sütunda bir şey yapılarak hedefin üçte ikisine ulaşıldığında gün seriye sayılır. Her yedi günde bir kaçırılan gün seriyi bozmaz ve seriye eklenmez; devam eden bugün seriyi asla bozmaz. Bunların hepsi yalnızca cihazınızda saklanır.",

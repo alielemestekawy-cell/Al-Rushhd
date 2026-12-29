@@ -248,7 +248,7 @@ export default {
   "stopListening": "Detener la voz",
   "adhkarVoice": "Voz de adhkar",
   "voiceRate": "Velocidad de voz",
-  "adhkarVoiceNote": "La voz es una lectura humana grabada de la fuente Hisn al-Muslim (hisnmuslim.com), que se transmite solo al tocar «Escuchar el dhikr» y necesita conexión, por lo que la fuente ve la solicitud de conexión como cualquier sitio web; no se envía el texto del dhikr ni datos de tu dispositivo, sin cuenta ni seguimiento. Algunos añadidos de la mañana y la tarde no tienen archivo grabado, así que usan una voz árabe local del dispositivo si existe.",
+  "adhkarVoiceNote": "La voz es una lectura humana grabada de la fuente Hisn al-Muslim (hisnmuslim.com), que se transmite solo al tocar «Escuchar el dhikr» y necesita conexión, por lo que la fuente ve la solicitud de conexión como cualquier sitio web; no se envía el texto del dhikr ni datos de tu dispositivo, sin cuenta ni seguimiento. Los añadidos de la mañana y la tarde sin archivo grabado en su redacción tienen una voz árabe generada por la aplicación que lee la redacción mostrada; es una voz generada, no una grabación humana.",
   "adhkarVoiceUnavailable": "Este dhikr no tiene archivo de audio grabado y este dispositivo no tiene voz árabe local, así que la voz no está disponible para él aquí.",
   "dailyGoal": "Objetivo diario unificado",
   "dailyGoalNote": "Un solo objetivo de tres pilares iguales: las cinco oraciones, los adhkar de la mañana y la tarde, y el Corán en lectura y memorización. Un día cuenta en la racha al llegar a dos tercios del objetivo con algo hecho en cada pilar. Un día perdido cada siete no rompe la racha ni se suma a ella, y el día en curso nunca la rompe. Todo se guarda solo en tu dispositivo.",

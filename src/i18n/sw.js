@@ -248,7 +248,7 @@ export default {
   "stopListening": "Sitisha sauti",
   "adhkarVoice": "Sauti ya adhkar",
   "voiceRate": "Kasi ya usemi",
-  "adhkarVoiceNote": "Sauti ni usomaji wa binadamu uliorekodiwa kutoka chanzo cha Hisn al-Muslim (hisnmuslim.com), hutiririshwa tu unapogusa “Sikiliza dhikri” na huhitaji muunganisho, hivyo chanzo huona ombi la muunganisho kama tovuti yoyote; maandishi ya dhikri wala data kutoka kifaa chako hayatumiwi, hakuna akaunti wala ufuatiliaji. Nyongeza chache za asubuhi/jioni hazina faili iliyorekodiwa, hutumia sauti ya Kiarabu ya ndani ya kifaa ikiwa ipo.",
+  "adhkarVoiceNote": "Sauti ni usomaji wa binadamu uliorekodiwa kutoka chanzo cha Hisn al-Muslim (hisnmuslim.com), hutiririshwa tu unapogusa “Sikiliza dhikri” na huhitaji muunganisho, hivyo chanzo huona ombi la muunganisho kama tovuti yoyote; maandishi ya dhikri wala data kutoka kifaa chako hayatumiwi, hakuna akaunti wala ufuatiliaji. Nyongeza za asubuhi/jioni zisizo na faili iliyorekodiwa kwa maneno yake zina sauti ya Kiarabu iliyotengenezwa na programu inayosoma maneno yanayoonyeshwa yenyewe; ni sauti iliyotengenezwa, si rekodi ya binadamu.",
   "adhkarVoiceUnavailable": "Dhikri hii haina faili ya sauti iliyorekodiwa na kifaa hiki hakina sauti ya Kiarabu ya ndani, kwa hiyo sauti haipatikani kwake hapa.",
   "dailyGoal": "Lengo la kila siku lililounganishwa",
   "dailyGoalNote": "Lengo moja la nguzo tatu sawa: sala tano, adhkar za asubuhi na jioni, na Qur’an katika kusoma na kuhifadhi. Siku huhesabiwa katika mfululizo inapofikia theluthi mbili ya lengo huku kukiwa na kilichofanywa katika kila nguzo. Siku moja iliyokosekana katika kila siku saba haivunji mfululizo wala haiuongezi, na leo inayoendelea haiuvunji kamwe. Yote haya huhifadhiwa kwenye kifaa chako pekee.",

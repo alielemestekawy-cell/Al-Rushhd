@@ -248,7 +248,7 @@ export default {
   "stopListening": "Stop voice",
   "adhkarVoice": "Adhkar voice",
   "voiceRate": "Speech rate",
-  "adhkarVoiceNote": "The voice is a recorded human reading from the Hisn al-Muslim source (hisnmuslim.com), streamed only when you tap “Listen to the dhikr” and needing a connection, so the source sees the connection request like any website; no dhikr text or data from your device is sent, and there is no account or tracking. A few morning/evening additions have no recorded file, so they use a local Arabic voice on your device if one exists.",
+  "adhkarVoiceNote": "The voice is a recorded human reading from the Hisn al-Muslim source (hisnmuslim.com), streamed only when you tap “Listen to the dhikr” and needing a connection, so the source sees the connection request like any website; no dhikr text or data from your device is sent, and there is no account or tracking. The morning/evening additions with no recorded file in their wording have an app-generated Arabic voice reading the displayed wording itself; it is generated, not a human recording.",
   "adhkarVoiceUnavailable": "This dhikr has no recorded audio file and this device has no local Arabic voice, so voice is unavailable for it here.",
   "dailyGoal": "Unified daily goal",
   "dailyGoalNote": "One goal of three equal pillars: the five prayers, morning and evening adhkar, and the Qur’an in reading and memorization. A day counts toward the streak at two thirds of the goal with something done in every pillar. One missed day in every seven does not break the streak and does not add to it, and today in progress never breaks it. All of this is stored on your device only.",

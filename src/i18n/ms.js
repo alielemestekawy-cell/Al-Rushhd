@@ -248,7 +248,7 @@ export default {
   "stopListening": "Hentikan suara",
   "adhkarVoice": "Suara zikir",
   "voiceRate": "Kelajuan pertuturan",
-  "adhkarVoiceNote": "Suara ini ialah bacaan manusia yang dirakam daripada sumber Hisn al-Muslim (hisnmuslim.com), distrim hanya apabila anda mengetik “Dengar zikir” dan memerlukan sambungan, jadi sumber melihat permintaan sambungan seperti mana-mana laman web; teks zikir atau data daripada peranti anda tidak dihantar, tanpa akaun atau penjejakan. Beberapa tambahan pagi/petang tiada fail rakaman, jadi menggunakan suara Arab tempatan peranti jika ada.",
+  "adhkarVoiceNote": "Suara ini ialah bacaan manusia yang dirakam daripada sumber Hisn al-Muslim (hisnmuslim.com), distrim hanya apabila anda mengetik “Dengar zikir” dan memerlukan sambungan, jadi sumber melihat permintaan sambungan seperti mana-mana laman web; teks zikir atau data daripada peranti anda tidak dihantar, tanpa akaun atau penjejakan. Tambahan pagi/petang yang tiada fail rakaman dalam lafaznya mempunyai suara Arab janaan aplikasi yang membaca lafaz yang dipaparkan itu sendiri; ia suara janaan, bukan rakaman manusia.",
   "adhkarVoiceUnavailable": "Zikir ini tiada fail audio rakaman dan peranti ini tiada suara Arab tempatan, jadi suara tidak tersedia untuknya di sini.",
   "dailyGoal": "Sasaran harian bersepadu",
   "dailyGoalNote": "Satu sasaran daripada tiga tiang yang sama: solat lima waktu, zikir pagi dan petang, dan al-Quran dalam bacaan dan hafalan. Satu hari dikira dalam rentetan apabila mencapai dua pertiga sasaran dengan sesuatu dilakukan pada setiap tiang. Satu hari terlepas dalam setiap tujuh hari tidak memutuskan rentetan dan tidak menambahnya, dan hari ini yang sedang berjalan tidak pernah memutuskannya. Semua ini disimpan pada peranti anda sahaja.",
