@@ -831,6 +831,37 @@ function SearchBox({ value, onChange, placeholder, onEnter }) {
     </label>
   );
 }
+/* Reciter search (Ali, 2026-12-29): type a favourite reciter's name
+   instead of scrolling the list. Used by every reciter picker — the
+   174-name audio library and both synced-recitation pickers. Search
+   matches the interface-language, Arabic and English names with the
+   shared folding (hamza/tashkeel/accents ignored); the current
+   selection stays visible even when it does not match, and clearing
+   the search brings the full list back. */
+function ReciterPicker({ items, value, onChange, nameOf, fieldsOf, query, setQuery, labels }) {
+  const current = items.find((item) => item.value === value) ?? null;
+  const { matches, options } = moreSearchLib.filterReciters(items, query, fieldsOf, current);
+  const searching = query.trim().length > 0;
+  return (
+    <div className="reciter-picker">
+      <div className="row reciter-search-row">
+        <SearchBox value={query} onChange={setQuery} placeholder={labels.search} />
+        {searching && (
+          <button type="button" className="reciter-clear" aria-label={labels.clear}
+            onClick={() => setQuery('')}>✕</button>
+        )}
+      </div>
+      <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={labels.reciters}>
+        {options.map((item) => (
+          <option key={item.value} value={item.value}>{nameOf(item.reciter)}</option>
+        ))}
+      </select>
+      {searching && (matches.length
+        ? <p className="notice" role="status">{labels.count(matches.length)} {labels.results}</p>
+        : <Empty text={labels.noResults} hint={labels.hint} />)}
+    </div>
+  );
+}
 // Highlight the matched words inside a search result, as plain React
 // text (never HTML), case-insensitively for translation searches.
 function HighlightedText({ text, query }) {
@@ -1252,6 +1283,8 @@ export default function App({ initialStrings = null } = {}) {
   const [verseSearchScope, setVerseSearchScope] = useState('all'); // 'all' | 'surah'
   const [verseQueryUsed, setVerseQueryUsed] = useState(''); // spelling that matched, for highlighting
   const [reciterIdx, setReciterIdx] = useState(0);
+  const [reciterQuery, setReciterQuery] = useState('');
+  const [syncReciterQuery, setSyncReciterQuery] = useState('');
   const [adhkarQuery, setAdhkarQuery] = useState('');
   const [adhkarFavsOnly, setAdhkarFavsOnly] = useState(false);
   const [hisnFavsOnly, setHisnFavsOnly] = useState(false);
@@ -1527,6 +1560,12 @@ export default function App({ initialStrings = null } = {}) {
   const syncReciterNameOf = (reciter) => (lang === 'ar'
     ? reciter?.name
     : (contentLocale?.syncReciters?.[reciter?.id] || reciter?.name));
+  const reciterPickerLabels = {
+    search: tr('reciterSearch'), clear: tr('clearSearch'), reciters: tr('reciters'),
+    results: tr('searchResults'), noResults: tr('noResults'), hint: tr('emptySearchHint'),
+    count: (n) => fmtNum(lang, n),
+  };
+  const reciterFieldsOf = (nameOf) => ({ reciter }) => [nameOf(reciter), reciter?.name, reciter?.nameEn];
   const renderMeaning = (item) => {
     if (lang === 'ar') return null;
     const local = contentLocale?.meanings?.[String(item?.id)];
@@ -3305,12 +3344,14 @@ export default function App({ initialStrings = null } = {}) {
               ))}
             </span>
           </div>
-          <label className="row spread">{tr('syncedRecitation')}
-            <select value={syncEdition} aria-label={tr('reciters')}
-              onChange={(e) => { setSyncEdition(e.target.value); if (playingAyah !== null) playAyah(playingAyah, e.target.value); }}>
-              {quranApi.SYNC_RECITERS.map((r) => <option key={r.id} value={r.id}>{syncReciterNameOf(r)}</option>)}
-            </select>
-          </label>
+          <div className="row spread"><span>{tr('syncedRecitation')}</span>
+            <ReciterPicker
+              items={quranApi.SYNC_RECITERS.map((r) => ({ value: r.id, reciter: r }))}
+              value={syncEdition}
+              onChange={(v) => { setSyncEdition(v); if (playingAyah !== null) playAyah(playingAyah, v); }}
+              nameOf={syncReciterNameOf} fieldsOf={reciterFieldsOf(syncReciterNameOf)}
+              query={syncReciterQuery} setQuery={setSyncReciterQuery} labels={reciterPickerLabels} />
+          </div>
         </div>
       )}
     </div>
@@ -4108,10 +4149,12 @@ export default function App({ initialStrings = null } = {}) {
             <div className="card">
               <h3>{tr('syncedRecitation')}</h3>
               <div className="row syncbar">
-                <select value={syncEdition} aria-label={tr('reciters')}
-                  onChange={(e) => { setSyncEdition(e.target.value); if (playingAyah !== null) playAyah(playingAyah, e.target.value); }}>
-                  {quranApi.SYNC_RECITERS.map((r) => <option key={r.id} value={r.id}>{syncReciterNameOf(r)}</option>)}
-                </select>
+                <ReciterPicker
+                  items={quranApi.SYNC_RECITERS.map((r) => ({ value: r.id, reciter: r }))}
+                  value={syncEdition}
+                  onChange={(v) => { setSyncEdition(v); if (playingAyah !== null) playAyah(playingAyah, v); }}
+                  nameOf={syncReciterNameOf} fieldsOf={reciterFieldsOf(syncReciterNameOf)}
+                  query={syncReciterQuery} setQuery={setSyncReciterQuery} labels={reciterPickerLabels} />
                 {playingAyah === null ? (
                   <button className="primary" disabled={!ayahs.length} onClick={() => playAyah(targetAyah)}>
                     <Icon name="play" size={16} /> {tr('playFromHere')} · {tr('verse')} {fmtNum(lang, targetAyah)}
@@ -4574,9 +4617,11 @@ export default function App({ initialStrings = null } = {}) {
           <h2>{tr('audioLibrary')}</h2>
           <p className="notice">{tr('syncedNote')}</p>
           <h3>{tr('reciters')} ({fmtNum(lang, RECITERS.length)})</h3>
-          <select value={reciterIdx} onChange={(e) => setReciterIdx(Number(e.target.value))} aria-label={tr('reciters')}>
-            {RECITERS.map((r, i) => <option key={i} value={i}>{reciterNameOf(r)}</option>)}
-          </select>
+          <ReciterPicker
+            items={RECITERS.map((r, i) => ({ value: i, reciter: r }))}
+            value={reciterIdx} onChange={(v) => setReciterIdx(Number(v))}
+            nameOf={reciterNameOf} fieldsOf={reciterFieldsOf(reciterNameOf)}
+            query={reciterQuery} setQuery={setReciterQuery} labels={reciterPickerLabels} />
           <div className="row">
             <select value={audioSurah} onChange={(e) => setAudioSurah(Number(e.target.value))} aria-label={tr('surahs')}>
               {SURAHS.map((s) => <option key={s.n} value={s.n}>{fmtNum(lang, s.n)}. {s.name}{lang !== 'ar' && surahMeaningOf(s) ? ` — ${surahMeaningOf(s)}` : ''}</option>)}
