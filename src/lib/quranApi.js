@@ -2,7 +2,6 @@
 // Recitation audio streams from MP3Quran CDN URLs in data/quran.js.
 // When the user downloaded the offline Qur'an pack (lib/offline.js),
 // surahs are read from IndexedDB first and work with no internet.
-import { readQuranPackSurah } from './offline.js';
 import { readDisposableCache, writeDisposableCache } from './storage.js';
 const EDITIONS = { ar: null, en: 'en.sahih', ur: 'ur.jalandhry', bn: 'bn.bengali', ml: 'ml.abdulhameed', hi: 'hi.farooq', fr: 'fr.hamidullah', es: 'es.cortes', tr: 'tr.diyanet', fa: 'fa.ayati', id: 'id.indonesian', ms: 'ms.basmeih', sw: 'sw.barwani', fil: null, ne: null };
 export const editionFor = (lang) => EDITIONS[lang] ?? null;
@@ -21,7 +20,11 @@ const SURAH_STORE = 'al-rushd-surahs-v3'; // v3: ayahs also carry the global num
 // store write may evict it entirely (src/lib/storage.js).
 function readSurahCache() { return readDisposableCache(localStorage, SURAH_STORE); }
 export async function fetchSurah(number, lang) {
-  const packed = await readQuranPackSurah(number, lang, editionFor(lang)).catch(() => null);
+  // Offline-pack helpers are a lazy chunk (initial-bundle budget);
+  // they are only needed when a surah is actually opened.
+  const packed = await import('./offline.js')
+    .then((m) => m.readQuranPackSurah(number, lang, editionFor(lang)))
+    .catch(() => null);
   if (packed) return packed;
   const key = `${number}:${lang}`;
   const stored = readSurahCache();

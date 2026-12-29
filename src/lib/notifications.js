@@ -217,9 +217,9 @@ export function atTime(base, hhmm, dayOffset = 0) {
 export function buildEvents({ settings, days = 7, now = new Date(), prayerDays = [], labels, todos = [] }) {
   const s = normalizeNotifications(settings);
   const events = [];
-  const push = (key, at, title, body) => {
+  const push = (key, at, title, body, meta = {}) => {
     if (at && at.getTime() > now.getTime()) {
-      events.push({ key, at: at.getTime(), title, body, url: '/' });
+      events.push({ key, at: at.getTime(), title, body, url: '/', ...meta });
     }
   };
 
@@ -241,6 +241,10 @@ export function buildEvents({ settings, days = 7, now = new Date(), prayerDays =
           when,
           labels.prayerTitle(prayer),
           labels.prayerBody(prayer, at, before),
+          // Android uses this to give only the at-time prayer alert
+          // the selected licensed adhan sound; before-time reminders
+          // keep the default reminder sound.
+          { kind: 'prayer', prayer, before },
         );
       }
     }

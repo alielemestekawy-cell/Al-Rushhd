@@ -9,6 +9,14 @@
 
 export const NATIVE_NOTIFICATION_CHANNEL_ID = 'rushd-reminders';
 
+// Android notification-channel sounds are immutable after a channel is
+// created, so each licensed adhan voice gets its own prayer channel.
+// Changing the selected voice therefore schedules at-time prayer
+// alerts on that voice's channel instead of trying (and failing) to
+// mutate the sound of an existing channel.
+export const prayerAdhanChannelId = (voiceId) =>
+  `rushd-prayer-${String(voiceId ?? '').replace(/[^a-z0-9-]/gi, '-').toLowerCase() || 'adhan'}`;
+
 const cleanText = (value, max) => String(value ?? '').trim().slice(0, max);
 
 /**
@@ -32,7 +40,7 @@ export function nativeNotificationId(key) {
  * dropped, duplicate keys collapse to the last copy, and the Android
  * 32-bit id space is probed deterministically if two keys collide.
  */
-export function toNativeNotifications(events, now = Date.now()) {
+export function toNativeNotifications(events, now = Date.now(), options = {}) {
   const byKey = new Map();
   for (const event of Array.isArray(events) ? events : []) {
     const at = Number(event?.at);
@@ -40,7 +48,12 @@ export function toNativeNotifications(events, now = Date.now()) {
     const title = cleanText(event?.title, 160);
     const body = cleanText(event?.body, 500);
     if (!key || !title || !body || !Number.isFinite(at) || at <= now) continue;
-    byKey.set(key, { key, at: Math.round(at), title, body, url: cleanText(event?.url, 240) || '/' });
+      byKey.set(key, {
+        key, at: Math.round(at), title, body,
+        url: cleanText(event?.url, 240) || '/',
+        kind: cleanText(event?.kind, 40),
+        before: Number(event?.before) || 0,
+      });
   }
 
   const usedIds = new Set();
@@ -51,12 +64,17 @@ export function toNativeNotifications(events, now = Date.now()) {
       let id = nativeNotificationId(event.key);
       while (usedIds.has(id)) id = id === 0x7fffffff ? 1 : id + 1;
       usedIds.add(id);
+      const useAdhanSound = Boolean(options.adhanSoundResource)
+        && event.kind === 'prayer' && event.before === 0;
       return {
         id,
         title: event.title,
         body: event.body,
         largeBody: event.body,
-        channelId: NATIVE_NOTIFICATION_CHANNEL_ID,
+        channelId: useAdhanSound
+          ? prayerAdhanChannelId(options.adhanVoiceId)
+          : NATIVE_NOTIFICATION_CHANNEL_ID,
+        ...(useAdhanSound ? { sound: cleanText(options.adhanSoundResource, 120) } : {}),
         autoCancel: true,
         iconColor: '#C9A227',
         schedule: { at: new Date(event.at), allowWhileIdle: true },
@@ -146,7 +164,7 @@ export function createNativeNotificationBridge(loadPlugin = loadCapacitorLocalNo
     }
   }
 
-  const ensureChannel = async (native, channelName, channelDescription) => {
+  const ensureChannel = async (native, channelName, channelDescription, options = {}) => {
     await native.createChannel({
       id: NATIVE_NOTIFICATION_CHANNEL_ID,
       name: cleanText(channelName, 80) || 'Rushd reminders',
@@ -155,6 +173,21 @@ export function createNativeNotificationBridge(loadPlugin = loadCapacitorLocalNo
       visibility: 0, // VISIBILITY_PRIVATE on the lock screen.
       vibration: true,
     });
+    // Prayer-at-time channel with the selected licensed adhan as its
+    // sound. `sound` is the Android raw-resource name (no extension)
+    // bundled by scripts/install-android-adhan-sounds.mjs; App.jsx
+    // only passes it when that bundling actually happened.
+    if (options.adhanSoundResource) {
+      await native.createChannel({
+        id: prayerAdhanChannelId(options.adhanVoiceId),
+        name: cleanText(options.adhanChannelName, 80) || 'Prayer adhan',
+        description: cleanText(channelDescription, 240),
+        importance: 4,
+        visibility: 0,
+        vibration: true,
+        sound: cleanText(options.adhanSoundResource, 120),
+      });
+    }
   };
 
   /**
@@ -170,13 +203,16 @@ export function createNativeNotificationBridge(loadPlugin = loadCapacitorLocalNo
       const native = await plugin();
       if (!native) return null;
       const state = await stateFromPlugin(native);
-      const notifications = toNativeNotifications(events, options.now ?? Date.now());
+      const notifications = toNativeNotifications(events, options.now ?? Date.now(), options);
       const channelName = cleanText(options.channelName, 80) || 'Rushd reminders';
       const channelDescription = cleanText(options.channelDescription, 240);
       const signature = JSON.stringify({
         state,
         channelName,
         channelDescription,
+        adhanVoiceId: options.adhanVoiceId ?? '',
+        adhanSoundResource: options.adhanSoundResource ?? '',
+        adhanChannelName: options.adhanChannelName ?? '',
         notifications: notifications.map((n) => ({
           ...n,
           schedule: { at: n.schedule.at.getTime(), allowWhileIdle: true },
@@ -196,7 +232,7 @@ export function createNativeNotificationBridge(loadPlugin = loadCapacitorLocalNo
 
       let scheduled = 0;
       if (state.permission === 'granted' && notifications.length) {
-        await ensureChannel(native, channelName, channelDescription);
+        await ensureChannel(native, channelName, channelDescription, options);
         const result = await native.schedule({ notifications });
         scheduled = result?.notifications?.length ?? notifications.length;
       }
