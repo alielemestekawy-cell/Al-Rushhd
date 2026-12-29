@@ -1285,6 +1285,19 @@ export default function App({ initialStrings = null } = {}) {
   const [reciterIdx, setReciterIdx] = useState(0);
   const [reciterQuery, setReciterQuery] = useState('');
   const [syncReciterQuery, setSyncReciterQuery] = useState('');
+  // Reciter names in all 15 languages (Ali, 2026-12-29): a small lazy
+  // index loaded on the first reciter search, so searching matches a
+  // name written in any language without loading every language's
+  // full content at startup.
+  const [reciterNamesAll, setReciterNamesAll] = useState(null);
+  const reciterNamesLoadRef = useRef(false);
+  useEffect(() => {
+    if ((!reciterQuery.trim() && !syncReciterQuery.trim()) || reciterNamesAll || reciterNamesLoadRef.current) return;
+    reciterNamesLoadRef.current = true;
+    import('./data/reciter-names-i18n.js')
+      .then((m) => setReciterNamesAll(m.default ?? null))
+      .catch(() => { reciterNamesLoadRef.current = false; });
+  }, [reciterQuery, syncReciterQuery, reciterNamesAll]);
   const [adhkarQuery, setAdhkarQuery] = useState('');
   const [adhkarFavsOnly, setAdhkarFavsOnly] = useState(false);
   const [hisnFavsOnly, setHisnFavsOnly] = useState(false);
@@ -1565,7 +1578,11 @@ export default function App({ initialStrings = null } = {}) {
     results: tr('searchResults'), noResults: tr('noResults'), hint: tr('emptySearchHint'),
     count: (n) => fmtNum(lang, n),
   };
-  const reciterFieldsOf = (nameOf) => ({ reciter }) => [nameOf(reciter), reciter?.name, reciter?.nameEn];
+  const reciterFieldsOf = (nameOf) => ({ reciter }) => [
+    nameOf(reciter), reciter?.name, reciter?.nameEn,
+    ...(reciterNamesAll?.reciters?.[String(reciter?.id)] ?? []),
+    ...(reciterNamesAll?.sync?.[reciter?.id] ?? []),
+  ];
   const renderMeaning = (item) => {
     if (lang === 'ar') return null;
     const local = contentLocale?.meanings?.[String(item?.id)];
