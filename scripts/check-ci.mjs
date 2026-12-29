@@ -260,9 +260,11 @@ for (const key of ['hifzTest', 'hifzHint', 'hifzRevealAll', 'hifzHideAll',
   'hifzKnown', 'hifzReview', 'hifzHidden', 'hifzProgress']) {
   check(referenceKeys.includes(key), `missing memorization-test string ${key}`);
 }
-// Recorded adhkar voice: streamed from the Hisn source on tap only,
-// device speech remains a local-voice-only fallback for additions.
-for (const needle of ['recordedAudioUrl(item)', 'dhikrAudioRef',
+// Recorded adhkar voice: streamed from the Hisn source on tap only.
+// Additions with no Hisn recording in their wording carry the
+// app-generated voice files (disclosed as generated, 2026-12-29);
+// device speech remains a local-voice-only last fallback.
+for (const needle of ['recordedAudioUrl(item)', 'generatedAudioUrl(item)', 'dhikrAudioRef',
   'dhikrVoiceAvailable(a, adhkarVoiceAvailable)',
   'dhikrVoiceAvailable(item, adhkarVoiceAvailable)']) {
   check(appSource.includes(needle), `App.jsx recorded adhkar voice missing: ${needle}`);
@@ -271,8 +273,14 @@ const adhkarVoiceLib = read('src/lib/adhkarVoice.js');
 check(adhkarVoiceLib.includes('hisnmuslim') && adhkarVoiceLib.includes('localService === true'),
   'adhkar voice must keep the Hisn source pattern and local-voice fallback rule');
 check(bundles.ar.adhkarVoiceNote.includes('hisnmuslim.com')
-  && bundles.en.adhkarVoiceNote.includes('hisnmuslim.com'),
-  'adhkar voice note must disclose streaming from hisnmuslim.com');
+  && bundles.en.adhkarVoiceNote.includes('hisnmuslim.com')
+  && bundles.ar.adhkarVoiceNote.includes('مولّد')
+  && bundles.en.adhkarVoiceNote.includes('generated'),
+  'adhkar voice note must disclose Hisn streaming and the generated voice');
+for (const file of ['x2', 'x3', 'x4', 'x5', 'x6', 'x7', 'x8', 'y1', 'y7']) {
+  check(existsSync(`public/audio/adhkar-extra/${file}.mp3`),
+    `generated adhkar voice file missing: ${file}.mp3`);
+}
 // Adhan voices (2026-12-29): licensed recordings only, with source
 // and licence in the lazy section; famous recordings without express
 // permission and the old unidentified stream stay out. The selected
