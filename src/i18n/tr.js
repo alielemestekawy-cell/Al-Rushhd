@@ -516,4 +516,10 @@ export default {
   "adhanNotificationVoice": "Namaz bildirimi sesi",
   "adhanNotificationNote": "Seçiminiz cihazda saklanır ve namaz bildirimlerine bağlıdır. Web’de tarayıcı, uygulama kapalıyken özel bildirim sesi veya tam ezan garantisi veremez; seçili ses açık uygulamada çalar. Android sürümünde aynı lisanslı kayıt, vaktindeki namaz bildirimi kanalının sesi olarak eklenir; vakitten önceki hatırlatmalar varsayılan sesi korur.",
   "adhanOpenNotifications": "Namaz bildirimi ayarlarını aç",
+  "ibtihalatSection": "Dinî İbtihalat",
+  "ibtihalatHint": "İnsan sesiyle dua ve münacat; her kaydın kaynağı ve lisansı açıkça belirtilir.",
+  "ibtihalatLimit": "Açık sınır: Ünlü ibtihalattan yeterli güvenli içerik bulunamadı; bu yüzden Nakşibendi, Tobar, Feşni, Umran veya başkalarının kayıtları, burada yayımlama veya yayınlama için belgeli izin olmadan eklenmedi. Yalnızca açıkça Creative Commons lisanslı bir kayıt var; belgeli izin alınır alınmaz ünlü bir ibtihal eklenecektir.",
+  "ibtihalatAlhamdulillah": "Elhamdülillah — yalnızca sesli münacat",
+  "ibtihalatStreamNote": "Ses yalnızca oynatınca Wikimedia Commons’tan yayınlanır ve bağlantı ister; kaynak, her web sitesi gibi bağlantı isteğini ve IP adresini görür. Rushd’da hesap veya izleme yoktur.",
+  "ibtihalatError": "Kayıt oynatılamadı; bağlantınızı kontrol edip yeniden deneyin.",
 };

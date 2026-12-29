@@ -516,4 +516,10 @@ export default {
   "adhanNotificationVoice": "Suara pemberitahuan solat",
   "adhanNotificationNote": "Pilihan anda disimpan pada peranti dan dikaitkan dengan pemberitahuan solat. Di web, pelayar tidak dapat menjamin bunyi pemberitahuan tersuai atau azan penuh semasa aplikasi tertutup, jadi suara dipilih dimainkan dalam aplikasi terbuka. Dalam versi Android, rakaman berlesen yang sama disertakan sebagai bunyi saluran pemberitahuan solat tepat waktu, manakala peringatan sebelum waktu kekal bunyi lalai.",
   "adhanOpenNotifications": "Buka tetapan pemberitahuan solat",
+  "ibtihalatSection": "Ibtihalat Keagamaan",
+  "ibtihalatHint": "Doa dan munajat dengan suara manusia, dengan sumber dan lesen yang jelas bagi setiap rakaman.",
+  "ibtihalatLimit": "Had yang jelas: kami tidak menemui kandungan selamat yang mencukupi daripada ibtihalat terkenal, jadi rakaman al-Naqshbandi, Tobar, al-Fashni, Omran atau lain-lain tidak dimasukkan tanpa kebenaran berdokumen untuk menerbitkan atau menstrimnya di sini. Hanya satu rakaman berlesen Creative Commons yang jelas dimasukkan; ibtihal terkenal akan ditambah sebaik sahaja kebenaran berdokumen diperoleh.",
+  "ibtihalatAlhamdulillah": "Alhamdulillah — munajat vokal sahaja",
+  "ibtihalatStreamNote": "Audio distrim dari Wikimedia Commons hanya apabila dimainkan dan memerlukan sambungan, jadi sumber melihat permintaan sambungan dan alamat IP seperti mana-mana laman web; Rushd tiada akaun atau penjejakan.",
+  "ibtihalatError": "Rakaman tidak dapat dimainkan; semak sambungan anda dan cuba lagi.",
 };

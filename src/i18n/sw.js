@@ -516,4 +516,10 @@ export default {
   "adhanNotificationVoice": "Sauti ya arifa ya swala",
   "adhanNotificationNote": "Chaguo lako huhifadhiwa kwenye kifaa na huunganishwa na arifa za swala. Kwenye wavuti, kivinjari hakiwezi kuhakikisha sauti maalum ya arifa au adhana kamili programu ikiwa imefungwa, hivyo sauti iliyochaguliwa huchezwa ndani ya programu wazi. Katika toleo la Android, rekodi ile ile yenye leseni hujumuishwa kama sauti ya chaneli ya arifa ya swala kwa wakati, huku vikumbusho vya kabla ya wakati vikibaki na sauti chaguo-msingi.",
   "adhanOpenNotifications": "Fungua mipangilio ya arifa za swala",
+  "ibtihalatSection": "Ibtihalat za Kidini",
+  "ibtihalatHint": "Dua na munajati kwa sauti ya binadamu, zikiwa na chanzo na leseni wazi kwa kila rekodi.",
+  "ibtihalatLimit": "Kikomo wazi: hatukupata maudhui salama ya kutosha kutoka ibtihalat maarufu, kwa hiyo rekodi za al-Naqshbandi, Tobar, al-Fashni, Omran au wengine hazijawekwa bila ruhusa iliyoandikwa ya kuzichapisha au kuzitiririsha hapa. Rekodi moja tu yenye leseni wazi ya Creative Commons imewekwa; ibtihal maarufu itaongezwa mara ruhusa iliyoandikwa itakapopatikana.",
+  "ibtihalatAlhamdulillah": "Alhamdulillah — munajati ya sauti pekee",
+  "ibtihalatStreamNote": "Sauti hutiririka kutoka Wikimedia Commons unapoicheza tu na huhitaji muunganisho, hivyo chanzo huona ombi la muunganisho na anwani ya IP kama tovuti yoyote; Rushd haina akaunti wala ufuatiliaji.",
+  "ibtihalatError": "Rekodi haikuweza kuchezwa; angalia muunganisho wako na ujaribu tena.",
 };
