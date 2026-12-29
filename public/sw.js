@@ -20,7 +20,7 @@
  *   No tracking or analytics here: this file only caches app files on-device.
  */
 
-const VERSION = "ar-rushd-v11";
+const VERSION = "ar-rushd-v12";
 const STATIC_CACHE = `${VERSION}-static`;
 const RUNTIME_CACHE = `${VERSION}-runtime`;
 
@@ -37,6 +37,15 @@ const PRECACHE_URLS = [
   "/icons/icon-512.png",
   "/icons/maskable-512.png",
   "/icons/apple-touch-icon.png",
+  "/audio/adhkar-extra/x2.mp3",
+  "/audio/adhkar-extra/x3.mp3",
+  "/audio/adhkar-extra/x4.mp3",
+  "/audio/adhkar-extra/x5.mp3",
+  "/audio/adhkar-extra/x6.mp3",
+  "/audio/adhkar-extra/x7.mp3",
+  "/audio/adhkar-extra/x8.mp3",
+  "/audio/adhkar-extra/y1.mp3",
+  "/audio/adhkar-extra/y7.mp3",
 ];
 
 // أصول البناء ذات البصمة (assets/index-*.js|css) لا تُعرف أسماؤها إلا
