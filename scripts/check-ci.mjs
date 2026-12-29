@@ -260,6 +260,19 @@ for (const key of ['hifzTest', 'hifzHint', 'hifzRevealAll', 'hifzHideAll',
   'hifzKnown', 'hifzReview', 'hifzHidden', 'hifzProgress']) {
   check(referenceKeys.includes(key), `missing memorization-test string ${key}`);
 }
+// Recorded adhkar voice: streamed from the Hisn source on tap only,
+// device speech remains a local-voice-only fallback for additions.
+for (const needle of ['recordedAudioUrl(item)', 'dhikrAudioRef',
+  'dhikrVoiceAvailable(a, adhkarVoiceAvailable)',
+  'dhikrVoiceAvailable(item, adhkarVoiceAvailable)']) {
+  check(appSource.includes(needle), `App.jsx recorded adhkar voice missing: ${needle}`);
+}
+const adhkarVoiceLib = read('src/lib/adhkarVoice.js');
+check(adhkarVoiceLib.includes('hisnmuslim') && adhkarVoiceLib.includes('localService === true'),
+  'adhkar voice must keep the Hisn source pattern and local-voice fallback rule');
+check(bundles.ar.adhkarVoiceNote.includes('hisnmuslim.com')
+  && bundles.en.adhkarVoiceNote.includes('hisnmuslim.com'),
+  'adhkar voice note must disclose streaming from hisnmuslim.com');
 // Tablet + landscape two-column layout (UI/UX P1-4): wide screens
 // split home and card lists into two columns, short landscape
 // reclaims height, and the Mushaf stays one readable column.
