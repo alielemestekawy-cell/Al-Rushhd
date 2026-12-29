@@ -516,10 +516,4 @@ export default {
   "adhanNotificationVoice": "Tinig ng abiso ng salah",
   "adhanNotificationNote": "Naka-save sa device ang pinili mo at nakaugnay sa mga abiso ng salah. Sa web, hindi magagarantiya ng browser ang custom na tunog ng abiso o buong adhan habang sarado ang app, kaya tumutugtog ang napiling tinig sa bukas na app. Sa Android version, ang parehong lisensyadong recording ay kasama bilang tunog ng channel ng abiso ng salah sa takdang oras, habang default na tunog ang mga paalala bago ang oras.",
   "adhanOpenNotifications": "Buksan ang settings ng abiso ng salah",
-  "ibtihalatSection": "Mga Ibtihalat na Panrelihiyon",
-  "ibtihalatHint": "Panalanging pagsusumamo sa tinig ng tao, na may malinaw na pinagmulan at lisensya ang bawat recording.",
-  "ibtihalatLimit": "Malinaw na limitasyon: walang sapat na ligtas na nilalaman mula sa sikat na ibtihalat, kaya hindi kasama ang mga recording nina al-Naqshbandi, Tobar, al-Fashni, Omran o iba pa nang walang dokumentadong pahintulot na ilathala o i-stream dito. Isang malinaw na Creative Commons licensed recording lamang ang kasama; idadagdag ang sikat na ibtihal kapag may dokumentadong pahintulot.",
-  "ibtihalatAlhamdulillah": "Alhamdulillah — tinig lamang na pagsusumamo",
-  "ibtihalatStreamNote": "Naka-stream ang audio mula Wikimedia Commons kapag pinatugtog lamang at nangangailangan ng koneksyon, kaya nakikita ng pinagmulan ang kahilingan ng koneksyon at IP address tulad ng anumang website; walang account o tracking ang Rushd.",
-  "ibtihalatError": "Hindi mapatugtog ang recording; tingnan ang koneksyon at subukan ulit.",
 };

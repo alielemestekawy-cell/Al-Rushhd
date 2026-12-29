@@ -516,10 +516,4 @@ export default {
   "adhanNotificationVoice": "Voz de aviso de oración",
   "adhanNotificationNote": "Tu elección se guarda en el dispositivo y está vinculada a los avisos de oración. En la web, el navegador no puede garantizar un sonido de aviso personalizado ni un adhan completo con la app cerrada, así que la voz elegida suena dentro de la app abierta. En la versión Android, la misma grabación con licencia se incluye como sonido del canal de aviso de oración a la hora exacta, mientras los recordatorios previos mantienen el sonido predeterminado.",
   "adhanOpenNotifications": "Abrir ajustes de avisos de oración",
-  "ibtihalatSection": "Ibtihalat religiosos",
-  "ibtihalatHint": "Súplica devocional con voz humana, con fuente y licencia claras para cada grabación.",
-  "ibtihalatLimit": "Límite explícito: no encontramos suficiente contenido seguro de ibtihalat famosos, así que no se incluyen grabaciones de al-Naqshbandi, Tobar, al-Fashni, Omran u otros sin permiso documentado para publicarlas o transmitirlas aquí. Solo se incluye una grabación claramente con licencia Creative Commons; un ibtihal famoso se añadirá en cuanto se obtenga permiso documentado.",
-  "ibtihalatAlhamdulillah": "Alhamdulillah — súplica solo vocal",
-  "ibtihalatStreamNote": "El audio se transmite desde Wikimedia Commons solo al reproducirlo y necesita conexión, por lo que la fuente ve la solicitud de conexión y la dirección IP como cualquier sitio web; Rushd no tiene cuenta ni seguimiento.",
-  "ibtihalatError": "No se pudo reproducir la grabación; comprueba tu conexión e inténtalo de nuevo.",
 };
