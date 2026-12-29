@@ -543,7 +543,7 @@ input[type=time],input[type=date],input[type=text]{
 
 /* Adhkar search, favorites, virtue/source, auto counter (sixth P0, 2026-12-28) */
 .adhkar-tools{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
-.dhikr-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.dhikr-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .adhkar-fav-btn{min-width:44px;min-height:44px;border:1px solid var(--line-soft);border-radius:12px;background:transparent;color:var(--muted);font-size:1.375rem;line-height:1;cursor:pointer}
 .adhkar-fav-btn.active{color:var(--gold);border-color:var(--gold)}
 .adhkar-virtue-source{border-top:1px solid var(--line-soft);margin-top:10px;padding-top:8px}

@@ -78,3 +78,56 @@ test('app streams on tap only and keeps the local-voice fallback rule', () => {
   assert.ok(lib.includes('localService === true'),
     'device-speech fallback must only use a local voice');
 });
+
+// Meaning voice (Ali's decision, 2026-12-29): free app-generated
+// voice with honest disclosure, instead of Azure. Every meaning in
+// the 14 non-Arabic languages has a generated file reading the
+// displayed meaning itself; duplicates share one file via the map.
+import { existsSync, statSync } from 'node:fs';
+import { meaningAudioUrl, MEANING_VOICE_MAP } from '../src/data/meaning-voice-map.js';
+const MEANING_VOICE_LANGS = Object.keys(MEANING_VOICE_MAP);
+
+test('meaning voice covers every meaning in all 14 non-Arabic languages', async () => {
+  assert.equal(MEANING_VOICE_LANGS.length, 14);
+  let files = 0;
+  for (const lang of MEANING_VOICE_LANGS) {
+    const content = (await import(`../src/data/content-i18n/content-${lang}.js`)).default;
+    const keys = Object.keys(content.meanings);
+    assert.equal(keys.length, 285, lang);
+    const canonical = new Set();
+    for (const key of keys) {
+      const url = meaningAudioUrl(lang, key);
+      assert.ok(url, `${lang}/${key} has no meaning voice`);
+      canonical.add(MEANING_VOICE_MAP[lang][key]);
+      // Duplicates point at a key with the identical displayed text.
+      assert.equal(content.meanings[MEANING_VOICE_MAP[lang][key]],
+        content.meanings[key], `${lang}/${key} duplicate text differs`);
+    }
+    for (const id of canonical) {
+      const path = new URL(`../public/audio/meaning/${lang}/${id}.mp3`, import.meta.url);
+      assert.ok(existsSync(path) && statSync(path).size > 2000,
+        `meaning voice file missing/small: ${lang}/${id}.mp3`);
+      files += 1;
+    }
+  }
+  assert.equal(files, 3843);
+});
+
+test('meaning voice URL whitelist and Android streaming base', () => {
+  assert.equal(meaningAudioUrl('en', '75'),
+    `/audio/meaning/en/${MEANING_VOICE_MAP.en['75']}.mp3`);
+  assert.equal(meaningAudioUrl('en', '75', 'https://al-rushd.pages.dev'),
+    `https://al-rushd.pages.dev/audio/meaning/en/${MEANING_VOICE_MAP.en['75']}.mp3`);
+  assert.equal(meaningAudioUrl('ar', '75'), null);
+  assert.equal(meaningAudioUrl('en', '../evil'), null);
+  assert.equal(meaningAudioUrl('en', '75', 'https://evil.example'),
+    `/audio/meaning/en/${MEANING_VOICE_MAP.en['75']}.mp3`);
+});
+
+test('meaning voice button on all four adhkar surfaces, one voice at a time', () => {
+  assert.equal((app.match(/labelKey="listenMeaning"/g) ?? []).length, 4);
+  for (const needle of ['toggleMeaningVoice', 'meaningVoiceUrlOf',
+    "import('./data/meaning-voice-map.js')", 'VITE_RUSHD_ANDROID']) {
+    assert.ok(app.includes(needle), `App.jsx meaning voice missing: ${needle}`);
+  }
+});

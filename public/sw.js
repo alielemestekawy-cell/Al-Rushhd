@@ -20,7 +20,7 @@
  *   No tracking or analytics here: this file only caches app files on-device.
  */
 
-const VERSION = "ar-rushd-v12";
+const VERSION = "ar-rushd-v13";
 const STATIC_CACHE = `${VERSION}-static`;
 const RUNTIME_CACHE = `${VERSION}-runtime`;
 
@@ -149,6 +149,27 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
 
   const url = new URL(request.url);
+
+  // صوت المعنى المولّد (نفس النطاق): بث عند الضغط وحفظ عند التشغيل
+  // لا تحميل مسبق — أول تشغيل يحتاج اتصالًا، وبعده يعمل من الكاش.
+  // Generated meaning voice (same origin): stream on tap, cache on
+  // play, never precache — first play needs a connection, later
+  // plays come from the runtime cache.
+  if (url.origin === self.location.origin
+    && /^\/audio\/meaning\/(?:en|ur|bn|ml|hi|fil|fr|es|tr|fa|id|ms|sw|ne)\/(?:\d{1,3}|[xy]\d{1,2})\.mp3$/.test(url.pathname)) {
+    event.respondWith(
+      caches.open(RUNTIME_CACHE).then(async (cache) => {
+        const cached = await cache.match(url.pathname);
+        if (cached) return cached;
+        const response = await fetch(url.pathname);
+        if (response && response.ok) {
+          try { await cache.put(url.pathname, response.clone()); } catch { /* play anyway */ }
+        }
+        return response;
+      })
+    );
+    return;
+  }
 
   // الصوت الخارجي: اتركه للمتصفح مباشرة، بلا كاش
   // External audio: let the browser handle it directly, no caching

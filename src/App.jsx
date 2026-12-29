@@ -1088,14 +1088,14 @@ function AutoCounterControls({ tr, lang, running, intervalSec, onInterval, onTog
    from hisnmuslim.com on tap, or — only for additions with no
    recorded file — a browser-reported local Arabic device voice.
    Network speech voices are never selected. */
-function DhikrVoiceButton({ tr, active, available, onToggle }) {
+function DhikrVoiceButton({ tr, active, available, onToggle, labelKey = 'listenDhikr' }) {
   return (
     <button type="button" className={'adhkar-voice-btn' + (active ? ' active' : '')}
       aria-pressed={active} disabled={!available && !active}
-      aria-label={active ? tr('stopListening') : tr('listenDhikr')}
-      title={available || active ? (active ? tr('stopListening') : tr('listenDhikr')) : tr('adhkarVoiceUnavailable')}
+      aria-label={active ? tr('stopListening') : tr(labelKey)}
+      title={available || active ? (active ? tr('stopListening') : tr(labelKey)) : tr('adhkarVoiceUnavailable')}
       onClick={onToggle}>
-      {active ? '■' : '▶'} {active ? tr('stopListening') : tr('listenDhikr')}
+      {active ? '■' : '▶'} {active ? tr('stopListening') : tr(labelKey)}
     </button>
   );
 }
@@ -1323,6 +1323,18 @@ export default function App({ initialStrings = null } = {}) {
   const [countAnnounce, setCountAnnounce] = useState(''); // screen-reader completion announcement
   const [adhkarVoiceAvailable, setAdhkarVoiceAvailable] = useState(() => adhkarVoice.hasLocalArabicVoice());
   const [dhikrAudioError, setDhikrAudioError] = useState(false);
+  // Meaning-voice duplicate map: lazy chunk, loaded when an adhkar
+  // surface opens in a non-Arabic language (never at startup).
+  const [meaningVoiceMap, setMeaningVoiceMap] = useState(null);
+  const meaningVoiceLoadRef = useRef(false);
+  useEffect(() => {
+    if (store.lang === 'ar' || (tab !== 'adhkar' && tab !== 'hisn')
+      || meaningVoiceMap || meaningVoiceLoadRef.current) return;
+    meaningVoiceLoadRef.current = true;
+    import('./data/meaning-voice-map.js')
+      .then((m) => setMeaningVoiceMap(m ?? null))
+      .catch(() => { meaningVoiceLoadRef.current = false; });
+  }, [tab, store.lang, meaningVoiceMap]);
   const dhikrAudioRef = useRef(null);
   const [offlineLibState, setOfflineLibState] = useState(null); // lazy offline-pack helpers
   const [adhanPreviewId, setAdhanPreviewId] = useState(null);
@@ -1583,6 +1595,14 @@ export default function App({ initialStrings = null } = {}) {
     ...(reciterNamesAll?.reciters?.[String(reciter?.id)] ?? []),
     ...(reciterNamesAll?.sync?.[reciter?.id] ?? []),
   ];
+  // The language of the meaning actually displayed (English fallback
+  // while the interface language's content chunk is still loading);
+  // the meaning voice reads that same displayed text.
+  const meaningVoiceUrlOf = (item) => meaningVoiceMap?.meaningAudioUrl(
+    lang === 'ar' ? null
+      : (contentLocale?.meanings?.[String(item?.id)] ? lang : 'en'),
+    item?.id,
+    import.meta.env.VITE_RUSHD_ANDROID ? 'https://al-rushd.pages.dev' : '') ?? null;
   const renderMeaning = (item) => {
     if (lang === 'ar') return null;
     const local = contentLocale?.meanings?.[String(item?.id)];
@@ -2792,21 +2812,7 @@ export default function App({ initialStrings = null } = {}) {
     stopSpeakingDhikr();
     setDhikrAudioError(false);
     const recorded = adhkarVoice.recordedAudioUrl(item) ?? adhkarVoice.generatedAudioUrl(item);
-    if (recorded && dhikrAudioRef.current) {
-      // Recorded human voice streamed from hisnmuslim.com on tap, or
-      // the app-generated voice file for additions with no recording;
-      // one voice at a time, like every other recitation.
-      stopSync(); stopLibrary();
-      const el = dhikrAudioRef.current;
-      el.src = recorded;
-      el.playbackRate = adhkarVoice.normalizeVoiceRate(store.adhkarVoiceRate);
-      setSpeakingDhikr(key);
-      el.play().catch(() => {
-        setSpeakingDhikr((current) => current === key ? null : current);
-        setDhikrAudioError(true);
-      });
-      return;
-    }
+    if (recorded && dhikrAudioRef.current) { playDhikrAudio(key, recorded); return; }
     const started = adhkarVoice.speakDhikr(textOf(item), {
       rate: store.adhkarVoiceRate,
       onEnd: () => setSpeakingDhikr((current) => current === key ? null : current),
@@ -2814,6 +2820,29 @@ export default function App({ initialStrings = null } = {}) {
     });
     if (!started) setAdhkarVoiceAvailable(false);
     setSpeakingDhikr(started ? key : null);
+  };
+  // One root audio element and one-voice rule for dhikr and meaning
+  // voice alike; both stream on tap (meaning voice is then cached by
+  // the service worker after playing).
+  const playDhikrAudio = (key, url) => {
+    stopSync(); stopLibrary();
+    const el = dhikrAudioRef.current;
+    el.src = url;
+    el.playbackRate = adhkarVoice.normalizeVoiceRate(store.adhkarVoiceRate);
+    setSpeakingDhikr(key);
+    el.play().catch(() => {
+      setSpeakingDhikr((current) => current === key ? null : current);
+      setDhikrAudioError(true);
+    });
+  };
+  const toggleMeaningVoice = (key, item) => {
+    if (speakingDhikr === key) { stopSpeakingDhikr(); return; }
+    const url = meaningVoiceUrlOf(item);
+    if (!url || !dhikrAudioRef.current) return;
+    stopAdhanPreview();
+    stopSpeakingDhikr();
+    setDhikrAudioError(false);
+    playDhikrAudio(key, url);
   };
   const setAdhkarVoiceRate = (rate) => {
     // A playing recording just changes speed; device speech restarts
@@ -3796,6 +3825,9 @@ export default function App({ initialStrings = null } = {}) {
                   <DhikrVoiceButton tr={tr} active={speakingDhikr === `adhkar-${adhkarKind}-${i}`}
                     available={adhkarVoice.dhikrVoiceAvailable(a, adhkarVoiceAvailable)}
                     onToggle={() => toggleDhikrVoice(`adhkar-${adhkarKind}-${i}`, a)} />
+                  {lang !== 'ar' && <DhikrVoiceButton labelKey="listenMeaning" tr={tr} active={speakingDhikr === `meaning-adhkar-${adhkarKind}-${i}`}
+                    available={Boolean(meaningVoiceUrlOf(a))}
+                    onToggle={() => toggleMeaningVoice(`meaning-adhkar-${adhkarKind}-${i}`, a)} />}
                 </div>
                 <p className="arabic" lang="ar" dir="rtl">{textOf(a)}</p>
                 {renderMeaning(a)}
@@ -3873,6 +3905,9 @@ export default function App({ initialStrings = null } = {}) {
                     <DhikrVoiceButton tr={tr} active={speakingDhikr === `hisn-feeling-${item.id}`}
                       available={adhkarVoice.dhikrVoiceAvailable(item, adhkarVoiceAvailable)}
                       onToggle={() => toggleDhikrVoice(`hisn-feeling-${item.id}`, item)} />
+                  {lang !== 'ar' && <DhikrVoiceButton labelKey="listenMeaning" tr={tr} active={speakingDhikr === `meaning-hisn-feeling-${item.id}`}
+                    available={Boolean(meaningVoiceUrlOf(item))}
+                    onToggle={() => toggleMeaningVoice(`meaning-hisn-feeling-${item.id}`, item)} />}
                   </div>
                   <p className="arabic" lang="ar" dir="rtl">{textOf(item)}</p>
                   {renderMeaning(item)}
@@ -3912,6 +3947,9 @@ export default function App({ initialStrings = null } = {}) {
                   <DhikrVoiceButton tr={tr} active={speakingDhikr === `hisn-fav-${item.id}`}
                     available={adhkarVoice.dhikrVoiceAvailable(item, adhkarVoiceAvailable)}
                     onToggle={() => toggleDhikrVoice(`hisn-fav-${item.id}`, item)} />
+                  {lang !== 'ar' && <DhikrVoiceButton labelKey="listenMeaning" tr={tr} active={speakingDhikr === `meaning-hisn-fav-${item.id}`}
+                    available={Boolean(meaningVoiceUrlOf(item))}
+                    onToggle={() => toggleMeaningVoice(`meaning-hisn-fav-${item.id}`, item)} />}
                 </div>
                 <p className="arabic" lang="ar" dir="rtl">{textOf(item)}</p>
                 {renderMeaning(item)}
@@ -3962,6 +4000,9 @@ export default function App({ initialStrings = null } = {}) {
                   <DhikrVoiceButton tr={tr} active={speakingDhikr === `hisn-${hisnChapter}-${i}`}
                     available={adhkarVoice.dhikrVoiceAvailable(a, adhkarVoiceAvailable)}
                     onToggle={() => toggleDhikrVoice(`hisn-${hisnChapter}-${i}`, a)} />
+                  {lang !== 'ar' && <DhikrVoiceButton labelKey="listenMeaning" tr={tr} active={speakingDhikr === `meaning-hisn-${hisnChapter}-${i}`}
+                    available={Boolean(meaningVoiceUrlOf(a))}
+                    onToggle={() => toggleMeaningVoice(`meaning-hisn-${hisnChapter}-${i}`, a)} />}
                 </div>
                 <p className="arabic" lang="ar" dir="rtl">{textOf(a)}</p>
                 {renderMeaning(a)}

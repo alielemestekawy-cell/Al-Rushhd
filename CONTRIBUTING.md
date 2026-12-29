@@ -23,8 +23,8 @@ Thank you for your interest in contributing to Rushd. This app is an ongoing cha
    - Privacy: no user accounts, no personal data collection, no location tracking. Personal data stays on the user's device.
 4. **لا أسرار في الكود:** لا تضع مفاتيح API أو كلمات سر أو أي أسرار في المستودع. استخدم متغيرات بيئة، وحدّث `.env.example` بقيم توضيحية فقط. لا تمنح أي أداة أو وكيل آلي صلاحيات واسعة (مثل GitHub Workflows بصلاحيات كتابة شاملة) من غير موافقة صاحب المشروع.
    - No secrets in code: never commit API keys, passwords, or secrets. Use environment variables and keep `.env.example` illustrative only. Do not grant any tool or automated agent broad permissions (e.g. GitHub Workflows with wide write access) without the project owner's approval.
-5. **لا ملفات صوتية ضخمة:** التلاوات والأذان بروابط بث خارجية موثوقة فقط. لا ترفع ملفات MP3 إلى المستودع.
-   - No large audio files: recitations and adhan use trusted external streaming URLs only. Do not commit MP3 files.
+5. **لا ملفات صوتية ضخمة:** التلاوات والأذان بروابط بث خارجية موثوقة فقط. لا ترفع ملفات MP3 إلى المستودع، باستثناء ملفات صوت الأذكار/المعاني المولّدة آليًا الخاصة بالتطبيق في public/audio/.
+   - No large audio files: recitations and adhan use trusted external streaming URLs only. Do not commit MP3 files, except the app-generated adhkar/meaning voice files under public/audio/.
 
 ## الترجمة ومراجعة الناطقين | Translations and native-speaker review
 

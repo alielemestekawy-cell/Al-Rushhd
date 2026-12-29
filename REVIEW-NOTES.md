@@ -9,9 +9,36 @@
 > required before merging anything. Do not delete this file; update it as
 > gaps close or new ones appear.
 
-آخر تحديث: 27 ديسمبر 2026
+آخر تحديث: 29 ديسمبر 2026
 
 ## نواقص معروفة متوقعة | Known expected gaps
+
+### صوت معاني الأذكار بالـ14 لغة (29 ديسمبر 2026)
+- لكل معنى معروض في أذكار الصباح/المساء وحصن المسلم صوت بلغة الواجهة
+  في اللغات الـ14 غير العربية: 3,843 ملف MP3 ‏(32kbps، نحو 290MB) في
+  `public/audio/meaning/<lang>/<id>.mp3`، بصوت عصبي واحد ثابت لكل لغة،
+  والمدخل هو نص المعنى المعروض حرفيًا، والمكررات تتشارك ملفًا واحدًا
+  عبر `src/data/meaning-voice-map.js`.
+- الصوت مولّد آليًا وليس تسجيلًا بشريًا، وهذا مُفصح عنه داخل التطبيق في
+  ملاحظة الصوت وصفحة الثقة والخصوصية باللغات الـ15. وُلّد بأداة مجانية
+  بعد تعذّر إنشاء حساب Azure ببطاقة مسبقة الدفع؛ لا توجد رخصة منشورة
+  صريحة لإعادة نشر الصوت المولّد، فقرار علي كان التنفيذ مع الإفصاح
+  الصادق. عند أي اعتراض حقوقي يُحذف الصوت أو يُستبدل بمصدر مرخّص.
+- يُبث عند ضغط «استمع للمعنى» فقط ويُحفظ على الجهاز بعد التشغيل، ولا
+  يُحمّل مسبقًا. حزمة أندرويد تستبعد المجلد وتبثه من الموقع.
+- Meaning voice in the 14 non-Arabic languages: 3,843 MP3 files
+  (32 kbps, ~290 MB), one fixed neural voice per language, input is
+  the displayed meaning text exactly, duplicates share one file via
+  the meaning-voice map. It is app-generated, not a human recording,
+  disclosed in the voice note, Trust page and privacy in all 15
+  languages. It was generated with a free tool after Azure signup
+  rejected a prepaid card; no published licence explicitly covers
+  republishing the generated voice, so Ali's decision was to ship
+  with honest disclosure. On any rights objection it will be removed
+  or replaced with a licensed source. Streams on tap, cached after
+  playing, never precached; Android excludes the folder and streams
+  from the website.
+
 
 ### 1. اكتمال المحتوى يحتاج تدقيقًا بندًا بندًا
 - **حصن المسلم (132 بابًا):** اكتملت الأذكار من مصدره المنشور

@@ -45,7 +45,7 @@
 
 ## الصوتيات
 
-التلاوات القرآنية والأذان تُبث من روابط خارجية موثوقة (Streaming URLs / CDN). **لا تُرفع ملفات MP3 داخل هذا المستودع** (مستبعدة في `.gitignore`). عند إضافة قارئ أو مصدر صوتي جديد، تأكد من موثوقية الرابط وحقوق الاستخدام، وعالج أخطاء الشبكة برسالة هادئة للمستخدم.
+التلاوات القرآنية والأذان تُبث من روابط خارجية موثوقة (Streaming URLs / CDN). **لا تُرفع ملفات MP3 داخل هذا المستودع** (مستبعدة في `.gitignore`)، باستثناء ملفات صوت الأذكار/المعاني المولّدة آليًا الخاصة بالتطبيق في `public/audio/` (قرار علي 2026-12-29، مع إفصاح داخل التطبيق أنها مولّدة لا تسجيل بشري). عند إضافة قارئ أو مصدر صوتي جديد، تأكد من موثوقية الرابط وحقوق الاستخدام، وعالج أخطاء الشبكة برسالة هادئة للمستخدم.
 
 ## هيكل المشروع
 
@@ -152,7 +152,7 @@ Limits to know:
 
 ## Audio
 
-Qur'an recitations and adhan are streamed from trusted external URLs (streaming / CDN). **Do not commit MP3 files to this repository** (they are git-ignored). When adding a reciter or audio source, verify the link's reliability and usage rights, and handle network errors with a calm message to the user.
+Qur'an recitations and adhan are streamed from trusted external URLs (streaming / CDN). **Do not commit MP3 files to this repository** (they are git-ignored), except the app-generated adhkar/meaning voice files under `public/audio/` (Ali's decision, 2026-12-29, disclosed in-app as generated, not a human recording). When adding a reciter or audio source, verify the link's reliability and usage rights, and handle network errors with a calm message to the user.
 
 ## Project structure
 

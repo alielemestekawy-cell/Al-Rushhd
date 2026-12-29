@@ -51,7 +51,14 @@ jobs:
       - name: Build web app (npm run build)
         env:
           VITE_RUSHD_ANDROID_ADHAN_SOUNDS: "1"
-        run: npm run build
+          # Meaning-voice MP3s (~292MB) are excluded from the AAB
+          # below; this flag makes the app stream them from the live
+          # site instead (Ali, 2026-12-29).
+          VITE_RUSHD_ANDROID: "1"
+        run: |
+          npm run build
+          rm -rf dist/audio/meaning
+          test ! -d dist/audio/meaning
 
       # The android/ project is generated, not committed (see .gitignore),
       # so create it when missing, then always sync the fresh web build.

@@ -1,49 +1,59 @@
-# Dependencies
+# Dependencies / الحزم
 node_modules/
 
-# Build output
+# Build output / ناتج البناء
 dist/
-build/
-.next/
-out/
-.cache/
-.vite/
+dist-ssr/
+*.local
 
-# Environment and secrets — never commit real values
+# Environment & secrets — never commit / متغيرات البيئة والأسرار: لا تُرفع أبدًا
 .env
 .env.*
 !.env.example
 *.pem
 *.key
+*.keystore
+*.jks
+key.properties
 credentials*.json
-*secret*
+google-services.json
+GoogleService-Info.plist
 
-# Logs
+# Capacitor native projects are generated locally (npx cap add android/ios)
+# مشاريع Capacitor الأصلية تُولَّد محليًا ولا تُرفع
+android/
+ios/
+
+# Audio: recitations and adhan are external streams only — no MP3 in the repo,
+# except the app-generated adhkar/meaning voice files (Ali, 2026-12-29)
+# الصوتيات: التلاوات والأذان بث خارجي فقط، لا ملفات صوتية في المستودع
+*.mp3
+!public/audio/adhkar-extra/*.mp3
+!public/audio/meaning/*/*.mp3
+*.m4a
+*.ogg
+*.opus
+*.wav
+*.aac
+
+# Logs & temp / سجلات وملفات مؤقتة
 logs/
 *.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
+.tmp/
+.cache/
 
-# Temporary and editor files
-tmp/
-temp/
-*.tmp
-*.swp
-*~
-.DS_Store
-Thumbs.db
-.idea/
+# Editors & OS / المحررات وأنظمة التشغيل
 .vscode/*
 !.vscode/extensions.json
-
-# Test and coverage output
-coverage/
-.nyc_output/
-
-# Large audio — recitations stream from external URLs, never commit MP3s
-*.mp3
-*.wav
-*.ogg
-*.m4a
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+.DS_Store
+Thumbs.db

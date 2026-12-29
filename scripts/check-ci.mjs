@@ -281,6 +281,27 @@ for (const file of ['x2', 'x3', 'x4', 'x5', 'x6', 'x7', 'x8', 'y1', 'y7']) {
   check(existsSync(`public/audio/adhkar-extra/${file}.mp3`),
     `generated adhkar voice file missing: ${file}.mp3`);
 }
+// Meaning voice (Ali, 2026-12-29): free app-generated voice in the
+// 14 non-Arabic languages with honest disclosure; button on all four
+// adhkar surfaces, lazy duplicate map, cache-on-play in the service
+// worker, and the ~292MB folder excluded from the Android bundle
+// (streamed from the live site instead).
+check((appSource.match(/labelKey="listenMeaning"/g) ?? []).length === 4
+  && referenceKeys.includes('listenMeaning')
+  && appSource.includes("import('./data/meaning-voice-map.js')")
+  && existsSync(join(root, 'src/data/meaning-voice-map.js'))
+  && read('src/data/meaning-voice-map.js').includes('meaningAudioUrl'),
+  'meaning voice must stay on all four adhkar surfaces in all 15 languages');
+check(bundles.ar.adhkarVoiceNote.includes('استمع للمعنى')
+  && bundles.en.adhkarVoiceNote.includes('Listen to meaning'),
+  'adhkar voice note must disclose the generated meaning voice');
+const swSource = read('public/sw.js');
+check(swSource.includes('audio\\/meaning') && swSource.includes('ar-rushd-v13'),
+  'service worker must cache meaning voice on play (never precache)');
+const androidBuildWorkflow = read('.github/workflows/android-build.yml');
+check(androidBuildWorkflow.includes('rm -rf dist/audio/meaning')
+  && androidBuildWorkflow.includes('VITE_RUSHD_ANDROID'),
+  'Android build must exclude meaning-voice MP3s and stream them');
 // Adhan voices (2026-12-29): licensed recordings only, with source
 // and licence in the lazy section; famous recordings without express
 // permission and the old unidentified stream stay out. The selected
