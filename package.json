@@ -12,7 +12,8 @@
     "test": "node --test tests/*.test.mjs",
     "check:ci": "node scripts/check-ci.mjs",
     "android:notifications": "node scripts/install-android-notifications.mjs",
-    "android:haptics": "node scripts/install-android-haptics.mjs"
+    "android:haptics": "node scripts/install-android-haptics.mjs",
+    "android:adhan-sounds": "node scripts/install-android-adhan-sounds.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^7.6.11",
