@@ -516,4 +516,6 @@ export default {
   "adhanNotificationVoice": "Tinig ng abiso ng salah",
   "adhanNotificationNote": "Naka-save sa device ang pinili mo at nakaugnay sa mga abiso ng salah. Sa web, hindi magagarantiya ng browser ang custom na tunog ng abiso o buong adhan habang sarado ang app, kaya tumutugtog ang napiling tinig sa bukas na app. Sa Android version, ang parehong lisensyadong recording ay kasama bilang tunog ng channel ng abiso ng salah sa takdang oras, habang default na tunog ang mga paalala bago ang oras.",
   "adhanOpenNotifications": "Buksan ang settings ng abiso ng salah",
+  "reciterSearch": "Maghanap ng reciter ayon sa pangalan…",
+  "clearSearch": "I-clear ang paghahanap",
 };

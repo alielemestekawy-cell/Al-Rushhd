@@ -516,4 +516,6 @@ export default {
   "adhanNotificationVoice": "Voz de aviso de oración",
   "adhanNotificationNote": "Tu elección se guarda en el dispositivo y está vinculada a los avisos de oración. En la web, el navegador no puede garantizar un sonido de aviso personalizado ni un adhan completo con la app cerrada, así que la voz elegida suena dentro de la app abierta. En la versión Android, la misma grabación con licencia se incluye como sonido del canal de aviso de oración a la hora exacta, mientras los recordatorios previos mantienen el sonido predeterminado.",
   "adhanOpenNotifications": "Abrir ajustes de avisos de oración",
+  "reciterSearch": "Buscar un recitador por su nombre…",
+  "clearSearch": "Borrar la búsqueda",
 };

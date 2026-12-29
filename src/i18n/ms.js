@@ -516,4 +516,6 @@ export default {
   "adhanNotificationVoice": "Suara pemberitahuan solat",
   "adhanNotificationNote": "Pilihan anda disimpan pada peranti dan dikaitkan dengan pemberitahuan solat. Di web, pelayar tidak dapat menjamin bunyi pemberitahuan tersuai atau azan penuh semasa aplikasi tertutup, jadi suara dipilih dimainkan dalam aplikasi terbuka. Dalam versi Android, rakaman berlesen yang sama disertakan sebagai bunyi saluran pemberitahuan solat tepat waktu, manakala peringatan sebelum waktu kekal bunyi lalai.",
   "adhanOpenNotifications": "Buka tetapan pemberitahuan solat",
+  "reciterSearch": "Cari qari mengikut nama…",
+  "clearSearch": "Kosongkan carian",
 };

@@ -516,4 +516,6 @@ export default {
   "adhanNotificationVoice": "Namaz bildirimi sesi",
   "adhanNotificationNote": "Seçiminiz cihazda saklanır ve namaz bildirimlerine bağlıdır. Web’de tarayıcı, uygulama kapalıyken özel bildirim sesi veya tam ezan garantisi veremez; seçili ses açık uygulamada çalar. Android sürümünde aynı lisanslı kayıt, vaktindeki namaz bildirimi kanalının sesi olarak eklenir; vakitten önceki hatırlatmalar varsayılan sesi korur.",
   "adhanOpenNotifications": "Namaz bildirimi ayarlarını aç",
+  "reciterSearch": "Kâriyi adıyla ara…",
+  "clearSearch": "Aramayı temizle",
 };

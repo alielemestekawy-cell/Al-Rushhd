@@ -516,4 +516,6 @@ export default {
   "adhanNotificationVoice": "Sauti ya arifa ya swala",
   "adhanNotificationNote": "Chaguo lako huhifadhiwa kwenye kifaa na huunganishwa na arifa za swala. Kwenye wavuti, kivinjari hakiwezi kuhakikisha sauti maalum ya arifa au adhana kamili programu ikiwa imefungwa, hivyo sauti iliyochaguliwa huchezwa ndani ya programu wazi. Katika toleo la Android, rekodi ile ile yenye leseni hujumuishwa kama sauti ya chaneli ya arifa ya swala kwa wakati, huku vikumbusho vya kabla ya wakati vikibaki na sauti chaguo-msingi.",
   "adhanOpenNotifications": "Fungua mipangilio ya arifa za swala",
+  "reciterSearch": "Tafuta msomaji kwa jina…",
+  "clearSearch": "Futa utafutaji",
 };

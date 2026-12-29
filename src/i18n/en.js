@@ -516,4 +516,6 @@ export default {
   "adhanNotificationVoice": "Prayer notification voice",
   "adhanNotificationNote": "Your choice is saved on the device and linked to prayer notifications. On the web, the browser cannot guarantee a custom notification sound or a full adhan while the app is closed, so the chosen voice plays inside the open app. In the Android version, the same licensed recording is bundled as the sound of the at-time prayer notification channel, while before-time reminders keep the default sound.",
   "adhanOpenNotifications": "Open prayer notification settings",
+  "reciterSearch": "Search for a reciter by name…",
+  "clearSearch": "Clear search",
 };

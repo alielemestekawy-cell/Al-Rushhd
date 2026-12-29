@@ -516,4 +516,6 @@ export default {
   "adhanNotificationVoice": "Voix de notification de prière",
   "adhanNotificationNote": "Votre choix est enregistré sur l’appareil et lié aux notifications de prière. Sur le web, le navigateur ne peut garantir ni un son de notification personnalisé ni un adhan complet application fermée : la voix choisie joue donc dans l’application ouverte. Dans la version Android, le même enregistrement sous licence est intégré comme son du canal de notification de prière à l’heure exacte, tandis que les rappels anticipés gardent le son par défaut.",
   "adhanOpenNotifications": "Ouvrir les réglages des notifications de prière",
+  "reciterSearch": "Rechercher un récitateur par son nom…",
+  "clearSearch": "Effacer la recherche",
 };
