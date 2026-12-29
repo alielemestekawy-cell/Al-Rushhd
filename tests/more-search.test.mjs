@@ -12,6 +12,7 @@ import {
   filterReciters,
 } from '../src/lib/moreSearch.js';
 import { RECITERS } from '../src/data/quran.js';
+import reciterNamesAll from '../src/data/reciter-names-i18n.js';
 
 test('More is four titled groups holding the seventeen destinations once', () => {
   assert.deepEqual(MORE_GROUPS.map((g) => g.id), ['quran', 'trackers', 'tools', 'settings']);
@@ -163,4 +164,22 @@ test('reciter search keeps the current selection visible and clears to the full 
 test('search folding ignores Latin accents too', () => {
   assert.equal(matchesSearch('recitateur', 'Récitateur'), true);
   assert.equal(normalizeSearchText('Qâri'), 'qari');
+});
+
+test('reciter search matches names in all 15 languages', () => {
+  const items = RECITERS.map((r, i) => ({ value: i, reciter: r }));
+  const fields = ({ reciter }) => [reciter.name, reciter.nameEn,
+    ...(reciterNamesAll.reciters[String(reciter.id)] ?? [])];
+  assert.equal(Object.keys(reciterNamesAll.reciters).length, 174);
+  assert.equal(Object.keys(reciterNamesAll.sync).length, 3);
+  // Malayalam, Urdu and Filipino spellings find Ahmad al-Hawashi.
+  for (const query of ['അഹ്മദ് അൽ-ഹവാശി', 'احمد الحواشی', 'Ahmed al-Hawachi']) {
+    assert.deepEqual(
+      filterReciters(items, query, fields, items[0]).matches.map((x) => x.reciter.name),
+      ['أحمد الحواشي'], query);
+  }
+  // Synced reciters carry every language too.
+  const syncFields = ({ reciter }) => [reciter.name, ...(reciterNamesAll.sync[reciter.id] ?? [])];
+  const syncItems = [{ value: 'ar.alafasy', reciter: { id: 'ar.alafasy', name: 'مشاري راشد العفاسي' } }];
+  assert.equal(filterReciters(syncItems, 'മിശാരി റാശിദ്', syncFields, syncItems[0]).matches.length, 1);
 });
