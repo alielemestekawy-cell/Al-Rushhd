@@ -133,9 +133,9 @@ export async function fetchAyahInsight(surah, ayah, lang) {
 // complete per-ayah files are offered for synced playback; the 174-reciter
 // MP3Quran library is whole-surah files with no ayah timings.
 export const SYNC_RECITERS = [
-  { id: 'ar.alafasy', name: 'مشاري راشد العفاسي' },
-  { id: 'ar.husary', name: 'محمود خليل الحصري' },
-  { id: 'ar.minshawi', name: 'محمد صديق المنشاوي' },
+  { id: 'ar.alafasy', name: 'مشاري راشد العفاسي', nameEn: 'Mishari Rashid al-Afasy' },
+  { id: 'ar.husary', name: 'محمود خليل الحصري', nameEn: 'Mahmoud Khalil al-Husary' },
+  { id: 'ar.minshawi', name: 'محمد صديق المنشاوي', nameEn: 'Mohamed Siddiq al-Minshawi' },
 ];
 export const ayahAudioUrl = (edition, globalNumber) =>
   `https://cdn.islamic.network/quran/audio/128/${edition}/${globalNumber}.mp3`;

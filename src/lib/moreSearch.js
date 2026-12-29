@@ -39,7 +39,7 @@ export const MORE_ITEM_IDS = MORE_GROUPS.flatMap((group) => group.items);
 // used; kept here so global search and its tests share one rule.
 export const normalizeSearchText = (value) => String(value ?? '')
   .normalize('NFKD')
-  .replace(/[\u064B-\u065F\u0670\u0640\u06D6-\u06ED]/g, '')
+  .replace(/[\u0300-\u036F\u064B-\u065F\u0670\u0640\u06D6-\u06ED]/g, '')
   .replace(/[إأآٱ]/g, 'ا')
   .replace(/ى/g, 'ي')
   .replace(/ة/g, 'ه')
@@ -186,4 +186,25 @@ export function parseAyahReference(query, ayahCounts, surahs = [], surahFields) 
     if (names.includes(namePart)) return valid(Number(surah?.n), Number(named[2]));
   }
   return null;
+}
+
+// Reciter picker search (Ali, 2026-12-29): typing a favourite
+// reciter's name filters the 174-name audio-library list (and the
+// synced-recitation lists) instead of scrolling it. `fieldsFor(item)`
+// supplies the searchable names — interface language, Arabic and
+// English — folded by the same rule above, so hamza/tashkeel and
+// Latin accents never matter. The current selection always stays in
+// `options` (first, when it does not match) so the picker never
+// loses or silently changes it; clearing the query returns the full
+// list. `matches` excludes that pinned current item, so an empty
+// `matches` with a query means a calm "no results".
+export function filterReciters(items, query, fieldsFor, current) {
+  const list = Array.isArray(items) ? items : [];
+  const needle = normalizeSearchText(query);
+  if (!needle) return { matches: list, options: list };
+  const matches = list.filter((item) => matchesSearch(query, fieldsFor(item)));
+  const options = current != null && list.includes(current) && !matches.includes(current)
+    ? [current, ...matches]
+    : matches;
+  return { matches, options };
 }
