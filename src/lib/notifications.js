@@ -96,8 +96,8 @@ export async function showNotification(title, body, tag, url = '/') {
   const options = {
     body,
     tag,
-    icon: '/icons/icon-192.png',
-    badge: '/icons/icon-192.png',
+    icon: '/icons/icon-192.png?v=2',
+    badge: '/icons/icon-192.png?v=2',
     dir: 'auto',
     data: { url },
   };

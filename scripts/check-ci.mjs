@@ -296,7 +296,7 @@ check(bundles.ar.adhkarVoiceNote.includes('استمع للمعنى')
   && bundles.en.adhkarVoiceNote.includes('Listen to meaning'),
   'adhkar voice note must disclose the generated meaning voice');
 const swSource = read('public/sw.js');
-check(swSource.includes('audio\\/meaning') && swSource.includes('ar-rushd-v14'),
+check(swSource.includes('audio\\/meaning') && swSource.includes('ar-rushd-v15'),
   'service worker must cache meaning voice on play (never precache)');
 // Approved full-logo identity (Ali, 2026-12-29): PWA/favicon/
 // apple-touch/share icons carry the complete logo picture, and the
@@ -311,6 +311,17 @@ for (const file of ['public/icons/icon-192.png', 'public/icons/icon-512.png',
 }
 check(read('public/favicon.svg').includes('data:image/png;base64,'),
   'favicon must embed the approved logo');
+// Icon cache-busting (2026-12-29): installed PWAs kept the old
+// crescent because icon URLs never changed, so every manifest/index/
+// precache icon reference carries ?v=2 and the SW cache version bumped.
+for (const [name, source] of [['index.html', read('index.html')],
+  ['manifest', read('public/manifest.webmanifest')],
+  ['sw.js', swSource], ['offline.js', read('src/lib/offline.js')]]) {
+  check(!/\/(?:icons\/(?:icon-192|icon-512|maskable-512|apple-touch-icon)\.png|favicon\.svg|og-image\.png|manifest\.webmanifest)["']/.test(source),
+    `${name} has an unversioned icon/manifest reference (needs ?v=2)`);
+}
+check(read('src/lib/offline.js').includes('ar-rushd-v15'),
+  'offline cache version must match the service worker');
 const androidBuildWorkflow = read('.github/workflows/android-build.yml');
 check(androidBuildWorkflow.includes('node scripts/install-android-icons.mjs'),
   'Android build must install the Rushd launcher icons');

@@ -19,22 +19,22 @@
 // may evict stored data under storage pressure, especially on iOS —
 // requesting persistent storage helps but is the browser's decision.
 
-export const OFFLINE_VERSION = 'ar-rushd-v14';
+export const OFFLINE_VERSION = 'ar-rushd-v15';
 export const STATIC_CACHE = `${OFFLINE_VERSION}-static`;
 export const RUNTIME_CACHE = `${OFFLINE_VERSION}-runtime`;
 
 export const CORE_URLS = [
   '/',
   '/index.html',
-  '/manifest.webmanifest',
+  '/manifest.webmanifest?v=2',
   '/privacy/',
-  '/favicon.svg',
+  '/favicon.svg?v=2',
   '/fonts/AmiriQuran-Regular.woff2',
-  '/og-image.png',
-  '/icons/icon-192.png',
-  '/icons/icon-512.png',
-  '/icons/maskable-512.png',
-  '/icons/apple-touch-icon.png',
+  '/og-image.png?v=2',
+  '/icons/icon-192.png?v=2',
+  '/icons/icon-512.png?v=2',
+  '/icons/maskable-512.png?v=2',
+  '/icons/apple-touch-icon.png?v=2',
 ];
 
 // Hashed build assets (assets/index-*.js|css) are only discoverable
@@ -63,7 +63,7 @@ export function parseAssetUrls(html, base = '/') {
     let url;
     try { url = new URL(raw, new URL(base, 'https://offline.invalid')); } catch { continue; }
     if (url.origin !== 'https://offline.invalid') continue; // same-origin only
-    if (/\.(?:js|css|woff2|png|svg|webmanifest)$/i.test(url.pathname)) urls.add(url.pathname);
+    if (/\.(?:js|css|woff2|png|svg|webmanifest)$/i.test(url.pathname)) urls.add(url.pathname + url.search);
   }
   return [...urls];
 }

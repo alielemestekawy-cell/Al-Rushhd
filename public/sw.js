@@ -20,7 +20,7 @@
  *   No tracking or analytics here: this file only caches app files on-device.
  */
 
-const VERSION = "ar-rushd-v14";
+const VERSION = "ar-rushd-v15";
 const STATIC_CACHE = `${VERSION}-static`;
 const RUNTIME_CACHE = `${VERSION}-runtime`;
 
@@ -28,15 +28,15 @@ const RUNTIME_CACHE = `${VERSION}-runtime`;
 const PRECACHE_URLS = [
   "/",
   "/index.html",
-  "/manifest.webmanifest",
+  "/manifest.webmanifest?v=2",
   "/privacy/",
-  "/favicon.svg",
+  "/favicon.svg?v=2",
   "/fonts/AmiriQuran-Regular.woff2",
-  "/og-image.png",
-  "/icons/icon-192.png",
-  "/icons/icon-512.png",
-  "/icons/maskable-512.png",
-  "/icons/apple-touch-icon.png",
+  "/og-image.png?v=2",
+  "/icons/icon-192.png?v=2",
+  "/icons/icon-512.png?v=2",
+  "/icons/maskable-512.png?v=2",
+  "/icons/apple-touch-icon.png?v=2",
   "/audio/adhkar-extra/x2.mp3",
   "/audio/adhkar-extra/x3.mp3",
   "/audio/adhkar-extra/x4.mp3",
@@ -92,7 +92,7 @@ function parseAssetUrls(html) {
     try {
       const url = new URL(m[1], self.location.origin);
       if (url.origin !== self.location.origin) continue;
-      if (/\.(?:js|css|woff2|png|svg|webmanifest)$/i.test(url.pathname)) urls.add(url.pathname);
+      if (/\.(?:js|css|woff2|png|svg|webmanifest)$/i.test(url.pathname)) urls.add(url.pathname + url.search);
     } catch { /* skip malformed */ }
   }
   return [...urls];
@@ -338,8 +338,8 @@ function armTimers(events) {
       self.registration.showNotification(e.title, {
         body: e.body,
         tag: e.key,
-        icon: "/icons/icon-192.png",
-        badge: "/icons/icon-192.png",
+        icon: "/icons/icon-192.png?v=2",
+        badge: "/icons/icon-192.png?v=2",
         dir: "auto",
         data: { url: e.url || "/" },
       }).catch(() => {});

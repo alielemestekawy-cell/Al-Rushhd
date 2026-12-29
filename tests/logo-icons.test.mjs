@@ -34,8 +34,27 @@ test('favicon carries the logo and index references the apple-touch icon', () =>
   const favicon = readFileSync(join(root, 'public/favicon.svg'), 'utf8');
   assert.ok(favicon.includes('data:image/png;base64,'), 'favicon must embed the logo');
   const index = readFileSync(join(root, 'index.html'), 'utf8');
-  assert.ok(index.includes('rel="apple-touch-icon" href="/icons/apple-touch-icon.png"'));
-  assert.ok(index.includes('rel="icon" type="image/svg+xml" href="/favicon.svg"'));
+  // Cache-busting ?v=2 (2026-12-29): installed PWAs kept showing the
+  // old crescent because icon URLs never changed; every icon/manifest
+  // reference carries the version so browsers fetch the new logo.
+  assert.ok(index.includes('rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2"'));
+  assert.ok(index.includes('rel="icon" type="image/svg+xml" href="/favicon.svg?v=2"'));
+  assert.ok(index.includes('rel="manifest" href="/manifest.webmanifest?v=2"'));
+  assert.ok(index.includes('/og-image.png?v=2'));
+  const manifest = readFileSync(join(root, 'public/manifest.webmanifest'), 'utf8');
+  for (const src of ['/icons/icon-192.png?v=2', '/icons/icon-512.png?v=2',
+    '/icons/maskable-512.png?v=2']) {
+    assert.ok(manifest.includes(`"src":"${src}"`), `manifest icon not versioned: ${src}`);
+  }
+  for (const file of ['public/sw.js', 'src/lib/offline.js']) {
+    const source = readFileSync(join(root, file), 'utf8');
+    assert.ok(source.includes('ar-rushd-v15'), `${file} cache version must bump`);
+    for (const url of ['/manifest.webmanifest?v=2', '/favicon.svg?v=2',
+      '/og-image.png?v=2', '/icons/icon-192.png?v=2', '/icons/icon-512.png?v=2',
+      '/icons/maskable-512.png?v=2', '/icons/apple-touch-icon.png?v=2']) {
+      assert.ok(source.includes(url), `${file} precache not versioned: ${url}`);
+    }
+  }
 });
 
 test('Android launcher icons are committed for every density', () => {
