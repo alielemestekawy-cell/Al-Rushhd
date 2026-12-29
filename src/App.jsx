@@ -11,13 +11,12 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as prayerLib from './lib/prayer.js';
 import * as quranApi from './lib/quranApi.js';
 import * as notifLib from './lib/notifications.js';
-import * as nativeNotifLib from './lib/nativeNotifications.js';
+import * as adhanLib from './lib/adhan.js';
 import * as locationLib from './lib/location.js';
 import * as adhkarVoice from './lib/adhkarVoice.js';
 import * as dailyGoal from './lib/dailyGoal.js';
 import * as prayerTrackerLib from './lib/prayerTracker.js';
 import * as khatmahLib from './lib/khatmah.js';
-import * as offlineLib from './lib/offline.js';
 import * as ramadanLib from './lib/ramadan.js';
 import * as familyLib from './lib/familyKhatmah.js';
 import * as widgetLib from './lib/widgetSnapshot.js';
@@ -36,6 +35,23 @@ import * as qiblaVoiceLib from './lib/qiblaVoice.js';
 import * as hifzTestLib from './lib/hifzTest.js';
 import { LANGUAGES, dirOf, loadStringBundle, translateFrom } from './i18n.js';
 import { loadContentLocale } from './data/content-i18n/index.js';
+
+// The adhan catalogue (source/licence metadata for every recording)
+// and the Android notification bridge are lazy chunks: neither is
+// needed for the first screen, and keeping both out of the initial
+// bundle is what leaves room for the adhan section under the 150KB
+// gzip budget without raising it.
+const AdhanSection = React.lazy(() => import('./components/AdhanSection.jsx'));
+let nativeNotifPromise = null;
+let offlinePromise = null;
+const loadOffline = () => {
+  if (!offlinePromise) offlinePromise = import('./lib/offline.js');
+  return offlinePromise;
+};
+const nativeCall = (method, ...args) => {
+  if (!nativeNotifPromise) nativeNotifPromise = import('./lib/nativeNotifications.js');
+  return nativeNotifPromise.then((m) => m[method](...args)).catch(() => null);
+};
 
 /* ------------------------------------------------------------------ */
 /* Defensive data normalization                                        */
@@ -256,6 +272,7 @@ const DEFAULT_STORE = {
   showTranslit: null, // null = shown for non-Arabic UI until the user chooses; device only
   adhkarFontSize: 'm', // 's' | 'm' | 'l' adhkar text size, device only
   adhan: false,
+  adhanVoice: adhanLib.DEFAULT_ADHAN_VOICE_ID, // selected licensed muezzin/field recording — device only
   goals: { pages: 5, ayahs: 5 },
   wird: {}, // { 'YYYY-MM-DD': { prayers:[bool×5], sabah, masa, pages, ayahs } }
   prayerTracker: prayerTrackerLib.emptyTracker(), // { days:{date:{prayer:status}}, qadaBase, qadaDone } — device only
@@ -301,7 +318,7 @@ function normalizeStore(parsed) {
       countryCode: typeof parsed.countryCode === 'string' && parsed.countryCode ? parsed.countryCode : (knownCity?.countryCode ?? ''),
     };
     const wirdNorm = dailyGoal.normalizeWird(parsed.wird);
-    return { ...DEFAULT_STORE, ...parsed, ...prayerMigration, prayerTracker: prayerTrackerLib.seedFromWird(parsed.prayerTracker, wirdNorm), tasbih: { ...DEFAULT_STORE.tasbih, ...(parsed.tasbih ?? {}), custom: Array.isArray(parsed.tasbih?.custom) ? parsed.tasbih.custom.filter((x) => typeof x === 'string' && x.trim()) : [] }, todos: Array.isArray(parsed.todos) ? parsed.todos : [], bookmarks: normalizeBookmarks(parsed.bookmarks), lastRead: normalizeQuranPosition(parsed.lastRead), mushafBookmark: normalizeQuranPosition(parsed.mushafBookmark, { withText: true }), quranSearchHistory: Array.isArray(parsed.quranSearchHistory) ? [...new Set(parsed.quranSearchHistory.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim()))].slice(0, 8) : [], adhkarFavs: Array.isArray(parsed.adhkarFavs) ? [...new Set(parsed.adhkarFavs.map((x) => String(x)).filter(Boolean))] : [], autoCounterInterval: [1, 2, 3, 5, 10].includes(Number(parsed.autoCounterInterval)) ? Number(parsed.autoCounterInterval) : 2, adhkarVoiceRate: adhkarVoice.normalizeVoiceRate(parsed.adhkarVoiceRate), showTranslit: typeof parsed.showTranslit === 'boolean' ? parsed.showTranslit : null, adhkarFontSize: normalizeAdhkarFontSize(parsed.adhkarFontSize), goals: dailyGoal.normalizeGoals(parsed.goals), wird: wirdNorm, khatmah: khatmahLib.normalizeKhatmah(parsed.khatmah), familyKhatmahs: familyLib.normalizeFamilies(parsed.familyKhatmahs), fastingTracker: ramadanLib.normalizeFastingTracker(parsed.fastingTracker), imsakMinutes: ramadanLib.normalizeImsakMinutes(parsed.imsakMinutes), notifications: notifLib.normalizeNotifications(parsed.notifications), seenHome: parsed.seenHome === true, homeOpen: homeLayoutLib.normalizeHomeOpen(parsed.homeOpen), homeCards: homeLayoutLib.normalizeHomeCards(parsed.homeCards), theme: appearanceLib.normalizeTheme(parsed.theme), uiFontSize: appearanceLib.normalizeUiFontSize(parsed.uiFontSize), onboardingDone: onboardingLib.normalizeOnboardingDone(parsed.onboardingDone), vibration: hapticsLib.normalizeVibration(parsed.vibration), hideOtherAyahs: ayahMenuLib.normalizeHideOtherAyahs(parsed.hideOtherAyahs), mushafTheme: mushafThemeLib.normalizeMushafTheme(parsed.mushafTheme), hifzMarks: hifzTestLib.normalizeHifzMarks(parsed.hifzMarks), quranFont: mushafThemeLib.normalizeMushafFont(parsed.quranFont) };
+    return { ...DEFAULT_STORE, ...parsed, ...prayerMigration, prayerTracker: prayerTrackerLib.seedFromWird(parsed.prayerTracker, wirdNorm), tasbih: { ...DEFAULT_STORE.tasbih, ...(parsed.tasbih ?? {}), custom: Array.isArray(parsed.tasbih?.custom) ? parsed.tasbih.custom.filter((x) => typeof x === 'string' && x.trim()) : [] }, todos: Array.isArray(parsed.todos) ? parsed.todos : [], bookmarks: normalizeBookmarks(parsed.bookmarks), lastRead: normalizeQuranPosition(parsed.lastRead), mushafBookmark: normalizeQuranPosition(parsed.mushafBookmark, { withText: true }), quranSearchHistory: Array.isArray(parsed.quranSearchHistory) ? [...new Set(parsed.quranSearchHistory.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim()))].slice(0, 8) : [], adhkarFavs: Array.isArray(parsed.adhkarFavs) ? [...new Set(parsed.adhkarFavs.map((x) => String(x)).filter(Boolean))] : [], autoCounterInterval: [1, 2, 3, 5, 10].includes(Number(parsed.autoCounterInterval)) ? Number(parsed.autoCounterInterval) : 2, adhkarVoiceRate: adhkarVoice.normalizeVoiceRate(parsed.adhkarVoiceRate), showTranslit: typeof parsed.showTranslit === 'boolean' ? parsed.showTranslit : null, adhkarFontSize: normalizeAdhkarFontSize(parsed.adhkarFontSize), goals: dailyGoal.normalizeGoals(parsed.goals), wird: wirdNorm, khatmah: khatmahLib.normalizeKhatmah(parsed.khatmah), familyKhatmahs: familyLib.normalizeFamilies(parsed.familyKhatmahs), fastingTracker: ramadanLib.normalizeFastingTracker(parsed.fastingTracker), imsakMinutes: ramadanLib.normalizeImsakMinutes(parsed.imsakMinutes), notifications: notifLib.normalizeNotifications(parsed.notifications), seenHome: parsed.seenHome === true, homeOpen: homeLayoutLib.normalizeHomeOpen(parsed.homeOpen), homeCards: homeLayoutLib.normalizeHomeCards(parsed.homeCards), theme: appearanceLib.normalizeTheme(parsed.theme), uiFontSize: appearanceLib.normalizeUiFontSize(parsed.uiFontSize), onboardingDone: onboardingLib.normalizeOnboardingDone(parsed.onboardingDone), vibration: hapticsLib.normalizeVibration(parsed.vibration), hideOtherAyahs: ayahMenuLib.normalizeHideOtherAyahs(parsed.hideOtherAyahs), mushafTheme: mushafThemeLib.normalizeMushafTheme(parsed.mushafTheme), hifzMarks: hifzTestLib.normalizeHifzMarks(parsed.hifzMarks), adhanVoice: adhanLib.normalizeAdhanVoiceId(parsed.adhanVoice), quranFont: mushafThemeLib.normalizeMushafFont(parsed.quranFont) };
 }
 
 // Corrupt bytes are preserved under a backup key before the default
@@ -367,6 +384,7 @@ const ICONS = {
   moon: 'M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 1 0 10.5 10.5z',
   heartHand: 'M12 8.2c-.9-1.7-3-2.4-4.6-1.5C5.7 7.6 5.2 9.8 6.3 11.6c1 1.7 3.2 3.2 5.7 4.7 2.5-1.5 4.7-3 5.7-4.7 1.1-1.8.6-4-1.1-4.9-1.6-.9-3.7-.2-4.6 1.5zM3.5 17.5c2.8 2 5.6 3 8.5 3s5.7-1 8.5-3',
   family: 'M8 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5M16 11.5a3 3 0 1 0-1.5-5.6M17.5 15.3c2 .4 3.5 2 4 4.7',
+  minaret: 'M10 21V9l2-5 2 5v12M7 21h10M8.5 13h7M12 4V2M5 21c1-2 2.5-3 4-3M19 21c-1-2-2.5-3-4-3',
 };
 function Icon({ name, size = 22 }) {
   return (
@@ -1131,7 +1149,9 @@ function Countdown({ target, label }) {
 /* ------------------------------------------------------------------ */
 /* Main app                                                            */
 /* ------------------------------------------------------------------ */
-const ADHAN_URL = 'https://cdn.aladhan.com/audio/adhans/a1.mp3';
+// Selected licensed recording (src/lib/adhan.js). The old Aladhan
+// unidentified stream was removed: its muezzin/licence were not
+// documented and famous recordings there carry no express permission.
 const ADHAN_PLAYED_KEY = 'al-rushd-adhan-played'; // last adhan instance played, device only
 const ADHAN_WINDOW_MS = 60000; // fire at the prayer time, or within a minute after it — never before
 export default function App({ initialStrings = null } = {}) {
@@ -1155,7 +1175,7 @@ export default function App({ initialStrings = null } = {}) {
   const [tab, setTab] = useState(() => {
     try {
       const wanted = new URLSearchParams(window.location.search).get('tab');
-      return ['adhkar', 'quran', 'hisn', 'wird', 'more'].includes(wanted) ? wanted : 'home';
+      return ['adhkar', 'quran', 'hisn', 'wird', 'more', 'adhan', 'notifications'].includes(wanted) ? wanted : 'home';
     } catch { return 'home'; }
   });
   const [now, setNow] = useState(new Date());
@@ -1258,6 +1278,10 @@ export default function App({ initialStrings = null } = {}) {
   const [adhkarVoiceAvailable, setAdhkarVoiceAvailable] = useState(() => adhkarVoice.hasLocalArabicVoice());
   const [dhikrAudioError, setDhikrAudioError] = useState(false);
   const dhikrAudioRef = useRef(null);
+  const [offlineLibState, setOfflineLibState] = useState(null); // lazy offline-pack helpers
+  const [adhanPreviewId, setAdhanPreviewId] = useState(null);
+  const [adhanPreviewError, setAdhanPreviewError] = useState(false);
+  const adhanAudioRef = useRef(null);
   // Spoken qibla guidance (UI/UX P2-3): live session only — heading
   // is never stored, and only a local device voice ever speaks.
   const [qiblaGuidanceOn, setQiblaGuidanceOn] = useState(false);
@@ -1621,6 +1645,9 @@ export default function App({ initialStrings = null } = {}) {
     return () => window.removeEventListener('beforeinstallprompt', onPrompt);
   }, []);
   const refreshOffline = async () => {
+    const offlineLib = await loadOffline().catch(() => null);
+    if (!offlineLib) { setOfflineError(true); return; }
+    setOfflineLibState(offlineLib);
     const [core, quran, storage, sw] = await Promise.all([
       offlineLib.corePackStatus().catch(() => null),
       offlineLib.getQuranPackMeta().catch(() => null),
@@ -1695,8 +1722,8 @@ export default function App({ initialStrings = null } = {}) {
     const markPlayed = () => {
       adhanPlayed.current = instance;
       try { localStorage.setItem(ADHAN_PLAYED_KEY, instance); } catch { /* ref still guards this session */ }
-    };
-    new Audio(ADHAN_URL).play().then(markPlayed).catch(() => {
+    };    
+    playAdhanVoice(store.adhanVoice).then(markPlayed).catch(() => {
       // Playback blocked (e.g. autoplay policy): do not mark it played.
       // Retry once on the next interaction while the prayer is still
       // recent, instead of failing silently forever.
@@ -1705,12 +1732,12 @@ export default function App({ initialStrings = null } = {}) {
         window.removeEventListener('keydown', retry);
         if (adhanPlayed.current === instance) return;
         if (Date.now() - times[dueKey].getTime() > 5 * 60000) return;
-        new Audio(ADHAN_URL).play().then(markPlayed).catch(() => {});
+        playAdhanVoice(store.adhanVoice).then(markPlayed).catch(() => {});
       };
       window.addEventListener('pointerdown', retry);
       window.addEventListener('keydown', retry);
     });
-  }, [now, times, store.adhan, store.tz]);
+  }, [now, times, store.adhan, store.adhanVoice, store.tz]);
 
   // Memoized: `now` ticks every second and re-renders the app, so a
   // fresh normalized object each render would re-run the schedule
@@ -1731,7 +1758,7 @@ export default function App({ initialStrings = null } = {}) {
     return state;
   };
   const refreshNativeNotif = async () => applyNativeNotifState(
-    await nativeNotifLib.getNativeNotificationState(),
+    await nativeCall('getNativeNotificationState',),
   );
   // Android permission/exact-alarm grants can change in system settings
   // while Rushd is backgrounded; refresh on return so the schedule
@@ -1749,7 +1776,7 @@ export default function App({ initialStrings = null } = {}) {
   }, []);
   const ensureNotifPermission = async () => {
     const native = applyNativeNotifState(
-      await nativeNotifLib.requestNativeNotificationPermission(),
+      await nativeCall('requestNativeNotificationPermission',),
     );
     if (native) return native.permission;
     if (notifLib.notifPermission() === 'default') {
@@ -1809,7 +1836,7 @@ export default function App({ initialStrings = null } = {}) {
       || (store.todos ?? []).some((t) => t.remind && !t.done);
     if (!anyOn) {
       notifLib.syncScheduleToSW([]);
-      nativeNotifLib.syncNativeNotifications([]);
+      nativeCall('syncNativeNotifications',[]);
       return () => { cancelled = true; };
     }
     const base = new Date();
@@ -1841,9 +1868,19 @@ export default function App({ initialStrings = null } = {}) {
       },
     });
     (async () => {
-      const native = await nativeNotifLib.syncNativeNotifications(events, {
+      const native = await nativeCall('syncNativeNotifications',events, {
         channelName: tr('notifications'),
         channelDescription: tr('nativeNotifLimits'),
+        // Android notification sound itself: only when the licensed
+        // recordings were bundled as raw resources at build time
+        // (scripts/install-android-adhan-sounds.mjs sets this flag in
+        // the Android workflow). Without the files, no channel may
+        // reference a missing sound.
+        adhanVoiceId: adhanLib.normalizeAdhanVoiceId(store.adhanVoice),
+        adhanSoundResource: import.meta.env.VITE_RUSHD_ANDROID_ADHAN_SOUNDS === '1'
+          ? adhanLib.adhanVoiceById(store.adhanVoice).androidResource
+          : '',
+        adhanChannelName: tr('adhanNotificationVoice'),
       });
       if (cancelled) return;
       if (native) {
@@ -1875,7 +1912,7 @@ export default function App({ initialStrings = null } = {}) {
     })();
     return () => { cancelled = true; timers.forEach(clearTimeout); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [notifSettings, lang, contentLocale, store.lat, store.lng, effectiveMethod, effectiveMadhab, store.prayerAdjustments, store.tz, store.todos, dayStamp, nativeNotif?.permission, nativeNotif?.exactAlarm]);
+  }, [notifSettings, lang, contentLocale, store.lat, store.lng, effectiveMethod, effectiveMadhab, store.prayerAdjustments, store.tz, store.todos, dayStamp, store.adhanVoice, nativeNotif?.permission, nativeNotif?.exactAlarm]);
 
   const day = store.wird[todayKey()] ?? emptyWirdDay();
   const goalStreak = useMemo(
@@ -2394,7 +2431,7 @@ export default function App({ initialStrings = null } = {}) {
     const el = syncAudioRef.current;
     if (!a?.global || !el) return;
     stopLibrary(); // one recitation at a time: the mini player shows one track
-    stopSpeakingDhikr();
+    stopSpeakingDhikr(); stopAdhanPreview();
     syncRef.current = { surah: surahNum, ayah: n, edition, errors: syncRef.current.errors ?? 0 };
     setSyncSurah(surahNum);
     el.src = quranApi.ayahAudioUrl(edition, a.global);
@@ -2443,7 +2480,7 @@ export default function App({ initialStrings = null } = {}) {
       return;
     }
     stopSync(); // one recitation at a time
-    stopSpeakingDhikr();
+    stopSpeakingDhikr(); stopAdhanPreview();
     setLibraryNow({ reciterIdx: reciterIndex, surah: surahNum });
     setAudioSurah(surahNum);
     setLibraryError(false);
@@ -2668,8 +2705,34 @@ export default function App({ initialStrings = null } = {}) {
     if (dhikrAudioRef.current) { dhikrAudioRef.current.pause(); dhikrAudioRef.current.removeAttribute('src'); }
     setSpeakingDhikr(null);
   };
+  // Licensed adhan voice: preview and scheduled adhan share one root
+  // audio element; starting it stops every other recitation/voice.
+  const stopAdhanPreview = () => {
+    if (adhanAudioRef.current) { adhanAudioRef.current.pause(); adhanAudioRef.current.removeAttribute('src'); }
+    setAdhanPreviewId(null);
+  };
+  const playAdhanVoice = (voiceId, preview = false) => {
+    const el = adhanAudioRef.current;
+    if (!el) return Promise.reject(new Error('adhan audio unavailable'));
+    stopSync(); stopLibrary(); stopSpeakingDhikr();
+    el.src = adhanLib.adhanVoiceById(voiceId).url;
+    setAdhanPreviewId(preview ? adhanLib.normalizeAdhanVoiceId(voiceId) : null);
+    return el.play();
+  };
+  const toggleAdhanPreview = (voiceId) => {
+    if (adhanPreviewId === voiceId) { stopAdhanPreview(); return; }
+    setAdhanPreviewError(false);
+    playAdhanVoice(voiceId, true).catch(() => {
+      setAdhanPreviewId(null);
+      setAdhanPreviewError(true);
+    });
+  };
+  const selectAdhanVoice = (voiceId) => {
+    setStore((st) => ({ ...st, adhanVoice: adhanLib.normalizeAdhanVoiceId(voiceId) }));
+  };
   const toggleDhikrVoice = (key, item) => {
     if (speakingDhikr === key) { stopSpeakingDhikr(); return; }
+    stopAdhanPreview();
     stopSpeakingDhikr();
     setDhikrAudioError(false);
     const recorded = adhkarVoice.recordedAudioUrl(item);
@@ -2712,6 +2775,8 @@ export default function App({ initialStrings = null } = {}) {
   }, []);
   useEffect(() => {
     if (tab !== 'adhkar' && tab !== 'hisn') stopSpeakingDhikr();
+    if (tab !== 'adhan' && adhanPreviewId) stopAdhanPreview();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab]);
   useEffect(() => () => { adhkarVoice.stopDhikrVoice(); dhikrAudioRef.current?.pause(); }, []);
 
@@ -2900,7 +2965,7 @@ export default function App({ initialStrings = null } = {}) {
   const homeCards = homeLayoutLib.normalizeHomeCards(store.homeCards);
   const homeCardLabels = { quick: tr('quickAccess'), goal: tr('dailyGoal'), ramadan: tr('ramadanCountdown'), wisdom: tr('lightOfHour'), person: tr('personOfDay') };
   const nav = [['home', 'navHome', 'home'], ['wird', 'navWird', 'wird'], ['adhkar', 'navAdhkar', 'adhkar'], ['hisn', 'navHisn', 'hisn'], ['more', 'navMore', 'more']];
-  const moreItems = [['quran', 'quranWird', 'book'], ['khatmah', 'khatmahPlan', 'pages'], ['family', 'familyKhatmah', 'family'], ['tracker', 'prayerTracker', 'tracker'], ['ramadan', 'ramadanCalendar', 'moon'], ['audio', 'audioLibrary', 'headphones'], ['todos', 'todos', 'todo'], ['tasbih', 'tasbih', 'beads'], ['duas', 'duas', 'heartHand'], ['qibla', 'qibla', 'compass'], ['library', 'library', 'library'], ['greats', 'greats', 'star'], ['notifications', 'notifications', 'bell'], ['offline', 'offlinePacks', 'download'], ['trust', 'trustSources', 'hisn'], ['settings', 'settings', 'gear']];
+  const moreItems = [['quran', 'quranWird', 'book'], ['khatmah', 'khatmahPlan', 'pages'], ['family', 'familyKhatmah', 'family'], ['tracker', 'prayerTracker', 'tracker'], ['ramadan', 'ramadanCalendar', 'moon'], ['audio', 'audioLibrary', 'headphones'], ['todos', 'todos', 'todo'], ['tasbih', 'tasbih', 'beads'], ['duas', 'duas', 'heartHand'], ['adhan', 'adhanSection', 'minaret'], ['qibla', 'qibla', 'compass'], ['library', 'library', 'library'], ['greats', 'greats', 'star'], ['notifications', 'notifications', 'bell'], ['offline', 'offlinePacks', 'download'], ['trust', 'trustSources', 'hisn'], ['settings', 'settings', 'gear']];
   const trust = lazyData.trust?.[lang] ?? lazyData.trust?.en ?? null;
   // Placeholder while a lazily loaded data section is on its way (or
   // failed): sections must never render their empty state — "no
@@ -2948,6 +3013,7 @@ export default function App({ initialStrings = null } = {}) {
         qibla: ['degrees'],
         library: ['bahtimi'],
         greats: ['personOfDay'],
+        adhan: ['adhan', 'adhanChoose', 'adhanNotificationVoice'],
         notifications: ['notifPrayer', 'notifAdhkar', 'notifCustom'],
         offline: ['offlineCore', 'offlineQuran'],
         trust: ['aboutPrivacy', 'noDonations'],
@@ -3337,7 +3403,7 @@ export default function App({ initialStrings = null } = {}) {
               <>
                 <p className="notice">{tr('exactAlarmNotice')}</p>
                 <button onClick={async () => applyNativeNotifState(
-                  await nativeNotifLib.openNativeExactAlarmSettings(),
+                  await nativeCall('openNativeExactAlarmSettings',),
                 )}>
                   <Icon name="bell" size={18} /> {tr('exactAlarmButton')}
                 </button>
@@ -3982,6 +4048,22 @@ export default function App({ initialStrings = null } = {}) {
             </section>
           ))}
         </section>)}
+        {tab === 'adhan' && (<>
+          <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
+          <React.Suspense fallback={<section className="card"><LoadingState text={tr('loading')} kind="page" /></section>}>
+            <AdhanSection
+              tr={tr}
+              enabled={store.adhan}
+              onEnabledChange={(value) => setStore((st) => ({ ...st, adhan: value }))}
+              selectedId={adhanLib.normalizeAdhanVoiceId(store.adhanVoice)}
+              onSelect={selectAdhanVoice}
+              previewId={adhanPreviewId}
+              onPreview={toggleAdhanPreview}
+              previewError={adhanPreviewError}
+              onOpenNotifications={() => setTab('notifications')}
+            />
+          </React.Suspense>
+        </>)}
         {tab === 'quran' && (lazyGate('quran') ?? (<section className="quran-page">
           <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
           <h2>{tr('quranWird')}</h2>
@@ -4691,7 +4773,7 @@ export default function App({ initialStrings = null } = {}) {
           {notifPerm === 'granted' && (
             <button onClick={async () => {
               const key = `test-${Date.now()}`;
-              const native = await nativeNotifLib.showNativeNotification(
+              const native = await nativeCall('showNativeNotification',
                 tr('notifications'), tr('testNotifBody'), key,
                 { channelName: tr('notifications'), channelDescription: tr('nativeNotifLimits') },
               );
@@ -4704,7 +4786,7 @@ export default function App({ initialStrings = null } = {}) {
             <>
               <p className="notice">{tr('exactAlarmNotice')}</p>
               <button onClick={async () => applyNativeNotifState(
-                await nativeNotifLib.openNativeExactAlarmSettings(),
+                await nativeCall('openNativeExactAlarmSettings',),
               )}>
                 <Icon name="bell" size={18} /> {tr('exactAlarmButton')}
               </button>
@@ -4734,6 +4816,11 @@ export default function App({ initialStrings = null } = {}) {
               </div>
             );
           })}
+          <div className="row spread adhan-notif-voice">
+            <span>{tr('adhanNotificationVoice')}: {tr({ 'aaqib-azeez': 'adhanVoiceAaqib', 'prophets-mosque': 'adhanVoiceProphetsMosque', 'adam-synagda': 'adhanVoiceAdam', 'galata-istanbul': 'adhanVoiceGalata' }[adhanLib.normalizeAdhanVoiceId(store.adhanVoice)])}</span>
+            <button type="button" onClick={() => setTab('adhan')}>{tr('adhanChoose')}</button>
+          </div>
+          <p className="notice">{tr('adhanNotificationNote')}</p>
           <h3>{tr('notifAdhkar')}</h3>
           <label className="row"><input type="checkbox" checked={!!notifSettings.adhkar} onChange={(e) => toggleNotif('adhkar', e.target.checked)} /> {tr('notifAdhkar')}</label>
           <label className="row spread">{tr('sabahTime')}
@@ -4811,12 +4898,12 @@ export default function App({ initialStrings = null } = {}) {
             <p className="offline-status">{offlineState?.core?.ready ? `✓ ${tr('offlineReady')}` : tr('offlineNotReady')}</p>
             <div className="row offline-actions">
               <button className="primary" disabled={offlineBusy !== '' || offlineState?.online === false}
-                onClick={() => runOffline('core', () => offlineLib.downloadCorePack())}>
+                onClick={() => runOffline('core', () => loadOffline().then((m) => m.downloadCorePack()))}>
                 {offlineBusy === 'core' ? tr('offlineDownloading') : tr('offlineDownload')}
               </button>
               {offlineState?.core?.entries > 0 && (
                 <button disabled={offlineBusy !== ''}
-                  onClick={() => runOffline('core', () => offlineLib.deleteCorePack())}>{tr('offlineDelete')}</button>
+                  onClick={() => runOffline('core', () => loadOffline().then((m) => m.deleteCorePack()))}>{tr('offlineDelete')}</button>
               )}
             </div>
           </article>
@@ -4825,24 +4912,24 @@ export default function App({ initialStrings = null } = {}) {
             <p>{tr('offlineQuranDesc')}</p>
             {!quranApi.editionFor(lang) && lang !== 'ar' && <p className="notice">{tr('offlineNoTranslation')}</p>}
             <p className="offline-status">
-              {offlineState?.quran && offlineLib.packServes(offlineState.quran, lang, quranApi.editionFor(lang))
+              {offlineState?.quran && offlineLibState?.packServes(offlineState.quran, lang, quranApi.editionFor(lang))
                 ? `✓ ${tr('offlineReady')} · ${fmtNum(lang, offlineState.quran.surahCount)} ${tr('surahs')} · ${fmtNum(lang, offlineState.quran.ayahCount)} ${tr('ayahs')}`
                 : offlineState?.quran
                   ? tr('offlineOtherLanguage')
                   : tr('offlineNotReady')}
             </p>
             {offlineState?.quran?.bytes ? (
-              <p className="notice">{tr('offlineSize')}: <span dir="ltr">{offlineLib.formatBytes(offlineState.quran.bytes)}</span>
+              <p className="notice">{tr('offlineSize')}: <span dir="ltr">{(offlineLibState?.formatBytes ?? ((n) => `${n} B`))(offlineState.quran.bytes)}</span>
                 {offlineState.quran.downloadedAt ? ` · ${tr('offlineUpdated')}: ${fmtSavedDate(lang, offlineState.quran.downloadedAt)}` : ''}</p>
             ) : null}
             <div className="row offline-actions">
               <button className="primary" disabled={offlineBusy !== '' || offlineState?.online === false}
-                onClick={() => runOffline('quran', () => offlineLib.downloadQuranPack({ lang, edition: quranApi.editionFor(lang) }))}>
+                onClick={() => runOffline('quran', () => loadOffline().then((m) => m.downloadQuranPack({ lang, edition: quranApi.editionFor(lang) })))}>
                 {offlineBusy === 'quran' ? tr('offlineDownloading') : tr('offlineDownload')}
               </button>
               {offlineState?.quran && (
                 <button disabled={offlineBusy !== ''}
-                  onClick={() => runOffline('quran', () => offlineLib.deleteQuranPack())}>{tr('offlineDelete')}</button>
+                  onClick={() => runOffline('quran', () => loadOffline().then((m) => m.deleteQuranPack()))}>{tr('offlineDelete')}</button>
               )}
             </div>
           </article>
@@ -4852,13 +4939,13 @@ export default function App({ initialStrings = null } = {}) {
               ? <button className="primary" onClick={async () => { installPrompt.prompt(); await installPrompt.userChoice.catch(() => {}); setInstallPrompt(null); }}>{tr('installApp')}</button>
               : <p className="notice">{offlineState?.standalone ? tr('offlineInstalled') : tr('installHint')}</p>}
             {offlineState?.storage?.usage != null && (
-              <p className="notice">{tr('offlineStorageUsed')}: <span dir="ltr">{offlineLib.formatBytes(offlineState.storage.usage)}</span>
-                {offlineState.storage.quota ? <> / <span dir="ltr">{offlineLib.formatBytes(offlineState.storage.quota)}</span></> : null}</p>
+              <p className="notice">{tr('offlineStorageUsed')}: <span dir="ltr">{(offlineLibState?.formatBytes ?? ((n) => `${n} B`))(offlineState.storage.usage)}</span>
+                {offlineState.storage.quota ? <> / <span dir="ltr">{(offlineLibState?.formatBytes ?? ((n) => `${n} B`))(offlineState.storage.quota)}</span></> : null}</p>
             )}
             {offlineState?.storage?.persisted
               ? <p className="notice">✓ {tr('offlinePersisted')}</p>
               : <button disabled={offlineBusy !== ''}
-                  onClick={() => runOffline('core', () => offlineLib.requestPersistentStorage())}>{tr('offlinePersist')}</button>}
+                  onClick={() => runOffline('core', () => loadOffline().then((m) => m.requestPersistentStorage()))}>{tr('offlinePersist')}</button>}
           </article>
           <p className="notice">{tr('offlineLimits')}</p>
         </section>)}
@@ -4975,6 +5062,7 @@ export default function App({ initialStrings = null } = {}) {
             <button className="primary" onClick={() => setStore((s) => ({ ...s, prayerAdjustments: { ...DEFAULT_STORE.prayerAdjustments } }))}>{tr('resetAdjustments')}</button>
           )}
           <label className="row"><input type="checkbox" checked={store.adhan} onChange={(e) => setStore((s) => ({ ...s, adhan: e.target.checked }))} /> {tr('adhan')}</label>
+          <button type="button" onClick={() => setTab('adhan')}>{tr('adhanChoose')}</button>
           {locationPicker}
           <p className="notice">{tr('noDonations')}</p>
           {installPrompt
@@ -4989,6 +5077,9 @@ export default function App({ initialStrings = null } = {}) {
       <audio ref={dhikrAudioRef} preload="none"
         onEnded={() => setSpeakingDhikr(null)}
         onError={() => { if (speakingDhikr) { setSpeakingDhikr(null); setDhikrAudioError(true); } }} />
+      <audio ref={adhanAudioRef} preload="none"
+        onEnded={() => setAdhanPreviewId(null)}
+        onError={() => { if (adhanPreviewId) { setAdhanPreviewId(null); setAdhanPreviewError(true); } }} />
       <audio ref={audioRef} preload="none" onEnded={onLibraryEnded}
         onTimeUpdate={onLibraryTime} onLoadedMetadata={onLibraryTime}
         onPlay={() => setLibraryPaused(false)} onPause={() => setLibraryPaused(true)}
