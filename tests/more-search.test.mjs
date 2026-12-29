@@ -9,7 +9,9 @@ import {
   searchDhikr,
   searchSections,
   searchSurahs,
+  filterReciters,
 } from '../src/lib/moreSearch.js';
+import { RECITERS } from '../src/data/quran.js';
 
 test('More is four titled groups holding the seventeen destinations once', () => {
   assert.deepEqual(MORE_GROUPS.map((g) => g.id), ['quran', 'trackers', 'tools', 'settings']);
@@ -125,4 +127,40 @@ test('ayah references parse numeric, Arabic digits and surah names', () => {
   assert.equal(parseAyahReference('999:1', counts, surahs), null);
   assert.equal(parseAyahReference('الرحمن', counts, surahs), null);
   assert.equal(parseAyahReference('', counts, surahs), null);
+});
+
+test('reciter search filters by Arabic, English and folded spellings', () => {
+  const items = RECITERS.map((r, i) => ({ value: i, reciter: r }));
+  const fields = ({ reciter }) => [reciter.name, reciter.nameEn];
+  assert.equal(items.length, 174);
+  assert.ok(items.every(({ reciter }) => reciter.nameEn), 'every reciter searchable in English');
+  // Arabic without hamza finds أحمد names; English finds the same people.
+  const arabic = filterReciters(items, 'احمد الحواشي', fields, items[0]);
+  assert.deepEqual(arabic.matches.map((x) => x.reciter.name), ['أحمد الحواشي']);
+  const english = filterReciters(items, 'hawashi', fields, items[0]);
+  assert.deepEqual(english.matches.map((x) => x.reciter.name), ['أحمد الحواشي']);
+  // Tashkeel in the query does not matter.
+  assert.equal(filterReciters(items, 'أَحْمَد', fields, items[0]).matches.length,
+    filterReciters(items, 'احمد', fields, items[0]).matches.length);
+});
+
+test('reciter search keeps the current selection visible and clears to the full list', () => {
+  const items = RECITERS.map((r, i) => ({ value: i, reciter: r }));
+  const fields = ({ reciter }) => [reciter.name, reciter.nameEn];
+  const current = items[0];
+  const filtered = filterReciters(items, 'العفاسي', fields, current);
+  assert.ok(filtered.matches.length >= 1);
+  assert.equal(filtered.options[0], current, 'current pinned first when it does not match');
+  assert.equal(filtered.options.length, filtered.matches.length + 1);
+  const none = filterReciters(items, 'اسم غير موجود أبدًا', fields, current);
+  assert.deepEqual(none.matches, []);
+  assert.deepEqual(none.options, [current], 'no results still shows the current selection');
+  const cleared = filterReciters(items, '', fields, current);
+  assert.equal(cleared.options.length, 174);
+  assert.equal(filterReciters(items, '   ', fields, current).options.length, 174);
+});
+
+test('search folding ignores Latin accents too', () => {
+  assert.equal(matchesSearch('recitateur', 'Récitateur'), true);
+  assert.equal(normalizeSearchText('Qâri'), 'qari');
 });
