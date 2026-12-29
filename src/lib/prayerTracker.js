@@ -41,9 +41,11 @@ export const dateKeyOf = (d) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 export function addDaysKey(key, n) {
-  const [y, m, d] = key.split('-').map(Number);
+  // A damaged key or step must never throw or produce an invalid
+  // date: fall back to today so the tracker always opens.
+  const [y, m, d] = (isDateKey(key) ? key : dateKeyOf(new Date())).split('-').map(Number);
   const date = new Date(y, m - 1, d);
-  date.setDate(date.getDate() + n);
+  date.setDate(date.getDate() + (Math.trunc(n) || 0));
   return dateKeyOf(date);
 }
 

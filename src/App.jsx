@@ -66,7 +66,6 @@ const pick = (obj, keys, fallback = '') => {
 };
 const textOf = (item) =>
   typeof item === 'string' ? item : pick(item, ['text', 'arabic', 'content', 'title', 'name', 'dhikr', 'quote'], '');
-const normalizeAdhkarFontSize = (value) => (['s', 'm', 'l'].includes(value) ? value : 'm');
 const numOf = (v, fallback) => {
   const n = Number(v);
   return Number.isFinite(n) && n > 0 ? n : fallback;
@@ -188,8 +187,8 @@ const CITIES = asArray(prayerLib.CITIES).map((c) => ({
   lng: Number(pick(c, ['lng', 'lon', 'longitude'], NaN)),
 })).filter((c) => c.name && Number.isFinite(c.lat) && Number.isFinite(c.lng));
 const cityLabel = (c, lang) => (['ar', 'ur', 'fa'].includes(lang) || !c.nameEn ? c.name : c.nameEn);
-const cleanSource = (s) => String(s ?? '').replace(/\s*[—-]\s*\S+\.json\s*$/, '');
 
+const cleanSource = (s) => String(s ?? '').replace(/\s*[—-]\s*\S+\.json\s*$/, '');
 const PRAYER_KEYS = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
 const FIVE_PRAYERS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
@@ -247,8 +246,7 @@ function qiblaDegrees(lat, lng) {
 /* Storage (localStorage only — nothing ever leaves the device)        */
 /* ------------------------------------------------------------------ */
 const STORE_KEY = storageLib.STORE_KEY;
-const todayKey = (d = new Date()) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const todayKey = (d = new Date()) => prayerTrackerLib.dateKeyOf(d);
 
 const DEFAULT_STORE = {
   // A new install opens in the device language when Rushd supports
@@ -319,7 +317,7 @@ function normalizeStore(parsed) {
       countryCode: typeof parsed.countryCode === 'string' && parsed.countryCode ? parsed.countryCode : (knownCity?.countryCode ?? ''),
     };
     const wirdNorm = dailyGoal.normalizeWird(parsed.wird);
-    return { ...DEFAULT_STORE, ...parsed, ...prayerMigration, prayerTracker: prayerTrackerLib.seedFromWird(parsed.prayerTracker, wirdNorm), tasbih: { ...DEFAULT_STORE.tasbih, ...(parsed.tasbih ?? {}), custom: Array.isArray(parsed.tasbih?.custom) ? parsed.tasbih.custom.filter((x) => typeof x === 'string' && x.trim()) : [] }, todos: Array.isArray(parsed.todos) ? parsed.todos : [], bookmarks: normalizeBookmarks(parsed.bookmarks), lastRead: normalizeQuranPosition(parsed.lastRead), mushafBookmark: normalizeQuranPosition(parsed.mushafBookmark, { withText: true }), quranSearchHistory: Array.isArray(parsed.quranSearchHistory) ? [...new Set(parsed.quranSearchHistory.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim()))].slice(0, 8) : [], adhkarFavs: Array.isArray(parsed.adhkarFavs) ? [...new Set(parsed.adhkarFavs.map((x) => String(x)).filter(Boolean))] : [], autoCounterInterval: [1, 2, 3, 5, 10].includes(Number(parsed.autoCounterInterval)) ? Number(parsed.autoCounterInterval) : 2, adhkarVoiceRate: adhkarVoice.normalizeVoiceRate(parsed.adhkarVoiceRate), showTranslit: typeof parsed.showTranslit === 'boolean' ? parsed.showTranslit : null, adhkarFontSize: normalizeAdhkarFontSize(parsed.adhkarFontSize), goals: dailyGoal.normalizeGoals(parsed.goals), wird: wirdNorm, khatmah: khatmahLib.normalizeKhatmah(parsed.khatmah), familyKhatmahs: familyLib.normalizeFamilies(parsed.familyKhatmahs), fastingTracker: ramadanLib.normalizeFastingTracker(parsed.fastingTracker), imsakMinutes: ramadanLib.normalizeImsakMinutes(parsed.imsakMinutes), notifications: notifLib.normalizeNotifications(parsed.notifications), seenHome: parsed.seenHome === true, homeOpen: homeLayoutLib.normalizeHomeOpen(parsed.homeOpen), homeCards: homeLayoutLib.normalizeHomeCards(parsed.homeCards), theme: appearanceLib.normalizeTheme(parsed.theme), uiFontSize: appearanceLib.normalizeUiFontSize(parsed.uiFontSize), onboardingDone: onboardingLib.normalizeOnboardingDone(parsed.onboardingDone), vibration: hapticsLib.normalizeVibration(parsed.vibration), hideOtherAyahs: ayahMenuLib.normalizeHideOtherAyahs(parsed.hideOtherAyahs), mushafTheme: mushafThemeLib.normalizeMushafTheme(parsed.mushafTheme), hifzMarks: hifzTestLib.normalizeHifzMarks(parsed.hifzMarks), adhanVoice: adhanLib.normalizeAdhanVoiceId(parsed.adhanVoice), quranFont: mushafThemeLib.normalizeMushafFont(parsed.quranFont) };
+    return { ...DEFAULT_STORE, ...parsed, ...prayerMigration, prayerTracker: prayerTrackerLib.seedFromWird(parsed.prayerTracker, wirdNorm), tasbih: { ...DEFAULT_STORE.tasbih, ...(parsed.tasbih ?? {}), custom: Array.isArray(parsed.tasbih?.custom) ? parsed.tasbih.custom.filter((x) => typeof x === 'string' && x.trim()) : [] }, todos: Array.isArray(parsed.todos) ? parsed.todos : [], bookmarks: normalizeBookmarks(parsed.bookmarks), lastRead: normalizeQuranPosition(parsed.lastRead), mushafBookmark: normalizeQuranPosition(parsed.mushafBookmark, { withText: true }), quranSearchHistory: Array.isArray(parsed.quranSearchHistory) ? [...new Set(parsed.quranSearchHistory.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim()))].slice(0, 8) : [], adhkarFavs: Array.isArray(parsed.adhkarFavs) ? [...new Set(parsed.adhkarFavs.map((x) => String(x)).filter(Boolean))] : [], autoCounterInterval: [1, 2, 3, 5, 10].includes(Number(parsed.autoCounterInterval)) ? Number(parsed.autoCounterInterval) : 2, adhkarVoiceRate: adhkarVoice.normalizeVoiceRate(parsed.adhkarVoiceRate), showTranslit: typeof parsed.showTranslit === 'boolean' ? parsed.showTranslit : null, adhkarFontSize: ['s', 'm', 'l'].includes(parsed.adhkarFontSize) ? parsed.adhkarFontSize : 'm', goals: dailyGoal.normalizeGoals(parsed.goals), wird: wirdNorm, khatmah: khatmahLib.normalizeKhatmah(parsed.khatmah), familyKhatmahs: familyLib.normalizeFamilies(parsed.familyKhatmahs), fastingTracker: ramadanLib.normalizeFastingTracker(parsed.fastingTracker), imsakMinutes: ramadanLib.normalizeImsakMinutes(parsed.imsakMinutes), notifications: notifLib.normalizeNotifications(parsed.notifications), seenHome: parsed.seenHome === true, homeOpen: homeLayoutLib.normalizeHomeOpen(parsed.homeOpen), homeCards: homeLayoutLib.normalizeHomeCards(parsed.homeCards), theme: appearanceLib.normalizeTheme(parsed.theme), uiFontSize: appearanceLib.normalizeUiFontSize(parsed.uiFontSize), onboardingDone: onboardingLib.normalizeOnboardingDone(parsed.onboardingDone), vibration: hapticsLib.normalizeVibration(parsed.vibration), hideOtherAyahs: ayahMenuLib.normalizeHideOtherAyahs(parsed.hideOtherAyahs), mushafTheme: mushafThemeLib.normalizeMushafTheme(parsed.mushafTheme), hifzMarks: hifzTestLib.normalizeHifzMarks(parsed.hifzMarks), adhanVoice: adhanLib.normalizeAdhanVoiceId(parsed.adhanVoice), quranFont: mushafThemeLib.normalizeMushafFont(parsed.quranFont) };
 }
 
 // Corrupt bytes are preserved under a backup key before the default
@@ -878,6 +876,20 @@ function LoadingState({ text, kind = 'card' }) {
     </div>
   );
 }
+/* A section that throws while rendering must never blank the whole
+   app (Ali, 2026-12-29: the prayer tracker opened to an empty page).
+   The fallback keeps an error notice and a retry. */
+class SectionErrorBoundary extends React.Component {
+  state = {};
+
+  componentDidCatch() { this.setState({ f: 1 }); }
+
+  render() {
+    return this.state.f
+      ? this.props.fb(() => this.setState({ f: 0 }))
+      : this.props.children;
+  }
+}
 function CompletionNote({ text }) {
   return (
     <p className="completion-note" role="status">
@@ -887,8 +899,11 @@ function CompletionNote({ text }) {
   );
 }
 const fmtNum = (lang, n) => Number(n ?? 0).toLocaleString(lang === 'ar' ? 'ar-SA-u-nu-latn' : lang);
-const fmtTime = (lang, d, tz) =>
-  d ? d.toLocaleTimeString(lang === 'ar' ? 'ar-SA-u-nu-latn' : lang, { hour: '2-digit', minute: '2-digit', ...(tz ? { timeZone: tz } : {}) }) : '—';
+// A damaged stored time zone must never blank a page.
+const fmtTime = (lang, d, tz) => {
+  try { return d ? d.toLocaleTimeString(lang === 'ar' ? 'ar-SA-u-nu-latn' : lang, { hour: '2-digit', minute: '2-digit', ...(tz ? { timeZone: tz } : {}) }) : '—'; }
+  catch { return d.toLocaleTimeString(lang === 'ar' ? 'ar-SA-u-nu-latn' : lang, { hour: '2-digit', minute: '2-digit' }); }
+};
 const fmtMinuteDuration = (lang, minutes) => {
   try {
     return new Intl.NumberFormat(lang === 'ar' ? 'ar-SA-u-nu-latn' : lang, {
@@ -898,7 +913,6 @@ const fmtMinuteDuration = (lang, minutes) => {
     return `${minutes}`;
   }
 };
-const ayahWord = (lang, n, fallback) => (lang === 'ar' ? (n >= 3 && n <= 10 ? 'آيات' : 'آية') : fallback);
 const fmtSavedDate = (lang, stamp) => {
   if (!stamp) return '';
   try {
@@ -934,13 +948,9 @@ const hijriMonthTitle = (lang, year, month, nearKey) => {
 };
 const weekdayNames = (lang) => {
   // 2026-12-27 was a Sunday; generate Sunday-first narrow names.
-  return Array.from({ length: 7 }, (_, i) => {
-    try {
-      return new Intl.DateTimeFormat(lang === 'ar' ? 'ar-SA-u-nu-latn' : lang,
-        { weekday: 'short', timeZone: 'UTC' })
-        .format(new Date(Date.UTC(2026, 11, 27 + i, 12)));
-    } catch { return ''; }
-  });
+  return Array.from({ length: 7 }, (_, i) => new Intl.DateTimeFormat(
+    lang === 'ar' ? 'ar-SA-u-nu-latn' : lang, { weekday: 'short', timeZone: 'UTC' },
+  ).format(new Date(Date.UTC(2026, 11, 27 + i, 12))));
 };
 /** An instant that is noon on a date key in the chosen time zone. */
 const dateAtNoonInTz = (key, tz) => {
@@ -1582,7 +1592,7 @@ export default function App({ initialStrings = null } = {}) {
   // Latin transliteration: shown by default for a non-Arabic UI (as
   // before), hidden for Arabic, until the user chooses either way.
   const showTranslit = store.showTranslit ?? (lang !== 'ar');
-  const adhkarFontSize = normalizeAdhkarFontSize(store.adhkarFontSize);
+  const adhkarFontSize = ['s', 'm', 'l'].includes(store.adhkarFontSize) ? store.adhkarFontSize : 'm';
   const adhkarStyle = { '--adhkar-font': { s: '19px', m: '22px', l: '27px' }[adhkarFontSize] };
   const accessControls = (
     <AdhkarAccessControls tr={tr} showTranslit={showTranslit}
@@ -1997,15 +2007,20 @@ export default function App({ initialStrings = null } = {}) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [prayerTracker, dayStamp],
   );
+  // The tracker Date object is always defined (Ali, 2026-12-29: it
+  // was used but never defined, so the tracker blanked the page).
+  // Local noon avoids DST/midnight edges shifting the shown day;
+  // trackerDate only ever holds today or an addDaysKey result.
+  const trackerDateObj = new Date(`${trackerDate}T12:00:00`);
   const trackerSummary = useMemo(
     () => prayerTrackerLib.daySummary(prayerTracker, trackerDate),
     [prayerTracker, trackerDate],
   );
-  const trackerTimes = useMemo(() => {
-    const [y, m, d] = trackerDate.split('-').map(Number);
-    return prayerTimesFor({ ...prayerArgs, date: new Date(y, m - 1, d, 12) });
+  const trackerTimes = useMemo(
+    () => prayerTimesFor({ ...prayerArgs, date: trackerDateObj }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [trackerDate, store.lat, store.lng, effectiveMethod, effectiveMadhab, store.prayerAdjustments, store.tz]);
+    [trackerDate, store.lat, store.lng, effectiveMethod, effectiveMadhab, store.prayerAdjustments, store.tz],
+  );
   // Hijri calendar + Ramadan (first P2): the civil day follows the
   // chosen prayer place's time zone; imsakia rows reuse exactly the
   // same prayer calculation (method, madhab, minute adjustments).
@@ -3236,7 +3251,7 @@ export default function App({ initialStrings = null } = {}) {
           <SearchBox value={surahQuery} onChange={setSurahQuery} placeholder={tr('surahSearch')} />
           <div className="mushaf-scroll">
             {SURAHS.filter((x) => matches(surahQuery, x.name, x.englishName, surahMeaningOf(x) ?? '', String(x.n))).map((x) => (
-              <button key={x.n} className="listitem" onClick={() => openStart([x.n, 1])}>{fmtNum(lang, x.n)}. <span className="surah-name">{x.name}</span> <span lang={lang === 'ar' ? 'en' : lang} dir={lang === 'ar' ? 'ltr' : contentDir}>{surahMeaningOf(x)}</span> · {fmtNum(lang, x.ayahs)} {ayahWord(lang, Number(x.ayahs), tr('ayahs'))}</button>
+              <button key={x.n} className="listitem" onClick={() => openStart([x.n, 1])}>{fmtNum(lang, x.n)}. <span className="surah-name">{x.name}</span> <span lang={lang === 'ar' ? 'en' : lang} dir={lang === 'ar' ? 'ltr' : contentDir}>{surahMeaningOf(x)}</span> · {fmtNum(lang, x.ayahs)} {lang === 'ar' ? (Number(x.ayahs) >= 3 && Number(x.ayahs) <= 10 ? 'آيات' : 'آية') : tr('ayahs')}</button>
             ))}
           </div>
         </div>
@@ -4381,7 +4396,14 @@ export default function App({ initialStrings = null } = {}) {
             onChange={(familyKhatmahs) => setStore((s) => ({ ...s, familyKhatmahs }))}
             onOpenJuz={openFamilyJuz} />
         </section>)}
-        {tab === 'tracker' && (<section className="card">
+        {tab === 'tracker' && (
+        <SectionErrorBoundary fb={(retry) => (
+          <section className="card">
+            <p className="notice" role="alert">{tr('error')}</p>
+            <button onClick={retry}>{tr('retry')}</button>
+          </section>
+        )}>
+        <section className="card">
           <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
           <h2>{tr('prayerTracker')}</h2>
           <div className="tracker-datenav">
@@ -4445,7 +4467,8 @@ export default function App({ initialStrings = null } = {}) {
             </div>
           ))}
           <p className="notice">{tr('trackerNote')}</p>
-        </section>)}
+        </section>
+        </SectionErrorBoundary>)}
         {tab === 'ramadan' && ramadanInfo && (<section className="ramadan-page">
           <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
           <h2 className="ramadan-title"><Icon name="moon" size={26} /> {tr('ramadanCalendar')}</h2>

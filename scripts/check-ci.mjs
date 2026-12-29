@@ -322,6 +322,13 @@ for (const [name, source] of [['index.html', read('index.html')],
 }
 check(read('src/lib/offline.js').includes('ar-rushd-v15'),
   'offline cache version must match the service worker');
+// Prayer tracker blank page (Ali, 2026-12-29): trackerDateObj was
+// used but never defined, so opening the tracker threw and blanked
+// the app. The date object must stay defined from the safe date,
+// and the section stays behind an error boundary.
+check(appSource.includes('const trackerDateObj = new Date(`${trackerDate}T12:00:00`);')
+  && appSource.includes('<SectionErrorBoundary'),
+  'prayer tracker must define its date object and keep its error boundary');
 const androidBuildWorkflow = read('.github/workflows/android-build.yml');
 check(androidBuildWorkflow.includes('node scripts/install-android-icons.mjs'),
   'Android build must install the Rushd launcher icons');
