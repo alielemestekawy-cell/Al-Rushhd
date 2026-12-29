@@ -1,10 +1,17 @@
-// Adhkar voice (first P1, 2026-12-28): device speech synthesis only.
+// Adhkar voice: a real recorded human voice first, device speech
+// only as a fallback (Ali's request, 2026-12-28: his phone has no
+// local Arabic voice, so the button was dead for him).
 //
-// Privacy rule: Rushd never sends dhikr text to its own server or any
-// audio service, and it only uses a voice the browser reports as
-// local (`localService === true`). Network voices are deliberately not
-// used, even when that means voice is unavailable on a device. This is
-// automated device pronunciation, not a human recitation.
+// Recorded voice: every Hisn al-Muslim dhikr (267) and the morning/
+// evening list carry the source's own audio file in the data
+// (hisnmuslim.com/audio/ar/<id>.mp3, verified file by file). It
+// streams from hisnmuslim.com only when the user taps listen — the
+// source sees the connection request like any website, needs a
+// connection, and no dhikr text, account or local data is sent.
+// Morning/evening additions with no recorded file of their own fall
+// back to device speech synthesis under the original privacy rule:
+// only a voice the browser reports as local (`localService ===
+// true`); network voices are never used.
 
 export const VOICE_RATES = [0.75, 0.9, 1, 1.1];
 
@@ -111,4 +118,18 @@ export function speakDhikr(text, {
     synth.speak(utterance);
   });
   return true;
+}
+
+// Only the documented Hisn source pattern is ever played, so a
+// corrupted or foreign audio value in the data can never turn the
+// listen button into an arbitrary external request.
+const HISN_AUDIO_RE = /^https:\/\/www\.hisnmuslim\.com\/audio\/ar\/(\d+)\.mp3$/;
+
+export function recordedAudioUrl(item) {
+  const url = typeof item?.audio === 'string' ? item.audio : '';
+  return HISN_AUDIO_RE.test(url) ? url : null;
+}
+
+export function dhikrVoiceAvailable(item, localVoiceAvailable) {
+  return Boolean(recordedAudioUrl(item) || localVoiceAvailable);
 }
