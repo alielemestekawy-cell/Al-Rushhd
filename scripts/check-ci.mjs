@@ -273,6 +273,39 @@ check(adhkarVoiceLib.includes('hisnmuslim') && adhkarVoiceLib.includes('localSer
 check(bundles.ar.adhkarVoiceNote.includes('hisnmuslim.com')
   && bundles.en.adhkarVoiceNote.includes('hisnmuslim.com'),
   'adhkar voice note must disclose streaming from hisnmuslim.com');
+// Adhan voices (2026-12-29): licensed recordings only, with source
+// and licence in the lazy section; famous recordings without express
+// permission and the old unidentified stream stay out. The selected
+// voice is device-saved and tied to prayer notifications; Android
+// bundles the same recordings as raw channel sounds at build time.
+for (const needle of ['AdhanSection', 'adhanVoice', 'playAdhanVoice',
+  'adhanNotificationVoice', 'VITE_RUSHD_ANDROID_ADHAN_SOUNDS']) {
+  check(appSource.includes(needle), `App.jsx adhan voices missing: ${needle}`);
+}
+const adhanSection = read('src/components/AdhanSection.jsx');
+for (const needle of ['CC0 1.0', 'CC BY 3.0', 'CC BY 4.0',
+  'commons.wikimedia.org/wiki/File:', 'freesound.org/people/RTB45/sounds/705292',
+  'creativecommons.org']) {
+  check(adhanSection.includes(needle), `AdhanSection licence/source missing: ${needle}`);
+}
+for (const [name, source] of [['App.jsx', appSource], ['lib/adhan.js', read('src/lib/adhan.js')],
+  ['AdhanSection.jsx', adhanSection], ['privacy', read('public/privacy/index.html')]]) {
+  check(!source.includes('cdn.aladhan.com'), `${name} must not use the unlicensed adhan CDN`);
+}
+check(read('src/lib/nativeNotifications.js').includes('prayerAdhanChannelId'),
+  'native notifications must give each adhan voice its own prayer channel');
+check(read('scripts/install-android-adhan-sounds.mjs').includes('ADHAN_SOUND_FILES'),
+  'android adhan sound installer is missing');
+for (const key of ['adhanSection', 'adhanHint', 'adhanFamousLimit', 'adhanChoose',
+  'adhanChooseVoice', 'adhanSelected', 'adhanLicense', 'adhanVoiceAaqib',
+  'adhanVoiceProphetsMosque', 'adhanVoiceAdam', 'adhanVoiceGalata',
+  'adhanUnnamedMuezzin', 'adhanPreviewError', 'adhanNotificationVoice',
+  'adhanNotificationNote', 'adhanOpenNotifications']) {
+  check(referenceKeys.includes(key), `missing adhan string ${key}`);
+}
+check(bundles.ar.adhanFamousLimit.includes('إذنًا صريحًا')
+  && bundles.en.adhanFamousLimit.includes('express permission'),
+  'adhan famous-voice limit must be explicit in Arabic and English');
 // Tablet + landscape two-column layout (UI/UX P1-4): wide screens
 // split home and card lists into two columns, short landscape
 // reclaims height, and the Mushaf stays one readable column.
@@ -301,6 +334,8 @@ for (const needle of [
   'pull_request:',
   'npm test',
   'install-android-notifications.mjs',
+  'install-android-adhan-sounds.mjs',
+  'VITE_RUSHD_ANDROID_ADHAN_SOUNDS',
   'testReleaseUnitTest',
 ]) {
   check(androidWorkflow.includes(needle), `android workflow missing ${needle}`);
@@ -339,6 +374,8 @@ check(css.includes('.mushaf-theme-night') && css.includes('.mushaf-theme-white')
   'mushaf page theme styles are missing');
 check(css.includes('.feelings-chips') && css.includes('.feeling-chip.active'),
   'I-feel chip styles are missing');
+check(css.includes('.adhan-card.selected') && css.includes('.adhan-limit'),
+  'adhan voice styles are missing');
 check(css.includes('.qibla-voice') && css.includes('.qibla-guidance'),
   'spoken qibla guidance styles are missing');
 check(css.includes('.hifz-test-card') && css.includes('.mushaf-ayah.hifz-hidden .hifz-rest')
