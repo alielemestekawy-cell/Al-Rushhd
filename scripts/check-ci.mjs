@@ -306,26 +306,13 @@ for (const key of ['adhanSection', 'adhanHint', 'adhanFamousLimit', 'adhanChoose
 check(bundles.ar.adhanFamousLimit.includes('إذنًا صريحًا')
   && bundles.en.adhanFamousLimit.includes('express permission'),
   'adhan famous-voice limit must be explicit in Arabic and English');
-// Ibtihalat (2026-12-29): licensed recordings only; famous
-// ibtihalat without documented permission stay out and the limit is
-// stated inside the section. Catalogue is a lazy chunk.
-check(appSource.includes('IbtihalatSection') && appSource.includes("'ibtihalat'"),
-  'App.jsx ibtihalat section wiring is missing');
-const ibtihalatSection = read('src/components/IbtihalatSection.jsx');
-for (const needle of ['CC BY 3.0', 'Jawad Syed (SyedsLife)',
-  'commons.wikimedia.org/wiki/File:Jawad_Syed_-_Alhamdulilah_(Vocal_Only_Nasheed).flac',
-  'creativecommons.org/licenses/by/3.0/']) {
-  check(ibtihalatSection.includes(needle), `IbtihalatSection licence/source missing: ${needle}`);
-}
-check(!/archive\.org|soundcloud/.test(ibtihalatSection),
-  'IbtihalatSection must not stream from unlicensed hosts');
-for (const key of ['ibtihalatSection', 'ibtihalatHint', 'ibtihalatLimit',
-  'ibtihalatAlhamdulillah', 'ibtihalatStreamNote', 'ibtihalatError']) {
-  check(referenceKeys.includes(key), `missing ibtihalat string ${key}`);
-}
-check(bundles.ar.ibtihalatLimit.includes('لم نجد محتوى آمنًا كافيًا')
-  && bundles.en.ibtihalatLimit.includes('did not find enough safe content'),
-  'ibtihalat famous-recording limit must be explicit in Arabic and English');
+// Ibtihalat was removed at Ali's request (2026-12-29): the section,
+// its component, More/search destination and its strings stay out.
+check(!appSource.includes('IbtihalatSection') && !appSource.includes("'ibtihalat'")
+  && !read('src/lib/moreSearch.js').includes("'ibtihalat'")
+  && !existsSync(join(root, 'src/components/IbtihalatSection.jsx'))
+  && !referenceKeys.some((key) => key.startsWith('ibtihalat')),
+  'removed ibtihalat section must stay removed');
 // Tablet + landscape two-column layout (UI/UX P1-4): wide screens
 // split home and card lists into two columns, short landscape
 // reclaims height, and the Mushaf stays one readable column.
@@ -394,7 +381,7 @@ check(css.includes('.mushaf-theme-night') && css.includes('.mushaf-theme-white')
   'mushaf page theme styles are missing');
 check(css.includes('.feelings-chips') && css.includes('.feeling-chip.active'),
   'I-feel chip styles are missing');
-check(css.includes('.adhan-card.selected') && css.includes('.adhan-limit') && css.includes('.ibtihalat-audio'),
+check(css.includes('.adhan-card.selected') && css.includes('.adhan-limit'),
   'adhan voice styles are missing');
 check(css.includes('.qibla-voice') && css.includes('.qibla-guidance'),
   'spoken qibla guidance styles are missing');
