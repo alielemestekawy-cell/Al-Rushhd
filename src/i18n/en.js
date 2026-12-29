@@ -516,10 +516,4 @@ export default {
   "adhanNotificationVoice": "Prayer notification voice",
   "adhanNotificationNote": "Your choice is saved on the device and linked to prayer notifications. On the web, the browser cannot guarantee a custom notification sound or a full adhan while the app is closed, so the chosen voice plays inside the open app. In the Android version, the same licensed recording is bundled as the sound of the at-time prayer notification channel, while before-time reminders keep the default sound.",
   "adhanOpenNotifications": "Open prayer notification settings",
-  "ibtihalatSection": "Religious Ibtihalat",
-  "ibtihalatHint": "Devotional supplication in a human voice, with a clear source and licence for every recording.",
-  "ibtihalatLimit": "An explicit limit: we did not find enough safe content from famous ibtihalat, so recordings by al-Naqshbandi, Tobar, al-Fashni, Omran or others are not included without documented permission to publish or stream them here. Only one clearly Creative Commons licensed recording is included; a famous ibtihal will be added as soon as documented permission is obtained.",
-  "ibtihalatAlhamdulillah": "Alhamdulillah — vocal-only devotional recording",
-  "ibtihalatStreamNote": "Audio streams from Wikimedia Commons only when you play it and needs a connection, so the source sees the connection request and IP address like any website you visit; Rushd has no account or tracking.",
-  "ibtihalatError": "The recording could not be played; check your connection and try again.",
 };
