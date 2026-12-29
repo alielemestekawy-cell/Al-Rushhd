@@ -8,8 +8,11 @@
 // streams from hisnmuslim.com only when the user taps listen — the
 // source sees the connection request like any website, needs a
 // connection, and no dhikr text, account or local data is sent.
-// Morning/evening additions with no recorded file of their own fall
-// back to device speech synthesis under the original privacy rule:
+// Morning/evening additions with no recorded file of their own carry
+// an app-generated Arabic voice file (generatedAudio) reading the
+// displayed wording exactly — disclosed in the app as generated, not
+// a human recording (Ali's note, 2026-12-29). Device speech synthesis
+// remains only as a last fallback under the original privacy rule:
 // only a voice the browser reports as local (`localService ===
 // true`); network voices are never used.
 
@@ -130,6 +133,17 @@ export function recordedAudioUrl(item) {
   return HISN_AUDIO_RE.test(url) ? url : null;
 }
 
+// Generated voice files shipped with the app for the additions that
+// have no Hisn recording in their wording. Only this exact local
+// pattern is ever played, so corrupted data cannot point the listen
+// button at an arbitrary file.
+const GENERATED_AUDIO_RE = /^\/audio\/adhkar-extra\/(?:x[2-8]|y[17])\.mp3$/;
+
+export function generatedAudioUrl(item) {
+  const url = typeof item?.generatedAudio === 'string' ? item.generatedAudio : '';
+  return GENERATED_AUDIO_RE.test(url) ? url : null;
+}
+
 export function dhikrVoiceAvailable(item, localVoiceAvailable) {
-  return Boolean(recordedAudioUrl(item) || localVoiceAvailable);
+  return Boolean(recordedAudioUrl(item) || generatedAudioUrl(item) || localVoiceAvailable);
 }
