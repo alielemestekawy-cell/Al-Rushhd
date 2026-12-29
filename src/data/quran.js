@@ -930,871 +930,1045 @@ export const RECITERS = [
   {
     "id": 6,
     "name": "أحمد الحواشي",
+    "nameEn": "Ahmad al-Hawashi",
     "server": "https://cdn.mp3quran.net/audio/ahmad-hawashi/r1/"
   },
   {
     "id": 252,
     "name": "أحمد السويلم",
+    "nameEn": "Ahmad al-Suwaylim",
     "server": "https://cdn.mp3quran.net/audio/ahmad-suwailem/r1/"
   },
   {
     "id": 201,
     "name": "أحمد الطرابلسي",
+    "nameEn": "Ahmad al-Tarabulsi",
     "server": "https://cdn.mp3quran.net/audio/ahmad-tarabulsi/r2/"
   },
   {
     "id": 259,
     "name": "أحمد النفيس",
+    "nameEn": "Ahmad al-Nufays",
     "server": "https://cdn.mp3quran.net/audio/ahmad-nufais/r1/"
   },
   {
     "id": 5,
     "name": "أحمد بن علي العجمي",
+    "nameEn": "Ahmad ibn Ali al-Ajmi",
     "server": "https://cdn.mp3quran.net/audio/ahmad-ajmi/r1/"
   },
   {
     "id": 256,
     "name": "أحمد خليل شاهين",
+    "nameEn": "Ahmad Khalil Shahin",
     "server": "https://cdn.mp3quran.net/audio/ahmad-shaheen/r1/"
   },
   {
     "id": 265,
     "name": "أحمد ديبان",
+    "nameEn": "Ahmad Deeban",
     "server": "https://cdn.mp3quran.net/audio/ahmad-deeban/r7/"
   },
   {
     "id": 8,
     "name": "أحمد صابر",
+    "nameEn": "Ahmad Saber",
     "server": "https://cdn.mp3quran.net/audio/ahmad-saber/r1/"
   },
   {
     "id": 203,
     "name": "أحمد عامر",
+    "nameEn": "Ahmad Amer",
     "server": "https://cdn.mp3quran.net/audio/ahmad-amer/r1/"
   },
   {
     "id": 278,
     "name": "أحمد عيسى المعصراوي",
+    "nameEn": "Ahmad Isa al-Masarawy",
     "server": "https://cdn.mp3quran.net/audio/ahmad-masarawi/r1/"
   },
   {
     "id": 9,
     "name": "أحمد نعينع",
+    "nameEn": "Ahmad Noaina",
     "server": "https://cdn.mp3quran.net/audio/ahmad-naina/r1/"
   },
   {
     "id": 10,
     "name": "أكرم العلاقمي",
+    "nameEn": "Akram al-Alaqmi",
     "server": "https://cdn.mp3quran.net/audio/akram-alaqmi/r1/"
   },
   {
     "id": 302,
     "name": "أنس العمادي",
+    "nameEn": "Anas al-Imadi",
     "server": "https://cdn.mp3quran.net/audio/anas-emadi/r1/"
   },
   {
     "id": 21203,
     "name": "أيمن رشدي سويد",
+    "nameEn": "Ayman Rushdi Sweid",
     "server": "https://cdn.mp3quran.net/audio/ayman-rushdi-swaid/r1/"
   },
   {
     "id": 1,
     "name": "إبراهيم الأخضر",
+    "nameEn": "Ibrahim al-Akhdar",
     "server": "https://cdn.mp3quran.net/audio/ibrahim-akhdar/r1/"
   },
   {
     "id": 164,
     "name": "إبراهيم الجرمي",
+    "nameEn": "Ibrahim al-Jarmi",
     "server": "https://cdn.mp3quran.net/audio/ibrahim-jormy/r1/"
   },
   {
     "id": 178,
     "name": "إبراهيم الدوسري",
+    "nameEn": "Ibrahim al-Dossary",
     "server": "https://cdn.mp3quran.net/audio/ibrahim-dosari/r2/"
   },
   {
     "id": 21191,
     "name": "إبراهيم الشهري",
+    "nameEn": "Ibrahim al-Shahri",
     "server": "https://cdn.mp3quran.net/audio/ibrahim-shahri/r1/"
   },
   {
     "id": 3,
     "name": "إبراهيم العسيري",
+    "nameEn": "Ibrahim al-Asiri",
     "server": "https://cdn.mp3quran.net/audio/ibrahim-asiri/r1/"
   },
   {
     "id": 279,
     "name": "إبراهيم كشيدان",
+    "nameEn": "Ibrahim Kashidan",
     "server": "https://cdn.mp3quran.net/audio/ibrahim-kshidan/r1/"
   },
   {
     "id": 12,
     "name": "إدريس أبكر",
+    "nameEn": "Idris Abkar",
     "server": "https://cdn.mp3quran.net/audio/idrees-abkar/r1/"
   },
   {
     "id": 208,
     "name": "الدوكالي محمد العالم",
+    "nameEn": "al-Dukali Muhammad al-Alam",
     "server": "https://cdn.mp3quran.net/audio/dokali-alim/r1/"
   },
   {
     "id": 13,
     "name": "الزين محمد أحمد",
+    "nameEn": "al-Zayn Muhammad Ahmad",
     "server": "https://cdn.mp3quran.net/audio/zain-ahmad/r1/"
   },
   {
     "id": 16,
     "name": "العيون الكوشي",
+    "nameEn": "al-Uyun al-Kushi",
     "server": "https://cdn.mp3quran.net/audio/laayoun-kouchi/r1/"
   },
   {
     "id": 211,
     "name": "الفاتح محمد الزبير",
+    "nameEn": "al-Fatih Muhammad al-Zubayr",
     "server": "https://cdn.mp3quran.net/audio/fateh-zubair/r1/"
   },
   {
     "id": 14,
     "name": "القارئ ياسين",
+    "nameEn": "al-Qari Yasin",
     "server": "https://cdn.mp3quran.net/audio/yassen-jazairi/r1/"
   },
   {
     "id": 254,
     "name": "بدر التركي",
+    "nameEn": "Badr al-Turki",
     "server": "https://cdn.mp3quran.net/audio/badr-turki/r1/"
   },
   {
     "id": 217,
     "name": "بندر بليله",
+    "nameEn": "Bandar Balila",
     "server": "https://cdn.mp3quran.net/audio/bandar-baleela/r1/"
   },
   {
     "id": 268,
     "name": "بيشه وا قادر الكردي",
+    "nameEn": "Peshawa Qadir al-Kurdi",
     "server": "https://cdn.mp3quran.net/audio/peshawa-kurdi/r1/"
   },
   {
     "id": 17,
     "name": "توفيق الصايغ",
+    "nameEn": "Tawfiq al-Sa'igh",
     "server": "https://cdn.mp3quran.net/audio/tawfeeq-sayegh/r1/"
   },
   {
     "id": 18,
     "name": "جمال شاكر عبدالله",
+    "nameEn": "Jamal Shakir Abdullah",
     "server": "https://cdn.mp3quran.net/audio/jamal-abdullah/r1/"
   },
   {
     "id": 181,
     "name": "جمعان العصيمي",
+    "nameEn": "Jum'an al-Usaymi",
     "server": "https://cdn.mp3quran.net/audio/jamaan-osaimi/r1/"
   },
   {
     "id": 21186,
     "name": "جنيد آدم عبدالله",
+    "nameEn": "Junayd Adam Abdullah",
     "server": "https://cdn.mp3quran.net/audio/junaid-abdullah/r1/"
   },
   {
     "id": 163,
     "name": "حاتم فريد الواعر",
+    "nameEn": "Hatim Farid al-Wa'ir",
     "server": "https://cdn.mp3quran.net/audio/hatem-waer/r1/"
   },
   {
     "id": 21183,
     "name": "حسن الدغريري",
+    "nameEn": "Hasan al-Daghriri",
     "server": "https://cdn.mp3quran.net/audio/hassan-daghriri/r1/"
   },
   {
     "id": 286,
     "name": "حسن صالح",
+    "nameEn": "Hasan Salih",
     "server": "https://cdn.mp3quran.net/audio/hassan-saleh/r1/"
   },
   {
     "id": 20,
     "name": "خالد الجليل",
+    "nameEn": "Khalid al-Jalil",
     "server": "https://cdn.mp3quran.net/audio/khalid-jalil/r1/"
   },
   {
     "id": 21187,
     "name": "خالد الزيادي",
+    "nameEn": "Khalid al-Ziyadi",
     "server": "https://cdn.mp3quran.net/audio/khalid-ziyadi/r1/"
   },
   {
     "id": 21,
     "name": "خالد القحطاني",
+    "nameEn": "Khalid al-Qahtani",
     "server": "https://cdn.mp3quran.net/audio/khalid-qahtani/r1/"
   },
   {
     "id": 159,
     "name": "خالد المهنا",
+    "nameEn": "Khalid al-Muhanna",
     "server": "https://cdn.mp3quran.net/audio/khalid-mohanna/r1/"
   },
   {
     "id": 22,
     "name": "خالد عبدالكافي",
+    "nameEn": "Khalid Abd al-Kafi",
     "server": "https://cdn.mp3quran.net/audio/khalid-abdulkafi/r1/"
   },
   {
     "id": 283,
     "name": "خالد كريم محمدي",
+    "nameEn": "Khalid Karim Muhammadi",
     "server": "https://cdn.mp3quran.net/audio/khalid-mohammadi/r1/"
   },
   {
     "id": 24,
     "name": "خليفة الطنيجي",
+    "nameEn": "Khalifa al-Tunayji",
     "server": "https://cdn.mp3quran.net/audio/khalifa-tunaiji/r1/"
   },
   {
     "id": 25,
     "name": "داود حمزة",
+    "nameEn": "Dawud Hamza",
     "server": "https://cdn.mp3quran.net/audio/dawood-hamza/r1/"
   },
   {
     "id": 230,
     "name": "رامي الدعيس",
+    "nameEn": "Rami al-Du'ays",
     "server": "https://cdn.mp3quran.net/audio/rami-duais/r1/"
   },
   {
     "id": 27,
     "name": "رشيد بلعالية",
+    "nameEn": "Rashid Bal'aliya",
     "server": "https://cdn.mp3quran.net/audio/rachid-belalia/r1/"
   },
   {
     "id": 221,
     "name": "رعد محمد الكردي",
+    "nameEn": "Ra'd Muhammad al-Kurdi",
     "server": "https://cdn.mp3quran.net/audio/raad-kurdi/r1/"
   },
   {
     "id": 33,
     "name": "زكي داغستاني",
+    "nameEn": "Zaki Daghistani",
     "server": "https://cdn.mp3quran.net/audio/zaki-daghistani/r1/"
   },
   {
     "id": 30,
     "name": "سعد الغامدي",
+    "nameEn": "Sa'd al-Ghamdi",
     "server": "https://cdn.mp3quran.net/audio/saad-ghamdi/r1/"
   },
   {
     "id": 257,
     "name": "سعد المقرن",
+    "nameEn": "Sa'd al-Muqrin",
     "server": "https://cdn.mp3quran.net/audio/saad-muqrin/r1/"
   },
   {
     "id": 31,
     "name": "سعود الشريم",
+    "nameEn": "Saud al-Shuraim",
     "server": "https://cdn.mp3quran.net/audio/saud-shuraim/r1/"
   },
   {
     "id": 32,
     "name": "سهل ياسين",
+    "nameEn": "Sahl Yasin",
     "server": "https://cdn.mp3quran.net/audio/sahl-yassin/r1/"
   },
   {
     "id": 282,
     "name": "سيد أحمد هاشمي",
+    "nameEn": "Sayyid Ahmad Hashimi",
     "server": "https://cdn.mp3quran.net/audio/sayed-hashemi/r1/"
   },
   {
     "id": 36,
     "name": "سيد رمضان",
+    "nameEn": "Sayyid Ramadan",
     "server": "https://cdn.mp3quran.net/audio/sayed-ramadan/r1/"
   },
   {
     "id": 4,
     "name": "شيخ أبو بكر الشاطري",
+    "nameEn": "Shaykh Abu Bakr al-Shatiri",
     "server": "https://cdn.mp3quran.net/audio/abubakr-shatri/r1/"
   },
   {
     "id": 38,
     "name": "شيرزاد عبدالرحمن طاهر",
+    "nameEn": "Shirzad Abd al-Rahman Tahir",
     "server": "https://cdn.mp3quran.net/audio/shirzad-taher/r1/"
   },
   {
     "id": 39,
     "name": "صابر عبدالحكم",
+    "nameEn": "Sabir Abd al-Hakam",
     "server": "https://cdn.mp3quran.net/audio/saber-abdulhakam/r10/"
   },
   {
     "id": 40,
     "name": "صالح الصاهود",
+    "nameEn": "Salih al-Sahud",
     "server": "https://cdn.mp3quran.net/audio/saleh-sahood/r1/"
   },
   {
     "id": 290,
     "name": "صالح القريشي",
+    "nameEn": "Salih al-Qurayshi",
     "server": "https://cdn.mp3quran.net/audio/saleh-quraishi/r1/"
   },
   {
     "id": 42,
     "name": "صالح الهبدان",
+    "nameEn": "Salih al-Habdan",
     "server": "https://cdn.mp3quran.net/audio/saleh-habdan/r1/"
   },
   {
     "id": 43,
     "name": "صلاح البدير",
+    "nameEn": "Salah al-Budayr",
     "server": "https://cdn.mp3quran.net/audio/salah-budair/r1/"
   },
   {
     "id": 44,
     "name": "صلاح الهاشم",
+    "nameEn": "Salah al-Hashim",
     "server": "https://cdn.mp3quran.net/audio/salah-hashim/r1/"
   },
   {
     "id": 46,
     "name": "صلاح بو خاطر",
+    "nameEn": "Salah Bukhatir",
     "server": "https://cdn.mp3quran.net/audio/salah-bukhatir/r1/"
   },
   {
     "id": 212,
     "name": "طارق عبدالغني دعوب",
+    "nameEn": "Tariq Abd al-Ghani Da'ub",
     "server": "https://cdn.mp3quran.net/audio/tareq-daawob/r1/"
   },
   {
     "id": 160,
     "name": "عادل الكلباني",
+    "nameEn": "Adil al-Kalbani",
     "server": "https://cdn.mp3quran.net/audio/adel-kalbani/r1/"
   },
   {
     "id": 48,
     "name": "عادل ريان",
+    "nameEn": "Adil Rayyan",
     "server": "https://cdn.mp3quran.net/audio/adel-rayyan/r1/"
   },
   {
     "id": 21201,
     "name": "عاصم اللحیدان",
+    "nameEn": "Asim al-Luhaydan",
     "server": "https://cdn.mp3quran.net/audio/asim-luhaidan/r1/"
   },
   {
     "id": 21199,
     "name": "عبد المجيب بنكيران",
+    "nameEn": "Abd al-Mujib Benkirane",
     "server": "https://cdn.mp3quran.net/audio/abdelmoujib-benkirane/r1/"
   },
   {
     "id": 136,
     "name": "عبدالإله بن عون",
+    "nameEn": "Abd al-Ilah ibn Awn",
     "server": "https://cdn.mp3quran.net/audio/abdulelah-aoun/r1/"
   },
   {
     "id": 49,
     "name": "عبدالبارئ الثبيتي",
+    "nameEn": "Abd al-Bari al-Thubayti",
     "server": "https://cdn.mp3quran.net/audio/abdulbari-thubaiti/r1/"
   },
   {
     "id": 50,
     "name": "عبدالبارئ محمد",
+    "nameEn": "Abd al-Bari Muhammad",
     "server": "https://cdn.mp3quran.net/audio/abdulbari-muhammad/r1/"
   },
   {
     "id": 51,
     "name": "عبدالباسط عبدالصمد",
+    "nameEn": "Abd al-Basit Abd al-Samad",
     "server": "https://cdn.mp3quran.net/audio/abdulbasit-abdulsamad/r3/"
   },
   {
     "id": 21148,
     "name": "عبدالبديع غيلان",
+    "nameEn": "Abd al-Badi' Ghaylan",
     "server": "https://cdn.mp3quran.net/audio/abdulbadi-ghailan/r1/"
   },
   {
     "id": 54,
     "name": "عبدالرحمن السديس",
+    "nameEn": "Abd al-Rahman al-Sudays",
     "server": "https://cdn.mp3quran.net/audio/abdulrahman-sudais/r1/"
   },
   {
     "id": 287,
     "name": "عبدالرحمن الشحات",
+    "nameEn": "Abd al-Rahman al-Shahhat",
     "server": "https://cdn.mp3quran.net/audio/abdulrahman-shahat/r1/"
   },
   {
     "id": 225,
     "name": "عبدالرحمن العوسي",
+    "nameEn": "Abd al-Rahman al-Awsi",
     "server": "https://cdn.mp3quran.net/audio/abdulrahman-oosi/r1/"
   },
   {
     "id": 236,
     "name": "عبدالرحمن الماجد",
+    "nameEn": "Abd al-Rahman al-Majid",
     "server": "https://cdn.mp3quran.net/audio/abdulrahman-majed/r1/"
   },
   {
     "id": 21193,
     "name": "عبدالرحمن بن عبدالرزاق البدر",
+    "nameEn": "Abd al-Rahman ibn Abd al-Razzaq al-Badr",
     "server": "https://cdn.mp3quran.net/audio/abdulrahman-badr/r1/"
   },
   {
     "id": 64,
     "name": "عبدالرشيد صوفي",
+    "nameEn": "Abd al-Rashid Sufi",
     "server": "https://cdn.mp3quran.net/audio/abdulrasheed-sufi/r3/"
   },
   {
     "id": 55,
     "name": "عبدالعزيز الأحمد",
+    "nameEn": "Abd al-Aziz al-Ahmad",
     "server": "https://cdn.mp3quran.net/audio/abdulaziz-ahmad/r1/"
   },
   {
     "id": 79,
     "name": "عبدالعزيز التركي",
+    "nameEn": "Abd al-Aziz al-Turki",
     "server": "https://cdn.mp3quran.net/audio/abdulaziz-turki/r1/"
   },
   {
     "id": 56,
     "name": "عبدالعزيز الزهراني",
+    "nameEn": "Abd al-Aziz al-Zahrani",
     "server": "https://cdn.mp3quran.net/audio/abdulaziz-zahrani/r1/"
   },
   {
     "id": 304,
     "name": "عبدالكريم الحازمي",
+    "nameEn": "Abd al-Karim al-Hazimi",
     "server": "https://cdn.mp3quran.net/audio/abdulkareem-hazmi/r1/"
   },
   {
     "id": 58,
     "name": "عبدالله البعيجان",
+    "nameEn": "Abd Allah al-Bu'ayjan",
     "server": "https://cdn.mp3quran.net/audio/abdullah-buaijan/r1/"
   },
   {
     "id": 244,
     "name": "عبدالله الخلف",
+    "nameEn": "Abd Allah al-Khalaf",
     "server": "https://cdn.mp3quran.net/audio/abdullah-khalaf/r1/"
   },
   {
     "id": 21136,
     "name": "عبدالله القرافي",
+    "nameEn": "Abd Allah al-Qarafi",
     "server": "https://cdn.mp3quran.net/audio/abdullah-qarafi/r1/"
   },
   {
     "id": 202,
     "name": "عبدالله الكندري",
+    "nameEn": "Abd Allah al-Kandari",
     "server": "https://cdn.mp3quran.net/audio/abdullah-kandari/r1/"
   },
   {
     "id": 59,
     "name": "عبدالله المطرود",
+    "nameEn": "Abd Allah al-Matrud",
     "server": "https://cdn.mp3quran.net/audio/abdullah-matrood/r1/"
   },
   {
     "id": 243,
     "name": "عبدالله الموسى",
+    "nameEn": "Abd Allah al-Musa",
     "server": "https://cdn.mp3quran.net/audio/abdullah-mousa/r1/"
   },
   {
     "id": 60,
     "name": "عبدالله بصفر",
+    "nameEn": "Abd Allah Basfar",
     "server": "https://cdn.mp3quran.net/audio/abdullah-basfar/r1/"
   },
   {
     "id": 61,
     "name": "عبدالله خياط",
+    "nameEn": "Abd Allah Khayyat",
     "server": "https://cdn.mp3quran.net/audio/abdullah-khayyat/r1/"
   },
   {
     "id": 98,
     "name": "عبدالله عبدل",
+    "nameEn": "Abd Allah Abdal",
     "server": "https://cdn.mp3quran.net/audio/abdullah-abdal/r1/"
   },
   {
     "id": 62,
     "name": "عبدالله عواد الجهني",
+    "nameEn": "Abd Allah Awwad al-Juhani",
     "server": "https://cdn.mp3quran.net/audio/abdullah-juhani/r1/"
   },
   {
     "id": 63,
     "name": "عبدالله غيلان",
+    "nameEn": "Abd Allah Ghaylan",
     "server": "https://cdn.mp3quran.net/audio/abdullah-ghailan/r1/"
   },
   {
     "id": 267,
     "name": "عبدالله كامل",
+    "nameEn": "Abd Allah Kamil",
     "server": "https://cdn.mp3quran.net/audio/abdullah-kamel/r1/"
   },
   {
     "id": 66,
     "name": "عبدالمحسن الحارثي",
+    "nameEn": "Abd al-Muhsin al-Harithi",
     "server": "https://cdn.mp3quran.net/audio/abdulmohsen-harthi/r1/"
   },
   {
     "id": 69,
     "name": "عبدالمحسن العبيكان",
+    "nameEn": "Abd al-Muhsin al-Ubaykan",
     "server": "https://cdn.mp3quran.net/audio/abdulmohsen-obaikan/r1/"
   },
   {
     "id": 67,
     "name": "عبدالمحسن القاسم",
+    "nameEn": "Abd al-Muhsin al-Qasim",
     "server": "https://cdn.mp3quran.net/audio/abdulmohsen-qasim/r1/"
   },
   {
     "id": 70,
     "name": "عبدالهادي أحمد كناكري",
+    "nameEn": "Abd al-Hadi Ahmad Kanakri",
     "server": "https://cdn.mp3quran.net/audio/abdulhadi-kanakeri/r1/"
   },
   {
     "id": 71,
     "name": "عبدالودود حنيف",
+    "nameEn": "Abd al-Wadud Hanif",
     "server": "https://cdn.mp3quran.net/audio/abdulwadood-haneef/r1/"
   },
   {
     "id": 72,
     "name": "عبدالولي الأركاني",
+    "nameEn": "Abd al-Wali al-Arkani",
     "server": "https://cdn.mp3quran.net/audio/abdulwali-arkani/r1/"
   },
   {
     "id": 272,
     "name": "عكاشة كميني",
+    "nameEn": "Okasha Kameny",
     "server": "https://cdn.mp3quran.net/audio/okasha-kameny/r2/"
   },
   {
     "id": 74,
     "name": "علي بن عبدالرحمن الحذيفي",
+    "nameEn": "Ali ibn Abd al-Rahman al-Hudhayfi",
     "server": "https://cdn.mp3quran.net/audio/ali-hudhaifi/r3/"
   },
   {
     "id": 76,
     "name": "علي جابر",
+    "nameEn": "Ali Jabir",
     "server": "https://cdn.mp3quran.net/audio/ali-jaber/r1/"
   },
   {
     "id": 77,
     "name": "علي حجاج السويسي",
+    "nameEn": "Ali Hajjaj al-Suwaysi",
     "server": "https://cdn.mp3quran.net/audio/ali-souissi/r1/"
   },
   {
     "id": 21196,
     "name": "عليجان قوري حمدان",
+    "nameEn": "Alijan Quri Hamdan",
     "server": "https://cdn.mp3quran.net/audio/alijon-hamdan/r1/"
   },
   {
     "id": 78,
     "name": "عماد زهير حافظ",
+    "nameEn": "Imad Zuhayr Hafiz",
     "server": "https://cdn.mp3quran.net/audio/imad-hafez/r1/"
   },
   {
     "id": 260,
     "name": "عمر الدريويز",
+    "nameEn": "Umar al-Duraywiz",
     "server": "https://cdn.mp3quran.net/audio/omar-duraiwiz/r1/"
   },
   {
     "id": 80,
     "name": "عمر القزابري",
+    "nameEn": "Umar al-Qazabri",
     "server": "https://cdn.mp3quran.net/audio/omar-kazabri/r1/"
   },
   {
     "id": 288,
     "name": "عيسى عمر سناكو",
+    "nameEn": "Isa Umar Sanako",
     "server": "https://cdn.mp3quran.net/audio/issa-sanankoua/r1/"
   },
   {
     "id": 281,
     "name": "فؤاد الخامري",
+    "nameEn": "Fu'ad al-Khamiri",
     "server": "https://cdn.mp3quran.net/audio/fouad-khamiri/r1/"
   },
   {
     "id": 81,
     "name": "فارس عباد",
+    "nameEn": "Faris Abbad",
     "server": "https://cdn.mp3quran.net/audio/fares-abbad/r1/"
   },
   {
     "id": 301,
     "name": "فيصل الهاجري",
+    "nameEn": "Faysal al-Hajiri",
     "server": "https://cdn.mp3quran.net/audio/faisal-hajri/r1/"
   },
   {
     "id": 139,
     "name": "ماجد الزامل",
+    "nameEn": "Majid al-Zamil",
     "server": "https://cdn.mp3quran.net/audio/majed-zamil/r1/"
   },
   {
     "id": 284,
     "name": "مال الله عبدالرحمن الجابر",
+    "nameEn": "Mal Allah Abd al-Rahman al-Jabir",
     "server": "https://cdn.mp3quran.net/audio/malallah-jaber/r1/"
   },
   {
     "id": 102,
     "name": "ماهر المعيقلي",
+    "nameEn": "Mahir al-Mu'ayqili",
     "server": "https://cdn.mp3quran.net/audio/maher-muaiqly/r3/"
   },
   {
     "id": 149,
     "name": "ماهر شخاشيرو",
+    "nameEn": "Mahir Shakhashiru",
     "server": "https://cdn.mp3quran.net/audio/maher-shakhashiro/r1/"
   },
   {
     "id": 274,
     "name": "محمد أبو سنينة",
+    "nameEn": "Muhammad Abu Sunayna",
     "server": "https://cdn.mp3quran.net/audio/muhammad-abusnaina/r1/"
   },
   {
     "id": 109,
     "name": "محمد أيوب",
+    "nameEn": "Muhammad Ayyub",
     "server": "https://cdn.mp3quran.net/audio/muhammad-ayyub/r2/"
   },
   {
     "id": 275,
     "name": "محمد الأمين قنيوة",
+    "nameEn": "Muhammad al-Amin Qaniwa",
     "server": "https://cdn.mp3quran.net/audio/muhammad-qeniwa/r1/"
   },
   {
     "id": 250,
     "name": "محمد البخيت",
+    "nameEn": "Muhammad al-Bukhit",
     "server": "https://cdn.mp3quran.net/audio/muhammad-bukhait/r1/"
   },
   {
     "id": 21197,
     "name": "محمد الزبيدي",
+    "nameEn": "Muhammad al-Zubaydi",
     "server": "https://cdn.mp3quran.net/audio/muhammad-zubaidi/r1/"
   },
   {
     "id": 106,
     "name": "محمد الطبلاوي",
+    "nameEn": "Muhammad al-Tablawi",
     "server": "https://cdn.mp3quran.net/audio/muhammad-tablawi/r2/"
   },
   {
     "id": 21184,
     "name": "محمد الفقيه",
+    "nameEn": "Muhammad al-Faqih",
     "server": "https://cdn.mp3quran.net/audio/muhammad-faqih/r1/"
   },
   {
     "id": 107,
     "name": "محمد اللحيدان",
+    "nameEn": "Muhammad al-Luhaydan",
     "server": "https://cdn.mp3quran.net/audio/muhammad-luhaidan/r1/"
   },
   {
     "id": 108,
     "name": "محمد المحيسني",
+    "nameEn": "Muhammad al-Muhaysini",
     "server": "https://cdn.mp3quran.net/audio/muhammad-muhaisni/r1/"
   },
   {
     "id": 21181,
     "name": "محمد برهجي",
+    "nameEn": "Muhammad Barhaji",
     "server": "https://cdn.mp3quran.net/audio/muhammad-burhaji/r1/"
   },
   {
     "id": 111,
     "name": "محمد جبريل",
+    "nameEn": "Muhammad Jibril",
     "server": "https://cdn.mp3quran.net/audio/muhammad-jibreel/r1/"
   },
   {
     "id": 229,
     "name": "محمد خليل القارئ",
+    "nameEn": "Muhammad Khalil al-Qari",
     "server": "https://cdn.mp3quran.net/audio/muhammad-khalil/r1/"
   },
   {
     "id": 198,
     "name": "محمد رشاد الشريف",
+    "nameEn": "Muhammad Rashad al-Sharif",
     "server": "https://cdn.mp3quran.net/audio/muhammad-shareef/r1/"
   },
   {
     "id": 134,
     "name": "محمد سايد",
+    "nameEn": "Muhammad Sayed",
     "server": "https://cdn.mp3quran.net/audio/muhammad-saayed/r1/"
   },
   {
     "id": 110,
     "name": "محمد صالح عالم شاه",
+    "nameEn": "Muhammad Salih Alam Shah",
     "server": "https://cdn.mp3quran.net/audio/muhammad-shah/r1/"
   },
   {
     "id": 112,
     "name": "محمد صديق المنشاوي",
+    "nameEn": "Muhammad Siddiq al-Minshawi",
     "server": "https://cdn.mp3quran.net/audio/muhammad-minshawi/r4/"
   },
   {
     "id": 116,
     "name": "محمد عبدالحكيم سعيد العبدالله",
+    "nameEn": "Muhammad Abd al-Hakim Sa'id al-Abdullah",
     "server": "https://cdn.mp3quran.net/audio/muhammad-abdullah/r2/"
   },
   {
     "id": 115,
     "name": "محمد عبدالكريم",
+    "nameEn": "Muhammad Abd al-Karim",
     "server": "https://cdn.mp3quran.net/audio/muhammad-abdulkareem/r2/"
   },
   {
     "id": 206,
     "name": "محمد عثمان خان",
+    "nameEn": "Muhammad Uthman Khan",
     "server": "https://cdn.mp3quran.net/audio/muhammad-khan/r1/"
   },
   {
     "id": 165,
     "name": "محمود الرفاعي",
+    "nameEn": "Mahmud al-Rifa'i",
     "server": "https://cdn.mp3quran.net/audio/mahmoud-rifai/r1/"
   },
   {
     "id": 151,
     "name": "محمود الشيمي",
+    "nameEn": "Mahmud al-Shimi",
     "server": "https://cdn.mp3quran.net/audio/mahmoud-sheimy/r1/"
   },
   {
     "id": 21202,
     "name": "محمود حرفوش",
+    "nameEn": "Mahmud Harfush",
     "server": "https://cdn.mp3quran.net/audio/mahmoud-harfoush/r1/"
   },
   {
     "id": 118,
     "name": "محمود خليل الحصري",
+    "nameEn": "Mahmud Khalil al-Husari",
     "server": "https://cdn.mp3quran.net/audio/mahmoud-husary/r6/"
   },
   {
     "id": 277,
     "name": "محمود عبدالحكم",
+    "nameEn": "Mahmud Abd al-Hakam",
     "server": "https://cdn.mp3quran.net/audio/mahmoud-abdulhakam/r1/"
   },
   {
     "id": 121,
     "name": "محمود علي البنا",
+    "nameEn": "Mahmud Ali al-Banna",
     "server": "https://cdn.mp3quran.net/audio/mahmoud-banna/r2/"
   },
   {
     "id": 47,
     "name": "مختار الحاج",
+    "nameEn": "Mukhtar al-Hajj",
     "server": "https://cdn.mp3quran.net/audio/mukhtar-haj/r1/"
   },
   {
     "id": 237,
     "name": "مروان العكري",
+    "nameEn": "Marwan al-Akri",
     "server": "https://cdn.mp3quran.net/audio/marwan-akri/r1/"
   },
   {
     "id": 123,
     "name": "مشاري العفاسي",
+    "nameEn": "Mishari al-Afasi",
     "server": "https://cdn.mp3quran.net/audio/mishary-alafasy/r1/"
   },
   {
     "id": 125,
     "name": "مصطفى إسماعيل",
+    "nameEn": "Mustafa Isma'il",
     "server": "https://cdn.mp3quran.net/audio/mustafa-ismail/r2/"
   },
   {
     "id": 126,
     "name": "مصطفى اللاهوني",
+    "nameEn": "Mustafa al-Lahuni",
     "server": "https://cdn.mp3quran.net/audio/mustafa-lahouni/r1/"
   },
   {
     "id": 127,
     "name": "مصطفى رعد العزاوي",
+    "nameEn": "Mustafa Ra'd al-Azzawi",
     "server": "https://cdn.mp3quran.net/audio/mustafa-azzawi/r1/"
   },
   {
     "id": 21204,
     "name": "مصطفى غربي",
+    "nameEn": "Mustafa Gharbi",
     "server": "https://cdn.mp3quran.net/audio/mustapha-gharbi/r1/"
   },
   {
     "id": 197,
     "name": "معيض الحارثي",
+    "nameEn": "Mu'aydh al-Harithi",
     "server": "https://cdn.mp3quran.net/audio/moeedh-harthi/r1/"
   },
   {
     "id": 129,
     "name": "مفتاح السلطني",
+    "nameEn": "Miftah al-Saltani",
     "server": "https://cdn.mp3quran.net/audio/muftah-saltani/r5/"
   },
   {
     "id": 245,
     "name": "منصور السالمي",
+    "nameEn": "Mansur al-Salimi",
     "server": "https://cdn.mp3quran.net/audio/mansour-salimi/r1/"
   },
   {
     "id": 161,
     "name": "موسى بلال",
+    "nameEn": "Musa Bilal",
     "server": "https://cdn.mp3quran.net/audio/musa-bilal/r1/"
   },
   {
     "id": 248,
     "name": "ناصر العصفور",
+    "nameEn": "Nasir al-Asfur",
     "server": "https://cdn.mp3quran.net/audio/nasser-asfour/r1/"
   },
   {
     "id": 86,
     "name": "ناصر القطامي",
+    "nameEn": "Nasir al-Qatami",
     "server": "https://cdn.mp3quran.net/audio/nasser-qatami/r1/"
   },
   {
     "id": 251,
     "name": "ناصر الماجد",
+    "nameEn": "Nasir al-Majid",
     "server": "https://cdn.mp3quran.net/audio/nasser-majed/r1/"
   },
   {
     "id": 87,
     "name": "نبيل الرفاعي",
+    "nameEn": "Nabil al-Rifa'i",
     "server": "https://cdn.mp3quran.net/audio/nabil-rifai/r1/"
   },
   {
     "id": 271,
     "name": "نذير المالكي",
+    "nameEn": "Nadhir al-Maliki",
     "server": "https://cdn.mp3quran.net/audio/nadhir-maliki/r1/"
   },
   {
     "id": 88,
     "name": "نعمة الحسان",
+    "nameEn": "Ni'ma al-Hassan",
     "server": "https://cdn.mp3quran.net/audio/neama-hassan/r1/"
   },
   {
     "id": 21207,
     "name": "نور الدين المسلاتي",
+    "nameEn": "Nur al-Din al-Mislati",
     "server": "https://cdn.mp3quran.net/audio/nour-al-din-al-maslati/r1/"
   },
   {
     "id": 138,
     "name": "نورين محمد صديق",
+    "nameEn": "Nurayn Muhammad Siddiq",
     "server": "https://cdn.mp3quran.net/audio/noreen-siddiq/r1/"
   },
   {
     "id": 280,
     "name": "هاشم أبو دلال",
+    "nameEn": "Hashim Abu Dalal",
     "server": "https://cdn.mp3quran.net/audio/hashim-abudalal/r1/"
   },
   {
     "id": 89,
     "name": "هاني الرفاعي",
+    "nameEn": "Hani al-Rifa'i",
     "server": "https://cdn.mp3quran.net/audio/hani-rifai/r1/"
   },
   {
     "id": 273,
     "name": "هيثم الدخين",
+    "nameEn": "Haytham al-Dukhayn",
     "server": "https://cdn.mp3quran.net/audio/haitham-dukhain/r1/"
   },
   {
     "id": 219,
     "name": "وديع اليمني",
+    "nameEn": "Wadi' al-Yamani",
     "server": "https://cdn.mp3quran.net/audio/wadee-yamani/r1/"
   },
   {
     "id": 91,
     "name": "وليد النائحي",
+    "nameEn": "Walid al-Na'ihi",
     "server": "https://cdn.mp3quran.net/audio/waleed-naehi/r1/"
   },
   {
     "id": 92,
     "name": "ياسر الدوسري",
+    "nameEn": "Yasir al-Dossary",
     "server": "https://cdn.mp3quran.net/audio/yasser-dosari/r1/"
   },
   {
     "id": 93,
     "name": "ياسر القرشي",
+    "nameEn": "Yasir al-Qurashi",
     "server": "https://cdn.mp3quran.net/audio/yasser-qurashi/r1/"
   },
   {
     "id": 95,
     "name": "ياسر المزروعي ",
+    "nameEn": "Yasir al-Mazru'i",
     "server": "https://cdn.mp3quran.net/audio/yasser-mazrouei/r1/"
   },
   {
     "id": 152,
     "name": "ياسر سلامة",
+    "nameEn": "Yasir Salama",
     "server": "https://cdn.mp3quran.net/audio/yasser-salama/r1/"
   },
   {
     "id": 96,
     "name": "يحيى حوا",
+    "nameEn": "Yahya Hawwa",
     "server": "https://cdn.mp3quran.net/audio/yahya-hawwa/r1/"
   },
   {
     "id": 97,
     "name": "يوسف الشويعي",
+    "nameEn": "Yusuf al-Shuway'i",
     "server": "https://cdn.mp3quran.net/audio/yousef-shoaey/r1/"
   },
   {
     "id": 21182,
     "name": "يوسف العيدروس",
+    "nameEn": "Yusuf al-Aydarus",
     "server": "https://cdn.mp3quran.net/audio/yousef-aidarous/r1/"
   },
   {
     "id": 193,
     "name": "يوسف بن نوح أحمد",
+    "nameEn": "Yusuf ibn Nuh Ahmad",
     "server": "https://cdn.mp3quran.net/audio/yousef-ahmad/r1/"
   }
 ];
