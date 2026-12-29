@@ -2735,10 +2735,11 @@ export default function App({ initialStrings = null } = {}) {
     stopAdhanPreview();
     stopSpeakingDhikr();
     setDhikrAudioError(false);
-    const recorded = adhkarVoice.recordedAudioUrl(item);
+    const recorded = adhkarVoice.recordedAudioUrl(item) ?? adhkarVoice.generatedAudioUrl(item);
     if (recorded && dhikrAudioRef.current) {
-      // Recorded human voice, streamed from hisnmuslim.com on tap
-      // only; one voice at a time, like every other recitation.
+      // Recorded human voice streamed from hisnmuslim.com on tap, or
+      // the app-generated voice file for additions with no recording;
+      // one voice at a time, like every other recitation.
       stopSync(); stopLibrary();
       const el = dhikrAudioRef.current;
       el.src = recorded;
