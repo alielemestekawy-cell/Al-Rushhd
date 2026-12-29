@@ -42,6 +42,7 @@ import { loadContentLocale } from './data/content-i18n/index.js';
 // bundle is what leaves room for the adhan section under the 150KB
 // gzip budget without raising it.
 const AdhanSection = React.lazy(() => import('./components/AdhanSection.jsx'));
+const IbtihalatSection = React.lazy(() => import('./components/IbtihalatSection.jsx'));
 let nativeNotifPromise = null;
 let offlinePromise = null;
 const loadOffline = () => {
@@ -1175,7 +1176,7 @@ export default function App({ initialStrings = null } = {}) {
   const [tab, setTab] = useState(() => {
     try {
       const wanted = new URLSearchParams(window.location.search).get('tab');
-      return ['adhkar', 'quran', 'hisn', 'wird', 'more', 'adhan', 'notifications'].includes(wanted) ? wanted : 'home';
+      return ['adhkar', 'quran', 'hisn', 'wird', 'more', 'adhan', 'ibtihalat', 'notifications'].includes(wanted) ? wanted : 'home';
     } catch { return 'home'; }
   });
   const [now, setNow] = useState(new Date());
@@ -2965,7 +2966,7 @@ export default function App({ initialStrings = null } = {}) {
   const homeCards = homeLayoutLib.normalizeHomeCards(store.homeCards);
   const homeCardLabels = { quick: tr('quickAccess'), goal: tr('dailyGoal'), ramadan: tr('ramadanCountdown'), wisdom: tr('lightOfHour'), person: tr('personOfDay') };
   const nav = [['home', 'navHome', 'home'], ['wird', 'navWird', 'wird'], ['adhkar', 'navAdhkar', 'adhkar'], ['hisn', 'navHisn', 'hisn'], ['more', 'navMore', 'more']];
-  const moreItems = [['quran', 'quranWird', 'book'], ['khatmah', 'khatmahPlan', 'pages'], ['family', 'familyKhatmah', 'family'], ['tracker', 'prayerTracker', 'tracker'], ['ramadan', 'ramadanCalendar', 'moon'], ['audio', 'audioLibrary', 'headphones'], ['todos', 'todos', 'todo'], ['tasbih', 'tasbih', 'beads'], ['duas', 'duas', 'heartHand'], ['adhan', 'adhanSection', 'minaret'], ['qibla', 'qibla', 'compass'], ['library', 'library', 'library'], ['greats', 'greats', 'star'], ['notifications', 'notifications', 'bell'], ['offline', 'offlinePacks', 'download'], ['trust', 'trustSources', 'hisn'], ['settings', 'settings', 'gear']];
+  const moreItems = [['quran', 'quranWird', 'book'], ['khatmah', 'khatmahPlan', 'pages'], ['family', 'familyKhatmah', 'family'], ['tracker', 'prayerTracker', 'tracker'], ['ramadan', 'ramadanCalendar', 'moon'], ['audio', 'audioLibrary', 'headphones'], ['todos', 'todos', 'todo'], ['tasbih', 'tasbih', 'beads'], ['duas', 'duas', 'heartHand'], ['adhan', 'adhanSection', 'minaret'], ['ibtihalat', 'ibtihalatSection', 'heartHand'], ['qibla', 'qibla', 'compass'], ['library', 'library', 'library'], ['greats', 'greats', 'star'], ['notifications', 'notifications', 'bell'], ['offline', 'offlinePacks', 'download'], ['trust', 'trustSources', 'hisn'], ['settings', 'settings', 'gear']];
   const trust = lazyData.trust?.[lang] ?? lazyData.trust?.en ?? null;
   // Placeholder while a lazily loaded data section is on its way (or
   // failed): sections must never render their empty state — "no
@@ -3014,6 +3015,7 @@ export default function App({ initialStrings = null } = {}) {
         library: ['bahtimi'],
         greats: ['personOfDay'],
         adhan: ['adhan', 'adhanChoose', 'adhanNotificationVoice'],
+        ibtihalat: ['ibtihalatAlhamdulillah'],
         notifications: ['notifPrayer', 'notifAdhkar', 'notifCustom'],
         offline: ['offlineCore', 'offlineQuran'],
         trust: ['aboutPrivacy', 'noDonations'],
@@ -4062,6 +4064,12 @@ export default function App({ initialStrings = null } = {}) {
               previewError={adhanPreviewError}
               onOpenNotifications={() => setTab('notifications')}
             />
+          </React.Suspense>
+        </>)}
+        {tab === 'ibtihalat' && (<>
+          <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
+          <React.Suspense fallback={<section className="card"><LoadingState text={tr('loading')} kind="page" /></section>}>
+            <IbtihalatSection tr={tr} />
           </React.Suspense>
         </>)}
         {tab === 'quran' && (lazyGate('quran') ?? (<section className="quran-page">
