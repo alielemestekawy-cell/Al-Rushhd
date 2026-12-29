@@ -2,7 +2,8 @@
 """Generate meaning-voice MP3s for Rushd adhkar/Hisn meanings.
 
 Ali's decision (2026-12-29): free generated voice with honest in-app
-disclosure, instead of Azure. One fixed neural voice per language
+disclosure, instead of Azure. One fixed male neural voice per language
+(Ali's decision, 2026-12-29: male voices only, in every language)
 reads the displayed meaning text exactly as shown in the app, for
 every morning/evening dhikr and every Hisn al-Muslim dhikr, in the
 14 non-Arabic interface languages (Arabic already has the dhikr
@@ -28,20 +29,20 @@ import tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 VOICES = {
-    "en": "en-US-AriaNeural",
+    "en": "en-US-GuyNeural",
     "ur": "ur-PK-AsadNeural",
-    "bn": "bn-BD-NabanitaNeural",
-    "ml": "ml-IN-SobhanaNeural",
-    "hi": "hi-IN-SwaraNeural",
-    "fil": "fil-PH-BlessicaNeural",
-    "fr": "fr-FR-YvetteNeural",
-    "es": "es-ES-ElviraNeural",
-    "tr": "tr-TR-EmelNeural",
-    "fa": "fa-IR-DilaraNeural",
-    "id": "id-ID-GadisNeural",
+    "bn": "bn-BD-PradeepNeural",
+    "ml": "ml-IN-MidhunNeural",
+    "hi": "hi-IN-MadhurNeural",
+    "fil": "fil-PH-AngeloNeural",
+    "fr": "fr-FR-YvesNeural",
+    "es": "es-ES-AlvaroNeural",
+    "tr": "tr-TR-AhmetNeural",
+    "fa": "fa-IR-FaridNeural",
+    "id": "id-ID-ArdiNeural",
     "ms": "ms-MY-OsmanNeural",
-    "sw": "sw-KE-ZuriNeural",
-    "ne": "ne-NP-HemkalaNeural",
+    "sw": "sw-KE-RafikiNeural",
+    "ne": "ne-NP-SagarNeural",
 }
 
 
@@ -141,8 +142,17 @@ async def generate_one(sem, lang, key, text, out_path, stats):
                     import ssl
 
                     import aiohttp
-                    connector = aiohttp.TCPConnector(
-                        ssl=ssl.create_default_context(cafile=ca_file))
+                    ctx = ssl.create_default_context(cafile=ca_file)
+                    connector = aiohttp.TCPConnector(ssl=ctx)
+                    # edge_tts also uses its own module-level SSL_CTX
+                    # (certifi) for the websocket and voice list; point
+                    # those at the environment CA too.
+                    import edge_tts.communicate
+                    import edge_tts.network
+                    import edge_tts.voices
+                    edge_tts.network.SSL_CTX = ctx
+                    edge_tts.communicate.SSL_CTX = ctx
+                    edge_tts.voices.SSL_CTX = ctx
                 communicate = edge_tts.Communicate(
                     text, VOICES[lang], connector=connector,
                     proxy=os.environ.get('https_proxy')

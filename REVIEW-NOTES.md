@@ -16,8 +16,10 @@
 ### صوت معاني الأذكار بالـ14 لغة (29 ديسمبر 2026)
 - لكل معنى معروض في أذكار الصباح/المساء وحصن المسلم صوت بلغة الواجهة
   في اللغات الـ14 غير العربية: 3,843 ملف MP3 ‏(32kbps، نحو 290MB) في
-  `public/audio/meaning/<lang>/<id>.mp3`، بصوت عصبي واحد ثابت لكل لغة،
-  والمدخل هو نص المعنى المعروض حرفيًا، والمكررات تتشارك ملفًا واحدًا
+  `public/audio/meaning/<lang>/<id>.mp3`، بصوت عصبي رجالي واحد ثابت لكل
+  لغة (قرار علي 29 ديسمبر 2026: أصوات رجالية فقط في كل اللغات؛ أُعيد
+  توليد اللغات الـ12 التي كانت بأصوات نسائية)، والمدخل هو نص المعنى
+  المعروض حرفيًا، والمكررات تتشارك ملفًا واحدًا
   عبر `src/data/meaning-voice-map.js`.
 - الصوت مولّد آليًا وليس تسجيلًا بشريًا، وهذا مُفصح عنه داخل التطبيق في
   ملاحظة الصوت وصفحة الثقة والخصوصية باللغات الـ15. وُلّد بأداة مجانية
@@ -27,7 +29,9 @@
 - يُبث عند ضغط «استمع للمعنى» فقط ويُحفظ على الجهاز بعد التشغيل، ولا
   يُحمّل مسبقًا. حزمة أندرويد تستبعد المجلد وتبثه من الموقع.
 - Meaning voice in the 14 non-Arabic languages: 3,843 MP3 files
-  (32 kbps, ~290 MB), one fixed neural voice per language, input is
+  (32 kbps, ~290 MB), one fixed male neural voice per language
+  (Ali's decision, 2026-12-29: male voices only in every language;
+  the 12 languages that had female voices were regenerated), input is
   the displayed meaning text exactly, duplicates share one file via
   the meaning-voice map. It is app-generated, not a human recording,
   disclosed in the voice note, Trust page and privacy in all 15
