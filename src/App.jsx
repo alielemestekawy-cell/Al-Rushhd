@@ -1035,8 +1035,10 @@ function AutoCounterControls({ tr, lang, running, intervalSec, onInterval, onTog
   );
 }
 
-/* Local device voice for one dhikr. Only a browser-reported local
-   Arabic voice is used; network voices are never selected. */
+/* Voice for one dhikr: the recorded Hisn al-Muslim file streamed
+   from hisnmuslim.com on tap, or — only for additions with no
+   recorded file — a browser-reported local Arabic device voice.
+   Network speech voices are never selected. */
 function DhikrVoiceButton({ tr, active, available, onToggle }) {
   return (
     <button type="button" className={'adhkar-voice-btn' + (active ? ' active' : '')}
@@ -1048,7 +1050,7 @@ function DhikrVoiceButton({ tr, active, available, onToggle }) {
     </button>
   );
 }
-function AdhkarVoiceControls({ tr, lang, available, rate, onRate }) {
+function AdhkarVoiceControls({ tr, lang, rate, onRate, error }) {
   return (
     <div className="adhkar-voice-controls">
       <strong>{tr('adhkarVoice')}</strong>
@@ -1060,7 +1062,8 @@ function AdhkarVoiceControls({ tr, lang, available, rate, onRate }) {
           ))}
         </select>
       </label>
-      <p className="notice">{available ? tr('adhkarVoiceNote') : tr('adhkarVoiceUnavailable')}</p>
+      <p className="notice">{tr('adhkarVoiceNote')}</p>
+      {error && <p className="notice" role="alert">{tr('error')}</p>}
     </div>
   );
 }
@@ -1253,6 +1256,8 @@ export default function App({ initialStrings = null } = {}) {
   const [speakingDhikr, setSpeakingDhikr] = useState(null); // surface-specific dhikr key | null
   const [countAnnounce, setCountAnnounce] = useState(''); // screen-reader completion announcement
   const [adhkarVoiceAvailable, setAdhkarVoiceAvailable] = useState(() => adhkarVoice.hasLocalArabicVoice());
+  const [dhikrAudioError, setDhikrAudioError] = useState(false);
+  const dhikrAudioRef = useRef(null);
   // Spoken qibla guidance (UI/UX P2-3): live session only — heading
   // is never stored, and only a local device voice ever speaks.
   const [qiblaGuidanceOn, setQiblaGuidanceOn] = useState(false);
@@ -2389,6 +2394,7 @@ export default function App({ initialStrings = null } = {}) {
     const el = syncAudioRef.current;
     if (!a?.global || !el) return;
     stopLibrary(); // one recitation at a time: the mini player shows one track
+    stopSpeakingDhikr();
     syncRef.current = { surah: surahNum, ayah: n, edition, errors: syncRef.current.errors ?? 0 };
     setSyncSurah(surahNum);
     el.src = quranApi.ayahAudioUrl(edition, a.global);
@@ -2657,19 +2663,43 @@ export default function App({ initialStrings = null } = {}) {
   const autoIntervalMs = ([1, 2, 3, 5, 10].includes(Number(store.autoCounterInterval))
     ? Number(store.autoCounterInterval) : 2) * 1000;
   const setAutoInterval = (sec) => setStore((s) => ({ ...s, autoCounterInterval: sec }));
-  const stopSpeakingDhikr = () => { adhkarVoice.stopDhikrVoice(); setSpeakingDhikr(null); };
+  const stopSpeakingDhikr = () => {
+    adhkarVoice.stopDhikrVoice();
+    if (dhikrAudioRef.current) { dhikrAudioRef.current.pause(); dhikrAudioRef.current.removeAttribute('src'); }
+    setSpeakingDhikr(null);
+  };
   const toggleDhikrVoice = (key, item) => {
     if (speakingDhikr === key) { stopSpeakingDhikr(); return; }
+    stopSpeakingDhikr();
+    setDhikrAudioError(false);
+    const recorded = adhkarVoice.recordedAudioUrl(item);
+    if (recorded && dhikrAudioRef.current) {
+      // Recorded human voice, streamed from hisnmuslim.com on tap
+      // only; one voice at a time, like every other recitation.
+      stopSync(); stopLibrary();
+      const el = dhikrAudioRef.current;
+      el.src = recorded;
+      el.playbackRate = adhkarVoice.normalizeVoiceRate(store.adhkarVoiceRate);
+      setSpeakingDhikr(key);
+      el.play().catch(() => {
+        setSpeakingDhikr((current) => current === key ? null : current);
+        setDhikrAudioError(true);
+      });
+      return;
+    }
     const started = adhkarVoice.speakDhikr(textOf(item), {
       rate: store.adhkarVoiceRate,
       onEnd: () => setSpeakingDhikr((current) => current === key ? null : current),
       onError: () => setSpeakingDhikr((current) => current === key ? null : current),
     });
-    setAdhkarVoiceAvailable(started);
+    if (!started) setAdhkarVoiceAvailable(false);
     setSpeakingDhikr(started ? key : null);
   };
   const setAdhkarVoiceRate = (rate) => {
-    stopSpeakingDhikr();
+    // A playing recording just changes speed; device speech restarts
+    // at the new rate on the next tap, as before.
+    if (dhikrAudioRef.current?.src) dhikrAudioRef.current.playbackRate = adhkarVoice.normalizeVoiceRate(rate);
+    else stopSpeakingDhikr();
     setStore((s) => ({ ...s, adhkarVoiceRate: adhkarVoice.normalizeVoiceRate(rate) }));
   };
   useEffect(() => {
@@ -2683,7 +2713,7 @@ export default function App({ initialStrings = null } = {}) {
   useEffect(() => {
     if (tab !== 'adhkar' && tab !== 'hisn') stopSpeakingDhikr();
   }, [tab]);
-  useEffect(() => () => adhkarVoice.stopDhikrVoice(), []);
+  useEffect(() => () => { adhkarVoice.stopDhikrVoice(); dhikrAudioRef.current?.pause(); }, []);
 
   /* Spoken qibla guidance: one-shot direction plus live turn
      guidance from the device compass, spoken only by a local voice
@@ -3622,7 +3652,7 @@ export default function App({ initialStrings = null } = {}) {
             <button className={adhkarFavsOnly ? 'primary' : 'back'} aria-pressed={adhkarFavsOnly}
               onClick={() => setAdhkarFavsOnly(!adhkarFavsOnly)}>★ {tr('favoriteAdhkar')}</button>
           </div>
-          <AdhkarVoiceControls tr={tr} lang={lang} available={adhkarVoiceAvailable} rate={adhkarVoice.normalizeVoiceRate(store.adhkarVoiceRate)} onRate={setAdhkarVoiceRate} />
+          <AdhkarVoiceControls tr={tr} lang={lang} rate={adhkarVoice.normalizeVoiceRate(store.adhkarVoiceRate)} onRate={setAdhkarVoiceRate} error={dhikrAudioError} />
           {accessControls}
           <p className="notice">{tr('tapAnywhereToCount')}</p>
           <p className="notice">{tr('autoCounterHint')}</p>
@@ -3639,7 +3669,7 @@ export default function App({ initialStrings = null } = {}) {
                 <div className="dhikr-head">
                   <FavoriteStar active={adhkarFavSet.has(String(a.id))} tr={tr} onToggle={() => toggleAdhkarFav(a)} />
                   <DhikrVoiceButton tr={tr} active={speakingDhikr === `adhkar-${adhkarKind}-${i}`}
-                    available={adhkarVoiceAvailable}
+                    available={adhkarVoice.dhikrVoiceAvailable(a, adhkarVoiceAvailable)}
                     onToggle={() => toggleDhikrVoice(`adhkar-${adhkarKind}-${i}`, a)} />
                 </div>
                 <p className="arabic" lang="ar" dir="rtl">{textOf(a)}</p>
@@ -3703,7 +3733,7 @@ export default function App({ initialStrings = null } = {}) {
             </div>
           </section>
           {feelingId && (<>
-            <AdhkarVoiceControls tr={tr} lang={lang} available={adhkarVoiceAvailable} rate={adhkarVoice.normalizeVoiceRate(store.adhkarVoiceRate)} onRate={setAdhkarVoiceRate} />
+            <AdhkarVoiceControls tr={tr} lang={lang} rate={adhkarVoice.normalizeVoiceRate(store.adhkarVoiceRate)} onRate={setAdhkarVoiceRate} error={dhikrAudioError} />
             {accessControls}
             <p className="notice">{tr('tapAnywhereToCount')}</p>
             {feelingEntries.map(({ item, chapter, chapterIdx, itemIdx }) => {
@@ -3716,7 +3746,7 @@ export default function App({ initialStrings = null } = {}) {
                     <FavoriteStar active={adhkarFavSet.has(String(item.id))} tr={tr} onToggle={() => toggleAdhkarFav(item)} />
                     <span className="source">{chapterTitleOf(chapter)}</span>
                     <DhikrVoiceButton tr={tr} active={speakingDhikr === `hisn-feeling-${item.id}`}
-                      available={adhkarVoiceAvailable}
+                      available={adhkarVoice.dhikrVoiceAvailable(item, adhkarVoiceAvailable)}
                       onToggle={() => toggleDhikrVoice(`hisn-feeling-${item.id}`, item)} />
                   </div>
                   <p className="arabic" lang="ar" dir="rtl">{textOf(item)}</p>
@@ -3746,7 +3776,7 @@ export default function App({ initialStrings = null } = {}) {
           <button className={hisnFavsOnly ? 'primary' : 'back'} aria-pressed={hisnFavsOnly} onClick={() => setHisnFavsOnly(!hisnFavsOnly)}>★ {tr('favorites')}</button>
           {hisnFavsOnly && (<>
             <h3>{tr('favoriteAdhkar')}</h3>
-            <AdhkarVoiceControls tr={tr} lang={lang} available={adhkarVoiceAvailable} rate={adhkarVoice.normalizeVoiceRate(store.adhkarVoiceRate)} onRate={setAdhkarVoiceRate} />
+            <AdhkarVoiceControls tr={tr} lang={lang} rate={adhkarVoice.normalizeVoiceRate(store.adhkarVoiceRate)} onRate={setAdhkarVoiceRate} error={dhikrAudioError} />
           {accessControls}
             {favoriteDhikrEntries.length === 0 && <Empty text={tr('noFavoriteAdhkar')} />}
             {favoriteDhikrEntries.map(({ item, chapter, chapterIdx, itemIdx }) => (
@@ -3755,7 +3785,7 @@ export default function App({ initialStrings = null } = {}) {
                   <FavoriteStar active tr={tr} onToggle={() => toggleAdhkarFav(item)} />
                   {chapter && <span className="source">{chapterTitleOf(chapter)}</span>}
                   <DhikrVoiceButton tr={tr} active={speakingDhikr === `hisn-fav-${item.id}`}
-                    available={adhkarVoiceAvailable}
+                    available={adhkarVoice.dhikrVoiceAvailable(item, adhkarVoiceAvailable)}
                     onToggle={() => toggleDhikrVoice(`hisn-fav-${item.id}`, item)} />
                 </div>
                 <p className="arabic" lang="ar" dir="rtl">{textOf(item)}</p>
@@ -3788,7 +3818,7 @@ export default function App({ initialStrings = null } = {}) {
           <button className="back" onClick={() => { setAutoHisn(null); stopSpeakingDhikr(); setHisnChapter(null); }}>← {tr('back')}</button>
           <h2>{chapterTitleOf(HISN_CHAPTERS[hisnChapter])}</h2>
           <SearchBox value={hisnItemQuery} onChange={setHisnItemQuery} placeholder={tr('searchInChapter')} />
-          <AdhkarVoiceControls tr={tr} lang={lang} available={adhkarVoiceAvailable} rate={adhkarVoice.normalizeVoiceRate(store.adhkarVoiceRate)} onRate={setAdhkarVoiceRate} />
+          <AdhkarVoiceControls tr={tr} lang={lang} rate={adhkarVoice.normalizeVoiceRate(store.adhkarVoiceRate)} onRate={setAdhkarVoiceRate} error={dhikrAudioError} />
           {accessControls}
           <p className="notice">{tr('tapAnywhereToCount')}</p>
           <p className="notice">{tr('autoCounterHint')}</p>
@@ -3805,7 +3835,7 @@ export default function App({ initialStrings = null } = {}) {
                 <div className="dhikr-head">
                   <FavoriteStar active={adhkarFavSet.has(String(a.id))} tr={tr} onToggle={() => toggleAdhkarFav(a)} />
                   <DhikrVoiceButton tr={tr} active={speakingDhikr === `hisn-${hisnChapter}-${i}`}
-                    available={adhkarVoiceAvailable}
+                    available={adhkarVoice.dhikrVoiceAvailable(a, adhkarVoiceAvailable)}
                     onToggle={() => toggleDhikrVoice(`hisn-${hisnChapter}-${i}`, a)} />
                 </div>
                 <p className="arabic" lang="ar" dir="rtl">{textOf(a)}</p>
@@ -4956,6 +4986,9 @@ export default function App({ initialStrings = null } = {}) {
       {/* Root audio elements: mounted once, so the mini player keeps
           playing across sections instead of unmounting with a tab. */}
       <audio ref={syncAudioRef} preload="none" onEnded={onSyncEnded} onError={onSyncError} />
+      <audio ref={dhikrAudioRef} preload="none"
+        onEnded={() => setSpeakingDhikr(null)}
+        onError={() => { if (speakingDhikr) { setSpeakingDhikr(null); setDhikrAudioError(true); } }} />
       <audio ref={audioRef} preload="none" onEnded={onLibraryEnded}
         onTimeUpdate={onLibraryTime} onLoadedMetadata={onLibraryTime}
         onPlay={() => setLibraryPaused(false)} onPause={() => setLibraryPaused(true)}
