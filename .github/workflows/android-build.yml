@@ -70,6 +70,12 @@ jobs:
           fi
           npx cap sync android
 
+      # Approved full-logo launcher icons (Ali, 2026-12-29): the
+      # generated project starts with Capacitor's default icons, so
+      # copy the committed Rushd icons over them at every density.
+      - name: Install Rushd launcher icons
+        run: node scripts/install-android-icons.mjs
+
       # Original home-screen widgets (android-widgets/): copy sources and
       # resources into the generated project and register the receivers
       # and the snapshot plugin. Idempotent; fails loudly if anchors move.

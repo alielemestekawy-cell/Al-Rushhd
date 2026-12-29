@@ -296,9 +296,24 @@ check(bundles.ar.adhkarVoiceNote.includes('استمع للمعنى')
   && bundles.en.adhkarVoiceNote.includes('Listen to meaning'),
   'adhkar voice note must disclose the generated meaning voice');
 const swSource = read('public/sw.js');
-check(swSource.includes('audio\\/meaning') && swSource.includes('ar-rushd-v13'),
+check(swSource.includes('audio\\/meaning') && swSource.includes('ar-rushd-v14'),
   'service worker must cache meaning voice on play (never precache)');
+// Approved full-logo identity (Ali, 2026-12-29): PWA/favicon/
+// apple-touch/share icons carry the complete logo picture, and the
+// Android build installs the committed launcher icons over the
+// generated defaults.
+for (const file of ['public/icons/icon-192.png', 'public/icons/icon-512.png',
+  'public/icons/maskable-512.png', 'public/icons/apple-touch-icon.png',
+  'public/og-image.png', 'android-icons/mipmap-xxxhdpi/ic_launcher.png',
+  'android-icons/mipmap-anydpi-v26/ic_launcher.xml',
+  'scripts/install-android-icons.mjs']) {
+  check(existsSync(join(root, file)), `logo icon file missing: ${file}`);
+}
+check(read('public/favicon.svg').includes('data:image/png;base64,'),
+  'favicon must embed the approved logo');
 const androidBuildWorkflow = read('.github/workflows/android-build.yml');
+check(androidBuildWorkflow.includes('node scripts/install-android-icons.mjs'),
+  'Android build must install the Rushd launcher icons');
 check(androidBuildWorkflow.includes('rm -rf dist/audio/meaning')
   && androidBuildWorkflow.includes('VITE_RUSHD_ANDROID'),
   'Android build must exclude meaning-voice MP3s and stream them');
