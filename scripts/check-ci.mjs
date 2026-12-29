@@ -316,6 +316,13 @@ check(bundles.ar.adhanFamousLimit.includes('إذنًا صريحًا')
   'adhan famous-voice limit must be explicit in Arabic and English');
 // Ibtihalat was removed at Ali's request (2026-12-29): the section,
 // its component, More/search destination and its strings stay out.
+// Reciter search (Ali, 2026-12-29): every reciter picker searches by
+// name instead of scrolling; the strings exist in all 15 languages
+// (parity above) and the audio-library data carries English names.
+check((appSource.match(/<ReciterPicker/g) ?? []).length === 3
+  && referenceKeys.includes('reciterSearch') && referenceKeys.includes('clearSearch')
+  && read('src/lib/moreSearch.js').includes('filterReciters'),
+  'reciter search must stay on all three reciter pickers');
 check(!appSource.includes('IbtihalatSection') && !appSource.includes("'ibtihalat'")
   && !read('src/lib/moreSearch.js').includes("'ibtihalat'")
   && !existsSync(join(root, 'src/components/IbtihalatSection.jsx'))
