@@ -45,7 +45,12 @@ jobs:
       - name: Unit tests
         run: npm test
 
+      # Flag tells App.jsx the licensed adhan recordings will be
+      # bundled as Android raw resources below, so at-time prayer
+      # notifications may use the selected voice as channel sound.
       - name: Build web app (npm run build)
+        env:
+          VITE_RUSHD_ANDROID_ADHAN_SOUNDS: "1"
         run: npm run build
 
       # The android/ project is generated, not committed (see .gitignore),
@@ -75,11 +80,22 @@ jobs:
       - name: Install Rushd counting vibration
         run: node scripts/install-android-haptics.mjs
 
+      # Licensed adhan recordings (CC0/CC BY, attribution in app) as
+      # raw resources for the prayer-notification channel sound. No
+      # audio is committed; the script downloads from the documented
+      # Wikimedia Commons/Freesound sources and validates each file.
+      - name: Install licensed adhan notification sounds
+        run: node scripts/install-android-adhan-sounds.mjs
+
       - name: Verify native notification wiring
         run: |
           grep -q 'android.permission.SCHEDULE_EXACT_ALARM' android/app/src/main/AndroidManifest.xml
           grep -q 'android.permission.VIBRATE' android/app/src/main/AndroidManifest.xml
           grep -R -q 'local-notifications' android/capacitor.settings.gradle android/app/capacitor.build.gradle
+          test -s android/app/src/main/res/raw/adhan_aaqib_azeez.mp3
+          test -s android/app/src/main/res/raw/adhan_prophets_mosque.ogg
+          test -s android/app/src/main/res/raw/adhan_adam_synagda.ogg
+          test -s android/app/src/main/res/raw/adhan_galata_istanbul.mp3
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
