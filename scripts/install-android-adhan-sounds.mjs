@@ -16,7 +16,7 @@
 // so App.jsx knows the raw resources exist and may reference them;
 // a build without this step never points a notification channel at a
 // missing sound.
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -48,6 +48,29 @@ export const ADHAN_SOUND_FILES = [
     url: 'https://cdn.freesound.org/previews/705/705292_2409224-lq.mp3',
     license: 'CC BY 4.0',
     attribution: 'RTB45 (Freesound)',
+  },
+  {
+    resource: 'adhan_mecca',
+    file: 'adhan_mecca.mp3',
+    url: '/audio/adhan/mecca.mp3',
+    local: 'public/audio/adhan/mecca.mp3',
+    license: 'CC BY 3.0',
+    attribution: 'Seyfula Islam (Wikimedia Commons); audio extracted from video, re-encoded MP3',
+  },
+  {
+    resource: 'adhan_malmo',
+    file: 'adhan_malmo.mp3',
+    url: '/audio/adhan/malmo.mp3',
+    local: 'public/audio/adhan/malmo.mp3',
+    license: 'CC BY 3.0',
+    attribution: 'Islamic Center Malmö / Besim Azemi (Wikimedia Commons); audio extracted from video, re-encoded MP3',
+  },
+  {
+    resource: 'adhan_marrakech',
+    file: 'adhan_marrakech.mp3',
+    url: 'https://cdn.freesound.org/previews/583/583206_7145976-hq.mp3',
+    license: 'CC0 1.0',
+    attribution: 'Redalemage (Freesound)',
   },
 ];
 
@@ -86,7 +109,15 @@ export async function installAdhanSounds({ root, fetchImpl = fetch, log = consol
   const rawDir = join(root, 'android/app/src/main/res/raw');
   await mkdir(rawDir, { recursive: true });
   for (const entry of ADHAN_SOUND_FILES) {
-    const bytes = await download(entry, fetchImpl);
+    // Recordings Commons hosts only as video ship in the repo as
+    // extracted MP3 (CC BY, attribution in AdhanSection); copy those
+    // locally instead of depending on the deployed site at build time.
+    const bytes = entry.local
+      ? new Uint8Array(await readFile(join(root, entry.local)))
+      : await download(entry, fetchImpl);
+    if (entry.local && !looksLikeAudio(bytes, entry.file)) {
+      throw new Error(`${entry.file}: local licensed recording is not valid audio`);
+    }
     await writeFile(join(rawDir, entry.file), bytes);
     log(`adhan sound ${entry.file} (${entry.license}; ${entry.attribution}) — ${bytes.length} bytes`);
   }

@@ -262,8 +262,7 @@ input[type=time],input[type=date],input[type=text]{
 .banner-name{font-family:var(--quran)}
 .mushaf-ayah{cursor:pointer;border-radius:8px;padding:2px 1px}
 .mushaf-ayah.current{background:rgba(217,180,91,.2);outline:1px solid var(--ls)}
-.mushafbar{flex-wrap:wrap}
-.mushafbar button{min-height:44px}
+.mushafbar,.mushafbar button{min-height:44px}
 .mushafbar input[type=number]{width:84px;padding:11px;border:1px solid var(--ls);border-radius:14px;background:var(--bg2);color:var(--ink);min-height:44px}
 .translation{line-height:1.9;color:var(--muted)}
 .translation-footnotes{white-space:pre-line}
@@ -539,8 +538,7 @@ input[type=time],input[type=date],input[type=text]{
 .adhkar-fav-btn.active{color:var(--gold);border-color:var(--gold)}
 .adhkar-virtue-source{border-top:1px solid var(--ls);margin-top:10px;padding-top:8px}
 .adhkar-virtue{margin:4px 0;line-height:1.9}
-.adhkar-virtue strong,.adhkar-source strong{color:var(--gold)}
-.adhkar-source{margin:4px 0;color:var(--muted);font-size:0.9062rem;line-height:1.85}
+.adhkar-virtue strong,.adhkar-source strong,.adhkar-source{margin:4px 0;color:var(--muted);font-size:0.9062rem;line-height:1.85}
 .adhkar-auto{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
 .adhkar-auto-label{color:var(--gold);font-weight:700}
 .adhkar-auto-interval select{min-height:44px}
@@ -626,8 +624,7 @@ input[type=time],input[type=date],input[type=text]{
 @media (prefers-contrast:more){
   :root:not([data-theme="light"]){--muted:#d7e0ee;--gold:#ecca7a;--line:rgba(217,180,91,.85);--ls:rgba(217,180,91,.6)}
   :root[data-theme="light"]{--muted:#33465e;--gold:#6b4e12;--gb:#4a3508;--line:rgba(107,78,18,.9);--ls:rgba(107,78,18,.65)}
-  .source,.notice,.translit{color:var(--muted)}
-  .mushaf-page:not(.mushaf-theme-night){border-color:#4a3508}
+  .source,.notice,.translit,  .mushaf-page:not(.mushaf-theme-night){border-color:#4a3508}
   .mushaf-page:not(.mushaf-theme-night) .mushaf-ayah.current,.mushaf-page:not(.mushaf-theme-night) .mushaf-ayah.playing{outline-color:#4a3508}
 }
 
@@ -1059,17 +1056,14 @@ html[data-theme="light"] .mushaf-page{box-shadow:0 14px 34px rgba(107,78,18,.28)
 .compassdial{transition:transform .3s}
 
 /* Adhan voices: licensed recordings only, selected card in gold. */
-.adhan-page h2{color:var(--gold)}
 .adhan-limit{border:1px solid var(--gold);border-radius:12px;padding:10px 12px}
 .adhan-enable{margin:14px 0;font-weight:700}
 .adhan-list{display:grid;gap:12px}
 .adhan-card{margin:0}
 .adhan-card.selected{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
 .adhan-card-head h4{margin:0;color:var(--gb)}
-.adhan-duration{color:var(--muted)}
 .adhan-attribution{margin:8px 0 2px}
 .adhan-links{margin:2px 0 10px}
-.adhan-actions{flex-wrap:wrap}
 .adhan-notification-card{margin-top:16px}
 .adhan-notif-voice{flex-wrap:wrap;margin-top:12px}
 

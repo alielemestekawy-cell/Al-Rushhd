@@ -51,6 +51,35 @@ const CATALOG = [
     sourceUrl: 'https://freesound.org/people/RTB45/sounds/705292',
     licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
   },
+  {
+    id: 'mecca',
+    titleKey: 'adhanVoiceMecca',
+    duration: '3:17',
+    attribution: 'Seyfula Islam, via Wikimedia Commons; audio extracted from the video and re-encoded to MP3, otherwise unmodified',
+    license: 'CC BY 3.0',
+    unnamed: true,
+    sourceUrl: 'https://commons.wikimedia.org/wiki/File:Adhan,_Great_Mosque_of_Mecca_-_Jan_21,_2013.webm',
+    licenseUrl: 'https://creativecommons.org/licenses/by/3.0/',
+  },
+  {
+    id: 'malmo',
+    titleKey: 'adhanVoiceMalmoFajr',
+    duration: '4:08',
+    attribution: 'Islamic Center Malmö (Besim Azemi), via Wikimedia Commons; audio extracted from the video and re-encoded to MP3, otherwise unmodified',
+    license: 'CC BY 3.0',
+    sourceUrl: 'https://commons.wikimedia.org/wiki/File:Eid_al-Fitr_Fajr_azan_at_Malm%C3%B6_Mosque_-_19_August_2012.webm',
+    licenseUrl: 'https://creativecommons.org/licenses/by/3.0/',
+  },
+  {
+    id: 'marrakech',
+    titleKey: 'adhanVoiceMarrakech',
+    duration: '3:06',
+    attribution: 'Redalemage (Freesound)',
+    license: 'CC0 1.0',
+    unnamed: true,
+    sourceUrl: 'https://freesound.org/people/Redalemage/sounds/583206/',
+    licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/',
+  },
 ];
 
 export default function AdhanSection({

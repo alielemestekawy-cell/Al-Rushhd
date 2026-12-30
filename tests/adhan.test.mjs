@@ -15,10 +15,10 @@ import {
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
 test('adhan catalogue is licensed recordings only, no famous unlicensed stream', () => {
-  assert.equal(ADHAN_VOICES.length, 4);
-  assert.equal(new Set(ADHAN_VOICES.map((v) => v.id)).size, 4);
+  assert.equal(ADHAN_VOICES.length, 7);
+  assert.equal(new Set(ADHAN_VOICES.map((v) => v.id)).size, 7);
   for (const voice of ADHAN_VOICES) {
-    assert.match(voice.url, /^https:\/\/(upload\.wikimedia\.org|cdn\.freesound\.org)\//);
+    assert.match(voice.url, /^(https:\/\/(upload\.wikimedia\.org|cdn\.freesound\.org)\/|\/audio\/adhan\/[a-z-]+\.mp3$)/);
     assert.match(voice.androidResource, /^adhan_[a-z_]+$/);
   }
   const app = read('src/App.jsx');
@@ -36,9 +36,13 @@ test('adhan catalogue is licensed recordings only, no famous unlicensed stream',
   assert.match(section, /CC BY 4\.0/);
   assert.match(section, /commons\.wikimedia\.org\/wiki\/File:/);
   assert.match(section, /freesound\.org\/people\/RTB45\/sounds\/705292/);
+  assert.match(section, /Seyfula Islam/);
+  assert.match(section, /Islamic Center Malmö \(Besim Azemi\)/);
+  assert.match(section, /freesound\.org\/people\/Redalemage\/sounds\/583206/);
+  assert.doesNotMatch(section, /Sabah Fakhry|صباح فخري/);
   assert.match(section, /creativecommons\.org/);
   // Unnamed field recordings say so instead of inventing a muezzin.
-  assert.equal((section.match(/unnamed: true/g) ?? []).length, 2);
+  assert.equal((section.match(/unnamed: true/g) ?? []).length, 4);
 });
 
 test('selected voice is normalized, saved on device and wired to playback/notifications', () => {
