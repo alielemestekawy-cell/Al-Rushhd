@@ -169,6 +169,7 @@ export default {
   "repeatMonthly": "ماہانہ",
   "quranWird": "قرآن کریم اور ورد",
   "audioLibrary": "قرآن کی صوتی لائبریری",
+  "lectures": "خطبات و محاضرات",
   "syncedRecitation": "آیات کے ساتھ ہم آہنگ تلاوت",
   "playFromHere": "یہاں سے چلائیں",
   "pause": "وقفہ",

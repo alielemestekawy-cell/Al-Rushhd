@@ -169,6 +169,7 @@ export default {
   "repeatMonthly": "Buwanan",
   "quranWird": "Qur’an at Wird",
   "audioLibrary": "Audio Library ng Qur’an",
+  "lectures": "Mga Sermon at Panayam",
   "syncedRecitation": "Pagbigkas na kasabay ng mga talata",
   "playFromHere": "I-play mula rito",
   "pause": "I-pause",

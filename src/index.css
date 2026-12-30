@@ -1078,3 +1078,7 @@ html[data-theme="light"] .mushaf-page{box-shadow:0 14px 34px rgba(107,78,18,.28)
 .adhan-notification-card{margin-top:16px}
 .adhan-notif-voice{flex-wrap:wrap;margin-top:12px}
 
+.lectures-series{flex-wrap:wrap}
+.lecture-row{align-items:center;gap:8px}
+.lecture-play{text-align:start}
+.lecture-meta{display:block;color:var(--muted);font-size:0.8125rem}

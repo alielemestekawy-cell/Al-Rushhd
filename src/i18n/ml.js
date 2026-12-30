@@ -169,6 +169,7 @@ export default {
   "repeatMonthly": "മാസംതോറും",
   "quranWird": "വിശുദ്ധ ഖുർആനും വിർദും",
   "audioLibrary": "ഖുർആൻ ഓഡിയോ ലൈബ്രറി",
+  "lectures": "ഖുത്ബകളും പ്രഭാഷണങ്ങളും",
   "syncedRecitation": "ആയത്തുകളോട് ചേർന്ന പാരായണം",
   "playFromHere": "ഇവിടെ നിന്ന് പ്ലേ ചെയ്യുക",
   "pause": "താൽക്കാലികമായി നിർത്തുക",

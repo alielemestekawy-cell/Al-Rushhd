@@ -169,6 +169,7 @@ export default {
   "repeatMonthly": "মাসিক",
   "quranWird": "পবিত্র কুরআন ও ওয়ার্দ",
   "audioLibrary": "কুরআনের অডিও লাইব্রেরি",
+  "lectures": "খুতবা ও বক্তৃতা",
   "syncedRecitation": "আয়াতের সঙ্গে মিলিয়ে তিলাওয়াত",
   "playFromHere": "এখান থেকে চালান",
   "pause": "বিরতি",

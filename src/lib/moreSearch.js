@@ -12,7 +12,7 @@ export const MORE_GROUPS = [
   {
     id: 'quran',
     labelKey: 'moreGroupQuranWird',
-    items: ['quran', 'audio', 'khatmah', 'family', 'library'],
+    items: ['quran', 'audio', 'lectures', 'khatmah', 'family', 'library'],
   },
   {
     id: 'trackers',

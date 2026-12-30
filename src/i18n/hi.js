@@ -169,6 +169,7 @@ export default {
   "repeatMonthly": "मासिक",
   "quranWird": "पवित्र क़ुरआन और विर्द",
   "audioLibrary": "क़ुरआन ऑडियो लाइब्रेरी",
+  "lectures": "खुतबे और व्याख्यान",
   "syncedRecitation": "आयतों के साथ तालमेल वाली तिलावत",
   "playFromHere": "यहाँ से चलाएँ",
   "pause": "रोकें",

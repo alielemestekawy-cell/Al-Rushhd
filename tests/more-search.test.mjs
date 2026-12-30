@@ -17,16 +17,16 @@ import {
   chooseReciterSearch, clearReciterSearch, reciterSearchText,
 } from '../src/lib/reciterPicker.js';
 
-test('More is four titled groups holding the seventeen destinations once', () => {
+test('More is four titled groups holding the eighteen destinations once', () => {
   assert.deepEqual(MORE_GROUPS.map((g) => g.id), ['quran', 'trackers', 'tools', 'settings']);
   assert.deepEqual(MORE_GROUPS.map((g) => g.labelKey), [
     'moreGroupQuranWird', 'moreGroupTrackers', 'moreGroupTools', 'moreGroupSettingsTrust',
   ]);
-  assert.equal(MORE_ITEM_IDS.length, 17);
-  assert.equal(new Set(MORE_ITEM_IDS).size, 17);
+  assert.equal(MORE_ITEM_IDS.length, 18);
+  assert.equal(new Set(MORE_ITEM_IDS).size, 18);
   assert.deepEqual([...MORE_ITEM_IDS].sort(), [
-    'adhan', 'audio', 'duas', 'family', 'greats', 'khatmah', 'library', 'notifications',
-    'offline', 'qibla', 'quran', 'ramadan', 'settings', 'tasbih',
+    'adhan', 'audio', 'duas', 'family', 'greats', 'khatmah', 'lectures', 'library',
+    'notifications', 'offline', 'qibla', 'quran', 'ramadan', 'settings', 'tasbih',
     'todos', 'tracker', 'trust',
   ]);
 });
@@ -201,8 +201,10 @@ test('mobile reciter list clears the name and choosing a result changes the reci
   assert.ok(picker.includes('onClick={clear}'));
   assert.ok(picker.includes('aria-expanded={open}'));
   assert.ok(picker.includes("e.key === 'Enter'"));
-  // Quran section: both synced pickers have no search at all.
-  assert.equal((app.match(/search=\{false\}/g) ?? []).length, 2);
+  // Quran section: both synced pickers (one shared syncedPicker
+  // element, rendered in both places) have no search at all.
+  assert.equal((app.match(/search=\{false\}/g) ?? []).length, 1);
+  assert.equal((app.match(/\{syncedPicker\(\)\}/g) ?? []).length, 2);
   assert.ok(!app.includes('syncReciterQuery'));
   // Clearing really empties the box (it must not fall back to the
   // current name) and opens the full list for a fresh name.

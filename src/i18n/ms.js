@@ -169,6 +169,7 @@ export default {
   "repeatMonthly": "Bulanan",
   "quranWird": "Al-Quran & Wird",
   "audioLibrary": "Perpustakaan Audio Al-Quran",
+  "lectures": "Khutbah & Kuliah",
   "syncedRecitation": "Tilawah seiring dengan ayat",
   "playFromHere": "Main dari sini",
   "pause": "Jeda",

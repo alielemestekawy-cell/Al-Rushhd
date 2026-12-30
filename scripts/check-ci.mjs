@@ -137,9 +137,15 @@ for (const key of ['appearance', 'themeDark', 'themeLight', 'uiFontSize', 'sizeE
 // Optional first-run setup (UI/UX P0-4): three skippable steps
 // (language, place, notifications), permission reasons first, no
 // account, and existing users migrated past it so they never see it.
-for (const needle of ['showOnboarding', 'onboardingStep', 'finishOnboarding', 'onboardingSkipSetup', 'onboardingLanguageWhy', 'onboardingLocationWhy', 'onboardingNotificationsWhy', 'normalizeOnboardingDone']) {
+for (const needle of ['showOnboarding', 'onboardingStep', 'finishOnboarding', 'normalizeOnboardingDone']) {
   check(appSource.includes(needle), `App.jsx onboarding missing: ${needle}`);
 }
+const onboardingSource = read('src/components/Onboarding.jsx');
+for (const needle of ['onboardingSkipSetup', 'onboardingLanguageWhy', 'onboardingLocationWhy', 'onboardingNotificationsWhy']) {
+  check(onboardingSource.includes(needle), `Onboarding.jsx onboarding missing: ${needle}`);
+}
+check(appSource.includes("React.lazy(() => import('./components/Onboarding.jsx'))"),
+  'onboarding must stay lazy so returning visits do not parse it');
 check(read('src/lib/onboarding.js').includes('ONBOARDING_STEPS'),
   'onboarding lib must define the three setup steps');
 check(read('src/main.jsx').includes('detectLanguage'),
@@ -296,7 +302,7 @@ check(bundles.ar.adhkarVoiceNote.includes('استمع للمعنى')
   && bundles.en.adhkarVoiceNote.includes('Listen to meaning'),
   'adhkar voice note must disclose the generated meaning voice');
 const swSource = read('public/sw.js');
-check(swSource.includes('audio\\/meaning') && swSource.includes('ar-rushd-v15'),
+check(swSource.includes('audio\\/meaning') && swSource.includes('ar-rushd-v16'),
   'service worker must cache meaning voice on play (never precache)');
 // Approved full-logo identity (Ali, 2026-12-29): PWA/favicon/
 // apple-touch/share icons carry the complete logo picture, and the
@@ -320,7 +326,7 @@ for (const [name, source] of [['index.html', read('index.html')],
   check(!/\/(?:icons\/(?:icon-192|icon-512|maskable-512|apple-touch-icon)\.png|favicon\.svg|og-image\.png|manifest\.webmanifest)["']/.test(source),
     `${name} has an unversioned icon/manifest reference (needs ?v=2)`);
 }
-check(read('src/lib/offline.js').includes('ar-rushd-v15'),
+check(read('src/lib/offline.js').includes('ar-rushd-v16'),
   'offline cache version must match the service worker');
 // Prayer tracker blank page (Ali, 2026-12-29): trackerDateObj was
 // used but never defined, so opening the tracker threw and blanked
@@ -376,8 +382,9 @@ check(bundles.ar.adhanFamousLimit.includes('إذنًا صريحًا')
 // must not return. The two synced-recitation pickers choose between
 // only three reciters, so Ali asked for no search box there.
 const reciterPickerSource = read('src/components/ReciterPicker.jsx');
-check((appSource.match(/<ReciterPicker/g) ?? []).length === 3
-  && (appSource.match(/search=\{false\}/g) ?? []).length === 2
+check((appSource.match(/<ReciterPicker/g) ?? []).length === 2
+  && (appSource.match(/\{syncedPicker\(\)\}/g) ?? []).length === 2
+  && (appSource.match(/search=\{false\}/g) ?? []).length === 1
   && !/<datalist[\s>]/.test(reciterPickerSource)
   && reciterPickerSource.includes('role="listbox"')
   && reciterPickerSource.includes('onClick={() => choose(item)}')
@@ -421,6 +428,20 @@ check((appSource.match(/\{dhikrShare\((?:a|item)\)\}/g) ?? []).length === 4
   && read('src/lib/shareImage.js').includes('icon-512.png')
   && referenceKeys.includes('share') && referenceKeys.includes('copied'),
   'share image button must stay on Hourly Light and all dhikr surfaces, in all 15 languages');
+// Sermons & lectures (Ali, 2026-12-30): Sheikh ibn Baz alone, by his
+// foundation's written permission — source named in the section and
+// on every item, complete recordings streamed from the official
+// files host, original page linked, index lazy (never initial).
+check(appSource.includes("React.lazy(() => import('./components/LecturesSection.jsx'))")
+  && appSource.includes('startLecture')
+  && !appSource.includes("from './data/binbaz-lectures.js'")
+  && existsSync(join(root, 'src/components/LecturesSection.jsx'))
+  && existsSync(join(root, 'src/data/binbaz-lectures.js'))
+  && existsSync(join(root, 'src/lib/lectures.js'))
+  && read('src/components/LecturesSection.jsx').includes('binbaz.org.sa')
+  && read('src/lib/lectures.js').includes('files.zadapps.info')
+  && referenceKeys.includes('lectures'),
+  'lectures section must stay lazy, sourced, and streamed from the official host');
 check(!appSource.includes('IbtihalatSection') && !appSource.includes("'ibtihalat'")
   && !read('src/lib/moreSearch.js').includes("'ibtihalat'")
   && !existsSync(join(root, 'src/components/IbtihalatSection.jsx'))

@@ -169,6 +169,7 @@ export default {
   "repeatMonthly": "Mensual",
   "quranWird": "Corán y wird",
   "audioLibrary": "Biblioteca de audio del Corán",
+  "lectures": "Sermones y conferencias",
   "syncedRecitation": "Recitación sincronizada con los versículos",
   "playFromHere": "Reproducir desde aquí",
   "pause": "Pausar",

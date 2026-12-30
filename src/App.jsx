@@ -43,6 +43,8 @@ import { loadContentLocale } from './data/content-i18n/index.js';
 // gzip budget without raising it.
 const AdhanSection = React.lazy(() => import('./components/AdhanSection.jsx'));
 const ReciterPicker = React.lazy(() => import('./components/ReciterPicker.jsx'));
+const LecturesSection = React.lazy(() => import('./components/LecturesSection.jsx'));
+const Onboarding = React.lazy(() => import('./components/Onboarding.jsx'));
 let nativeNotifPromise = null;
 let offlinePromise = null;
 const loadOffline = () => {
@@ -1603,6 +1605,15 @@ export default function App({ initialStrings = null } = {}) {
     results: tr('searchResults'), noResults: tr('noResults'),
     count: (n) => fmtNum(lang, n),
   };
+  const backToMore = <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>;
+  const syncedPicker = () => (
+    <React.Suspense fallback={null}><ReciterPicker
+      items={quranApi.SYNC_RECITERS.map((r) => ({ value: r.id, reciter: r }))}
+      value={syncEdition}
+      onChange={(v) => { setSyncEdition(v); if (playingAyah !== null) playAyah(playingAyah, v); }}
+      nameOf={syncReciterNameOf} fieldsOf={reciterFieldsOf(syncReciterNameOf)}
+      search={false} labels={reciterPickerLabels} /></React.Suspense>
+  );
   const reciterFieldsOf = (nameOf) => ({ reciter }) => [
     nameOf(reciter), reciter?.name, reciter?.nameEn,
     ...(reciterNamesAll?.reciters?.[String(reciter?.id)] ?? []),
@@ -2567,6 +2578,7 @@ export default function App({ initialStrings = null } = {}) {
   // element lives at the app root (below), so changing sections
   // never unmounts it or interrupts the recitation.
   const stopLibrary = () => {
+    saveLecturePos();
     if (audioRef.current) { audioRef.current.pause(); audioRef.current.removeAttribute('src'); }
     setLibraryNow(null); setLibraryPaused(false); setLibraryError(false);
     setLibraryTime({ current: 0, duration: 0 });
@@ -2582,14 +2594,48 @@ export default function App({ initialStrings = null } = {}) {
       el.play().then(() => setLibraryPaused(false)).catch(() => setLibraryPaused(true));
       return;
     }
+    saveLecturePos();
     stopSync(); // one recitation at a time
     stopSpeakingDhikr(); stopAdhanPreview();
+    el.onloadedmetadata = null;
     setLibraryNow({ reciterIdx: reciterIndex, surah: surahNum, vk: effKey });
     setAudioSurah(surahNum);
     setLibraryError(false);
     setLibraryTime({ current: 0, duration: 0 });
     el.src = quranApi.reciterSurahUrl(variant ?? reciter, surahNum);
     el.playbackRate = miniPlayerLib.normalizeRate(libraryRate);
+    el.play().then(() => setLibraryPaused(false)).catch(() => setLibraryPaused(true));
+  };
+  // Sermons & lectures share the library element/mini player: one
+  // sound at a time, resume position kept locally per lecture.
+  const lecturePosRef = useRef(0);
+  const LPOS = 'rushd-lecture-positions-v1';
+  const saveLecturePos = () => {
+    const item = libraryNow?.lecture; const el = audioRef.current;
+    if (!item || !el) return;
+    try {
+      const all = JSON.parse(localStorage.getItem(LPOS) || '{}');
+      if (el.currentTime > 5 && !(el.duration && el.currentTime >= el.duration - 10)) all[item.id] = Math.floor(el.currentTime);
+      else delete all[item.id];
+      localStorage.setItem(LPOS, JSON.stringify(all));
+    } catch { /* resume is a nicety */ }
+  };
+  const startLecture = (item, queue) => {
+    const el = audioRef.current;
+    if (!el || !item) return;
+    saveLecturePos();
+    stopSync(); stopSpeakingDhikr(); stopAdhanPreview();
+    setLibraryNow({ lecture: item, queue: queue?.length ? queue : [item] });
+    setLibraryError(false); setLibraryTime({ current: 0, duration: 0 });
+    el.src = item.audio;
+    el.playbackRate = miniPlayerLib.normalizeRate(libraryRate);
+    el.onloadedmetadata = () => {
+      try {
+        const sec = JSON.parse(localStorage.getItem(LPOS) || '{}')[item.id] || 0;
+        if (sec > 5 && sec < el.duration - 10) el.currentTime = sec;
+      } catch { /* start from the beginning */ }
+      onLibraryTime();
+    };
     el.play().then(() => setLibraryPaused(false)).catch(() => setLibraryPaused(true));
   };
   const toggleLibrary = () => {
@@ -2603,16 +2649,32 @@ export default function App({ initialStrings = null } = {}) {
   };
   const stepLibrary = (delta) => {
     if (!libraryNow) return;
+    if (libraryNow.lecture) {
+      const q = libraryNow.queue ?? [];
+      const next = q[q.findIndex((x) => x.id === libraryNow.lecture.id) + delta];
+      if (next) startLecture(next, q);
+      return;
+    }
     const next = miniPlayerLib.adjacentSurah(libraryNow.surah, delta);
     if (next) startLibrary(libraryNow.reciterIdx, next, libraryNow.vk ?? '');
   };
   const onLibraryEnded = () => {
+    if (libraryNow?.lecture) {
+      saveLecturePos();
+      const q = libraryNow.queue ?? [];
+      const next = q[q.findIndex((x) => x.id === libraryNow.lecture.id) + 1];
+      if (next) startLecture(next, q); else stopLibrary();
+      return;
+    }
     const next = libraryNow ? miniPlayerLib.adjacentSurah(libraryNow.surah, 1) : null;
     if (next) startLibrary(libraryNow.reciterIdx, next, libraryNow.vk ?? '');
     else stopLibrary(); // end of the mushaf: stop calmly, no wrap
   };
   const onLibraryTime = () => {
     const el = audioRef.current;
+    if (libraryNow?.lecture && el && Math.abs(el.currentTime - lecturePosRef.current) > 5) {
+      lecturePosRef.current = el.currentTime; saveLecturePos();
+    }
     if (!el) return;
     const current = Math.floor(el.currentTime || 0);
     const duration = Math.floor(el.duration || 0);
@@ -2635,12 +2697,12 @@ export default function App({ initialStrings = null } = {}) {
       try { session.setActionHandler(action, handler); } catch { /* unsupported action */ }
     };
     if (libraryNow) {
-      const surahMeta = SURAHS[libraryNow.surah - 1];
+      const lec = libraryNow.lecture;
       try {
         session.metadata = new globalThis.MediaMetadata({
-          title: surahMeta?.name ?? '',
-          artist: reciterNameOf(RECITERS[libraryNow.reciterIdx]) ?? '',
-          album: tr('audioLibrary'),
+          title: lec ? lec.title : SURAHS[libraryNow.surah - 1]?.name ?? '',
+          artist: lec ? lec.seriesTitle ?? '' : reciterNameOf(RECITERS[libraryNow.reciterIdx]) ?? '',
+          album: tr(lec ? 'lectures' : 'audioLibrary'),
         });
       } catch { /* metadata is a nicety, never a blocker */ }
       session.playbackState = libraryPaused ? 'paused' : 'playing';
@@ -3078,7 +3140,7 @@ export default function App({ initialStrings = null } = {}) {
   const homeCards = homeLayoutLib.normalizeHomeCards(store.homeCards);
   const homeCardLabels = { quick: tr('quickAccess'), goal: tr('dailyGoal'), ramadan: tr('ramadanCountdown'), wisdom: tr('lightOfHour'), person: tr('personOfDay') };
   const nav = [['home', 'navHome', 'home'], ['wird', 'navWird', 'wird'], ['adhkar', 'navAdhkar', 'adhkar'], ['hisn', 'navHisn', 'hisn'], ['more', 'navMore', 'more']];
-  const moreItems = [['quran', 'quranWird', 'book'], ['khatmah', 'khatmahPlan', 'pages'], ['family', 'familyKhatmah', 'family'], ['tracker', 'prayerTracker', 'tracker'], ['ramadan', 'ramadanCalendar', 'moon'], ['audio', 'audioLibrary', 'headphones'], ['todos', 'todos', 'todo'], ['tasbih', 'tasbih', 'beads'], ['duas', 'duas', 'heartHand'], ['adhan', 'adhanSection', 'minaret'], ['qibla', 'qibla', 'compass'], ['library', 'library', 'library'], ['greats', 'greats', 'star'], ['notifications', 'notifications', 'bell'], ['offline', 'offlinePacks', 'download'], ['trust', 'trustSources', 'hisn'], ['settings', 'settings', 'gear']];
+  const moreItems = [['quran', 'quranWird', 'book'], ['khatmah', 'khatmahPlan', 'pages'], ['family', 'familyKhatmah', 'family'], ['tracker', 'prayerTracker', 'tracker'], ['ramadan', 'ramadanCalendar', 'moon'], ['audio', 'audioLibrary', 'headphones'], ['lectures', 'lectures', 'headphones'], ['todos', 'todos', 'todo'], ['tasbih', 'tasbih', 'beads'], ['duas', 'duas', 'heartHand'], ['adhan', 'adhanSection', 'minaret'], ['qibla', 'qibla', 'compass'], ['library', 'library', 'library'], ['greats', 'greats', 'star'], ['notifications', 'notifications', 'bell'], ['offline', 'offlinePacks', 'download'], ['trust', 'trustSources', 'hisn'], ['settings', 'settings', 'gear']];
   const trust = lazyData.trust?.[lang] ?? lazyData.trust?.en ?? null;
   // Placeholder while a lazily loaded data section is on its way (or
   // failed): sections must never render their empty state — "no
@@ -3117,6 +3179,7 @@ export default function App({ initialStrings = null } = {}) {
       aliases: labelAliases(label, {
         quran: ['mushaf', 'surahs', 'verseSearch', 'bookmarks'],
         audio: ['reciters', 'listen'],
+        lectures: ['audioLibrary', 'listen'],
         khatmah: ['khatmahTodayQuota'],
         family: ['familyParticipants'],
         tracker: ['qadaTitle', 'last30Days'],
@@ -3418,12 +3481,7 @@ export default function App({ initialStrings = null } = {}) {
             </span>
           </div>
           <div className="row spread"><span>{tr('syncedRecitation')}</span>
-            <React.Suspense fallback={null}><ReciterPicker
-              items={quranApi.SYNC_RECITERS.map((r) => ({ value: r.id, reciter: r }))}
-              value={syncEdition}
-              onChange={(v) => { setSyncEdition(v); if (playingAyah !== null) playAyah(playingAyah, v); }}
-              nameOf={syncReciterNameOf} fieldsOf={reciterFieldsOf(syncReciterNameOf)}
-              search={false} labels={reciterPickerLabels} /></React.Suspense>
+            {syncedPicker()}
           </div>
         </div>
       )}
@@ -3441,104 +3499,17 @@ export default function App({ initialStrings = null } = {}) {
       ? finishOnboarding()
       : setOnboardingStep(onboardingLib.nextOnboardingStep(step)));
     return (
-      <div className="app onboarding">
-        <header className="topbar">
-          <h1>{tr('appName')}</h1>
-          <p className="motto">﴿وَهَيِّئْ لَنَا مِنْ أَمْرِنَا رَشَدًا﴾</p>
-          <p className="tagline">{tr('tagline')}</p>
-        </header>
-        <section className="card onboarding-card" aria-label={tr('onboardingTitle')}
-          onKeyDown={(e) => { if (e.key === 'Escape') finishOnboarding(); }}>
-          <div className="row spread onboarding-top">
-            <p className="onboarding-stepof" aria-live="polite">
-              {tr('onboardingStepOf')
-                .replace('{step}', fmtNum(lang, step + 1))
-                .replace('{total}', fmtNum(lang, onboardingLib.ONBOARDING_STEP_COUNT))}
-            </p>
-            <button className="onboarding-skipsetup" onClick={finishOnboarding}>{tr('onboardingSkipSetup')}</button>
-          </div>
-          <div className="onboarding-dots" aria-hidden="true">
-            {onboardingLib.ONBOARDING_STEPS.map((name, i) => (
-              <span key={name} className={i === step ? 'dot active' : 'dot'} />
-            ))}
-          </div>
-          <h2 ref={onboardingHeadingRef} tabIndex={-1} className="onboarding-heading">
-            {step === 0 ? tr('onboardingTitle') : step === 1 ? tr('locationSection') : tr('notifications')}
-          </h2>
-          {step === 0 && (<>
-            <p className="onboarding-text">{tr('onboardingIntro')}</p>
-            <p className="onboarding-text">{tr('onboardingLanguageWhy')}</p>
-            <div className="langmenu onboarding-languages" role="group" aria-label={tr('language')}>
-              {LANGUAGES.map((l) => (
-                <button key={l.code} lang={l.code} dir={l.dir}
-                  className={l.code === lang ? 'active' : ''}
-                  aria-pressed={l.code === lang}
-                  onClick={() => chooseLanguage(l.code)}>
-                  {l.native}{l.code === lang ? ' ✓' : ''}
-                </button>
-              ))}
-            </div>
-          </>)}
-          {step === 1 && (<>
-            <p className="onboarding-text">{tr('onboardingLocationWhy')}</p>
-            <p className="onboarding-chosen">
-              {tr('onboardingLocationChosen').replace('{place}', cityDisplay)}
-            </p>
-            <button className="primary" onClick={useGps}><Icon name="pin" size={18} /> {tr('useMyLocation')}</button>
-            <h3>{tr('searchCity')}</h3>
-            <div className="row">
-              <SearchBox value={placeQuery} onChange={setPlaceQuery} placeholder={tr('citySearchPlaceholder')} />
-              <button className="primary" onClick={doPlaceSearch}>{tr('search')}</button>
-            </div>
-            {placeState === 'loading' && <LoadingState text={tr('loading')} />}
-            {placeState === 'error' && <p className="notice" role="alert">{tr('error')}</p>}
-            {placeState === 'empty' && <Empty text={tr('noPlaceResults')} hint={tr('emptySearchHint')} />}
-            {placeResults.map((r, i) => (
-              <button key={i} className="listitem" onClick={() => applyLocation(r.name, r.lat, r.lng, r.tz || locationLib.deviceTimeZone(), r.countryCode)}>
-                <Icon name="pin" size={16} /> {r.name}
-              </button>
-            ))}
-            <p className="notice">{tr('placeSearchNote')}</p>
-            <label className="row spread">{tr('changeCity')}
-              <select value={store.cityName} onChange={(e) => chooseCity(e.target.value)} aria-label={tr('changeCity')}>
-                {!currentCity && <option value={store.cityName}>{store.cityName}</option>}
-                {CITIES.map((c) => <option key={c.name} value={c.name}>{cityLabel(c, lang)}</option>)}
-              </select>
-            </label>
-            {gpsError && <p className="notice" role="alert">{gpsError}</p>}
-          </>)}
-          {step === 2 && (<>
-            <p className="onboarding-text">{tr('onboardingNotificationsWhy')}</p>
-            {!nativeNotif && notifPerm === 'unsupported' && <p className="notice" role="alert">{tr('notifUnsupported')}</p>}
-            {notifPerm === 'denied' && <p className="notice" role="alert">{tr(nativeNotif ? 'nativePermissionDenied' : 'permissionDenied')}</p>}
-            {notifPerm === 'granted' && <p className="notice">{tr('permissionGranted')}</p>}
-            <label className="row"><input type="checkbox" checked={!!notifSettings.prayer} onChange={(e) => setPrayerMaster(e.target.checked)} /> {tr('notifPrayer')}</label>
-            <label className="row"><input type="checkbox" checked={!!notifSettings.adhkar} onChange={(e) => toggleNotif('adhkar', e.target.checked)} /> {tr('notifAdhkar')}</label>
-            {nativeNotif && notifPerm === 'granted' && nativeNotif.exactAlarm !== 'granted' && (
-              <>
-                <p className="notice">{tr('exactAlarmNotice')}</p>
-                <button onClick={async () => applyNativeNotifState(
-                  await nativeCall('openNativeExactAlarmSettings',),
-                )}>
-                  <Icon name="bell" size={18} /> {tr('exactAlarmButton')}
-                </button>
-              </>
-            )}
-            <p className="notice">{tr(nativeNotif ? 'nativeNotifLimits' : 'notifLimits')}</p>
-          </>)}
-          <div className="row onboarding-actions">
-            {step > 0 && (
-              <button className="onboarding-back" onClick={() => setOnboardingStep(onboardingLib.prevOnboardingStep(step))}>
-                ← {tr('back')}
-              </button>
-            )}
-            <button className="onboarding-skip" onClick={advance}>{tr('onboardingSkip')}</button>
-            <button className="primary onboarding-next" onClick={advance}>
-              {onboardingLib.isLastOnboardingStep(step) ? tr('onboardingStart') : tr('onboardingNext')}
-            </button>
-          </div>
-        </section>
-      </div>
+      <React.Suspense fallback={<div className="app"><p className="notice">{tr('loading')}</p></div>}>
+        <Onboarding ctx={{
+          tr, lang, fmtNum, step, advance, finishOnboarding,
+          back: () => setOnboardingStep(onboardingLib.prevOnboardingStep(step)),
+          headingRef: onboardingHeadingRef, LANGUAGES, chooseLanguage, cityDisplay,
+          useGps, placeQuery, setPlaceQuery, doPlaceSearch, placeState, placeResults,
+          applyLocation, cityName: store.cityName, currentCity, CITIES, cityLabel,
+          chooseCity, gpsError, nativeNotif, notifPerm, notifSettings, setPrayerMaster,
+          toggleNotif, applyNativeNotifState, nativeCall, Icon, SearchBox, LoadingState, Empty,
+        }} />
+      </React.Suspense>
     );
   }
 
@@ -3549,12 +3520,15 @@ export default function App({ initialStrings = null } = {}) {
   // the title returns to its section; the close button stops it.
   const miniPlayer = (() => {
     if (libraryNow) {
-      const surahMeta = SURAHS[libraryNow.surah - 1];
-      const title = surahMeta ? `${fmtNum(lang, libraryNow.surah)}. ${surahMeta.name}` : '';
-      const subtitle = reciterNameOf(RECITERS[libraryNow.reciterIdx]) ?? '';
+      const lec = libraryNow.lecture;
+      const surahMeta = lec ? null : SURAHS[libraryNow.surah - 1];
+      const title = lec ? lec.title : surahMeta ? `${fmtNum(lang, libraryNow.surah)}. ${surahMeta.name}` : '';
+      const subtitle = lec ? `${lec.seriesTitle} · binbaz.org.sa` : reciterNameOf(RECITERS[libraryNow.reciterIdx]) ?? '';
+      const q = lec ? (libraryNow.queue ?? []) : [];
+      const qi = lec ? q.findIndex((x) => x.id === lec.id) : -1;
       return (
         <section className="mini-player" aria-label={`${tr('nowPlaying')}: ${title} — ${subtitle}`}>
-          <button type="button" className="mini-player-title" onClick={() => setTab('audio')}>
+          <button type="button" className="mini-player-title" onClick={() => setTab(lec ? 'lectures' : 'audio')}>
             <span className="mini-player-name">{title}</span>
             <span className="mini-player-sub">{subtitle}</span>
           </button>
@@ -3571,13 +3545,13 @@ export default function App({ initialStrings = null } = {}) {
             <span>{miniPlayerLib.formatAudioTime(libraryTime.duration)}</span>
           </div>
           <div className="mini-player-controls" dir="ltr">
-            <button type="button" aria-label={tr('previousSurah')}
-              disabled={!miniPlayerLib.adjacentSurah(libraryNow.surah, -1)}
+            <button type="button" aria-label={lec ? (q[qi - 1]?.title ?? tr('back')) : tr('previousSurah')}
+              disabled={lec ? qi <= 0 : !miniPlayerLib.adjacentSurah(libraryNow.surah, -1)}
               onClick={() => stepLibrary(-1)}><Icon name="prevTrack" size={20} /></button>
             <button type="button" className="mini-player-main" aria-label={libraryPaused ? tr('resume') : tr('pause')}
               onClick={toggleLibrary}><Icon name={libraryPaused ? 'play' : 'pause'} size={22} /></button>
-            <button type="button" aria-label={tr('nextSurah')}
-              disabled={!miniPlayerLib.adjacentSurah(libraryNow.surah, 1)}
+            <button type="button" aria-label={lec ? (q[qi + 1]?.title ?? tr('back')) : tr('nextSurah')}
+              disabled={lec ? qi < 0 || qi >= q.length - 1 : !miniPlayerLib.adjacentSurah(libraryNow.surah, 1)}
               onClick={() => stepLibrary(1)}><Icon name="nextTrack" size={20} /></button>
             <button type="button" className="mini-player-rate" dir="ltr"
               aria-label={`${tr('playbackSpeed')}: ${libraryRate}×`}
@@ -4182,7 +4156,7 @@ export default function App({ initialStrings = null } = {}) {
           ))}
         </section>)}
         {tab === 'adhan' && (<>
-          <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
+          {backToMore}
           <React.Suspense fallback={<section className="card"><LoadingState text={tr('loading')} kind="page" /></section>}>
             <AdhanSection
               tr={tr}
@@ -4198,7 +4172,7 @@ export default function App({ initialStrings = null } = {}) {
           </React.Suspense>
         </>)}
         {tab === 'quran' && (lazyGate('quran') ?? (<section className="quran-page">
-          <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
+          {backToMore}
           <h2>{tr('quranWird')}</h2>
           {store.lastRead && (
             <section className="card resume-card">
@@ -4240,12 +4214,7 @@ export default function App({ initialStrings = null } = {}) {
             <div className="card">
               <h3>{tr('syncedRecitation')}</h3>
               <div className="row syncbar">
-                <React.Suspense fallback={null}><ReciterPicker
-                  items={quranApi.SYNC_RECITERS.map((r) => ({ value: r.id, reciter: r }))}
-                  value={syncEdition}
-                  onChange={(v) => { setSyncEdition(v); if (playingAyah !== null) playAyah(playingAyah, v); }}
-                  nameOf={syncReciterNameOf} fieldsOf={reciterFieldsOf(syncReciterNameOf)}
-                  search={false} labels={reciterPickerLabels} /></React.Suspense>
+                {syncedPicker()}
                 {playingAyah === null ? (
                   <button className="primary" disabled={!ayahs.length} onClick={() => playAyah(targetAyah)}>
                     <Icon name="play" size={16} /> {tr('playFromHere')} · {tr('verse')} {fmtNum(lang, targetAyah)}
@@ -4429,7 +4398,7 @@ export default function App({ initialStrings = null } = {}) {
           </>)}
         </section>))}
         {tab === 'khatmah' && (<section className="card">
-          <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
+          {backToMore}
           <h2>{tr('khatmahPlan')}</h2>
           <KhatmahCard tr={tr} lang={lang} plan={store.khatmah}
             lastReadPage={store.lastRead?.page ?? null}
@@ -4439,7 +4408,7 @@ export default function App({ initialStrings = null } = {}) {
             onOpenPage={openKhatmahPage} />
         </section>)}
         {tab === 'family' && (<section className="card">
-          <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
+          {backToMore}
           <h2>{tr('familyKhatmah')}</h2>
           <FamilyKhatmahCard tr={tr} lang={lang} families={store.familyKhatmahs}
             onChange={(familyKhatmahs) => setStore((s) => ({ ...s, familyKhatmahs }))}
@@ -4453,7 +4422,7 @@ export default function App({ initialStrings = null } = {}) {
           </section>
         )}>
         <section className="card">
-          <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
+          {backToMore}
           <h2>{tr('prayerTracker')}</h2>
           <div className="tracker-datenav">
             <button aria-label={tr('previousDay')} title={tr('previousDay')} onClick={() => setTrackerDate(prayerTrackerLib.addDaysKey(trackerDate, -1))}>‹</button>
@@ -4519,7 +4488,7 @@ export default function App({ initialStrings = null } = {}) {
         </section>
         </SectionErrorBoundary>)}
         {tab === 'ramadan' && ramadanInfo && (<section className="ramadan-page">
-          <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
+          {backToMore}
           <h2 className="ramadan-title"><Icon name="moon" size={26} /> {tr('ramadanCalendar')}</h2>
 
           <section className="card ramadan-home" aria-label={tr('ramadanCountdown')}>
@@ -4712,7 +4681,7 @@ export default function App({ initialStrings = null } = {}) {
           </section>
         </section>)}
         {tab === 'audio' && (lazyGate('quran') ?? (<section className="audio-page">
-          <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
+          {backToMore}
           <h2>{tr('audioLibrary')}</h2>
           <p className="notice">{tr('syncedNote')}</p>
           <h3>{tr('reciters')} ({fmtNum(lang, RECITERS.length)})</h3>
@@ -4737,8 +4706,17 @@ export default function App({ initialStrings = null } = {}) {
             {asArray(BAHTIMI.links).map((l, i) => <p key={i}><a href={l.url} target="_blank" rel="noreferrer">{contentLocale?.bahtimi?.links?.[i] || l.title}</a></p>)}
           </div>
         </section>))}
+        {tab === 'lectures' && (<>
+          {backToMore}
+          <React.Suspense fallback={<section className="card"><p className="notice">{tr('loading')}</p></section>}>
+            <LecturesSection lang={lang} tr={tr} fmtNum={fmtNum}
+              nowId={libraryNow?.lecture?.id ?? null} paused={libraryPaused}
+              onPlay={startLecture} onToggle={toggleLibrary} />
+          </React.Suspense>
+          {libraryError && libraryNow?.lecture && <p className="notice" role="alert">{tr('error')}</p>}
+        </>)}
         {tab === 'todos' && (<section className="card">
-          <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
+          {backToMore}
           <h2>{tr('todos')}</h2>
           <p>{fmtNum(lang, (store.todos ?? []).filter((t) => !t.done).length)} {tr('tasksLeft')}</p>
           <div className="reminderform">
@@ -4811,7 +4789,7 @@ export default function App({ initialStrings = null } = {}) {
         {tab === 'tasbih' && (lazyGate('content') ?? (<section className="card center tasbih-screen tap-count"
           onClick={(e) => { if (hapticsLib.shouldCountTap(e)) bumpTasbih(); }}>
           <p className="sr-only" role="status" aria-live="polite">{countAnnounce}</p>
-          <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
+          {backToMore}
           <h2>{tr('tasbih')}</h2>
           <select aria-label={tr('tasbih')} value={tasbihIdx} onChange={(e) => setStore((s) => ({ ...s, tasbih: { ...s.tasbih, idx: Number(e.target.value) } }))}>
             {tasbihAll.map((x, i) => <option key={`${i}-${x}`} value={i}>{x}{i < TASBIH_LIST.length && contentLocale?.tasbih?.[i] ? ` — ${contentLocale.tasbih[i]}` : ''}</option>)}
@@ -4848,7 +4826,7 @@ export default function App({ initialStrings = null } = {}) {
           )}
         </section>))}
         {tab === 'qibla' && (<section className="card center">
-          <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
+          {backToMore}
           <h2>{tr('qibla')}</h2>
           <div className="compassdial" role="img"
             aria-label={`${tr('qibla')} ${Math.round(qiblaBearing)}°${qiblaHeading !== null ? ` · ${qiblaGuidanceText(qiblaVoiceLib.turnGuidance(qiblaBearing, qiblaHeading))}` : ''}`}
@@ -4878,7 +4856,7 @@ export default function App({ initialStrings = null } = {}) {
           {locationPicker}
         </section>)}
         {tab === 'library' && (lazyGate('content') ?? (<section className="library-page">
-          <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
+          {backToMore}
           <h2>{tr('library')}</h2>
           {[...LIBRARY].sort((a, b) => (b.lang === lang) - (a.lang === lang)).map((shelf) => (
             <div key={shelf.lang} className="card">
@@ -4888,7 +4866,7 @@ export default function App({ initialStrings = null } = {}) {
           ))}
         </section>))}
         {tab === 'greats' && (lazyGate('content') ?? (<section className="greats-page">
-          <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
+          {backToMore}
           <h2>{tr('greats')}</h2>
           <p className="notice">{tr('greatsSourceNote')}</p>
           <SearchBox value={greatsQuery} onChange={setGreatsQuery} placeholder={tr('search')} />
@@ -4906,7 +4884,7 @@ export default function App({ initialStrings = null } = {}) {
           })}
         </section>))}
         {tab === 'notifications' && (<section className="card">
-          <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
+          {backToMore}
           <h2>{tr('notifications')}</h2>
           {!nativeNotif && notifPerm === 'unsupported' && <p className="notice" role="alert">{tr('notifUnsupported')}</p>}
           {notifPerm === 'denied' && <p className="notice" role="alert">{tr(nativeNotif ? 'nativePermissionDenied' : 'permissionDenied')}</p>}
@@ -5030,7 +5008,7 @@ export default function App({ initialStrings = null } = {}) {
           <p className="notice">{tr(nativeNotif ? 'nativeNotifLimits' : 'notifLimits')}</p>
         </section>)}
         {tab === 'offline' && (<section>
-          <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
+          {backToMore}
           <h2>{tr('offlinePacks')}</h2>
           <p className="notice">{tr('offlineIntro')}</p>
           <p className="notice" role="status">
@@ -5096,7 +5074,7 @@ export default function App({ initialStrings = null } = {}) {
           <p className="notice">{tr('offlineLimits')}</p>
         </section>)}
         {tab === 'trust' && (lazyGate('trust') ?? (<section className="trust-page">
-          <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
+          {backToMore}
           <h2>{trust.title}</h2>
           <p className="notice">{trust.intro}</p>
           {trust.sections.map(([heading, body]) => (
@@ -5112,7 +5090,7 @@ export default function App({ initialStrings = null } = {}) {
           </p>
         </section>))}
         {tab === 'settings' && (<section className="card">
-          <button className="back" onClick={() => setTab('more')}>← {tr('back')}</button>
+          {backToMore}
           <h2>{tr('settings')}</h2>
           <h3>{tr('appearance')}</h3>
           <div className="row spread appearance-row">

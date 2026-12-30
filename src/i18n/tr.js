@@ -169,6 +169,7 @@ export default {
   "repeatMonthly": "Her ay",
   "quranWird": "Kur’an-ı Kerim ve Vird",
   "audioLibrary": "Kur’an Ses Kütüphanesi",
+  "lectures": "Hutbeler ve Dersler",
   "syncedRecitation": "Ayetlerle senkron tilavet",
   "playFromHere": "Buradan çal",
   "pause": "Duraklat",

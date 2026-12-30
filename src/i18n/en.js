@@ -169,6 +169,7 @@ export default {
   "repeatMonthly": "Monthly",
   "quranWird": "Qur’an & Wird",
   "audioLibrary": "Qur’an Audio Library",
+  "lectures": "Sermons & Lectures",
   "syncedRecitation": "Recitation synced with the verses",
   "playFromHere": "Play from here",
   "pause": "Pause",

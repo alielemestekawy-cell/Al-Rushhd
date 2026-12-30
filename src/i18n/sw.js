@@ -169,6 +169,7 @@ export default {
   "repeatMonthly": "Kila mwezi",
   "quranWird": "Qur’ani na Wird",
   "audioLibrary": "Maktaba ya Sauti ya Qur’ani",
+  "lectures": "Hotuba na Mhadhara",
   "syncedRecitation": "Usomaji unaolingana na aya",
   "playFromHere": "Cheza kuanzia hapa",
   "pause": "Sitisha",

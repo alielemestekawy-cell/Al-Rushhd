@@ -169,6 +169,7 @@ export default {
   "repeatMonthly": "شهريًا",
   "quranWird": "القرآن الكريم والورد",
   "audioLibrary": "المكتبة الصوتية للقرآن",
+  "lectures": "خطب ومحاضرات",
   "syncedRecitation": "تلاوة متزامنة مع الآيات",
   "playFromHere": "شغّل من هنا",
   "pause": "إيقاف مؤقت",
