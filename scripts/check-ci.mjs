@@ -390,6 +390,16 @@ check((appSource.match(/<ReciterPicker/g) ?? []).length === 3
   && appSource.includes("import('./data/reciter-names-i18n.js')")
   && existsSync(join(root, 'src/data/reciter-names-i18n.js')),
   'reciter combobox must stay in the audio library only, in all 15 languages');
+// Recitation versions (Ali, 2026-12-30): only his five named
+// reciters — four with complete MP3Quran versions, al-Bahtimi with
+// no complete mushaf — get a version list, in the audio library
+// only; the synced pickers and the other 170 reciters stay untouched.
+check(reciterPickerSource.includes('VARIANT_NAMES')
+  && reciterPickerSource.includes('vs?.length > 1')
+  && appSource.includes('vs={RECITERS[reciterIdx]?.variants}')
+  && existsSync(join(root, 'src/lib/reciterVariants.js'))
+  && reciterPickerSource.includes('archival1967'),
+  'recitation version list must stay for the named reciters in the audio library');
 check(!appSource.includes('IbtihalatSection') && !appSource.includes("'ibtihalat'")
   && !read('src/lib/moreSearch.js').includes("'ibtihalat'")
   && !existsSync(join(root, 'src/components/IbtihalatSection.jsx'))

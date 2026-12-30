@@ -67,7 +67,7 @@ test('no dua text is written in the feelings code itself', () => {
   assert.ok(lib.includes('no dua text of'));
   // The UI renders the item through the existing dhikr card parts.
   for (const needle of ['feelings-card', 'feeling-chip', "tr('iFeel')", "tr('iFeelHint')",
-    'feelingsLib.feelingEntries', 'VirtueSource', 'bumpHisn(chapterIdx, itemIdx, target)']) {
+    'lazyData.hisn?.feelings?.feelingEntries', 'VirtueSource', 'bumpHisn(chapterIdx, itemIdx, target)']) {
     assert.ok(app.includes(needle), needle);
   }
   assert.ok(css.includes('.feelings-chips') && css.includes('.feeling-chip.active'));
@@ -103,7 +103,7 @@ test('unknown supplications category shows nothing, never a guess', () => {
   const partial = HISN_CHAPTERS.filter((chapter) => chapter.id !== 119);
   assert.ok(!duaChapters('hajj', partial).some(({ chapter }) => chapter.id === 119));
   for (const needle of ['duas-card', 'duas-section', "tr('duas')", "tr('duasHint')",
-    'feelingsLib.DUA_CATEGORIES', 'openDuas']) {
+    'lazyData.hisn.feelings.DUA_CATEGORIES', 'openDuas']) {
     assert.ok(app.includes(needle), needle);
   }
   assert.ok(css.includes('.duas-card .hisnrow'));

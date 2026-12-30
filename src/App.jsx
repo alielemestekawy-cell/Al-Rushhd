@@ -30,7 +30,6 @@ import * as miniPlayerLib from './lib/miniPlayer.js';
 import * as ayahMenuLib from './lib/ayahMenu.js';
 import * as feedbackLib from './lib/feedbackStates.js';
 import * as mushafThemeLib from './lib/mushafTheme.js';
-import * as feelingsLib from './lib/feelings.js';
 import * as qiblaVoiceLib from './lib/qiblaVoice.js';
 import * as hifzTestLib from './lib/hifzTest.js';
 import { LANGUAGES, dirOf, loadStringBundle, translateFrom } from './i18n.js';
@@ -79,11 +78,13 @@ const loadHisnData = () => Promise.all([
   import('./data/hisn.js'),
   import('./data/adhkar-extra.js'),
   import('./data/adhkar-virtues.js'),
-]).then(([hisnData, adhkarExtra, virtues]) => ({
+  import('./lib/feelings.js'),
+]).then(([hisnData, adhkarExtra, virtues, feelings]) => ({
   sabah: [...asArray(hisnData.ADHKAR_SABAH), ...asArray(adhkarExtra.ADHKAR_SABAH_EXTRA)],
   masa: [...asArray(hisnData.ADHKAR_MASA), ...asArray(adhkarExtra.ADHKAR_MASA_EXTRA)],
   chapters: asArray(hisnData.HISN_CHAPTERS),
   virtues: virtues.ADHKAR_VIRTUES ?? {},
+  feelings,
 }));
 const loadContentData = () => import('./data/content.js').then((contentData) => ({
   wisdom: asArray(contentData.WISDOM),
@@ -1264,6 +1265,7 @@ export default function App({ initialStrings = null } = {}) {
   const [verseQueryUsed, setVerseQueryUsed] = useState(''); // spelling that matched, for highlighting
   const [reciterIdx, setReciterIdx] = useState(0);
   const [reciterQuery, setReciterQuery] = useState('');
+  const [variantKey, setVariantKey] = useState(''); // recitation version, five reciters only
   // Reciter names in all 15 languages (Ali, 2026-12-29): a small lazy
   // index loaded on the first reciter search, so searching matches a
   // name written in any language without loading every language's
@@ -2531,21 +2533,24 @@ export default function App({ initialStrings = null } = {}) {
     setLibraryNow(null); setLibraryPaused(false); setLibraryError(false);
     setLibraryTime({ current: 0, duration: 0 });
   };
-  const startLibrary = (reciterIndex, surahNum) => {
+  const startLibrary = (reciterIndex, surahNum, vKey = variantKey) => {
     const el = audioRef.current;
     const reciter = RECITERS[reciterIndex];
     if (!el || !reciter || !surahNum) return;
-    if (libraryNow?.reciterIdx === reciterIndex && libraryNow?.surah === surahNum && el.src) {
+    const variant = reciter.variants?.find((v) => v.style + '-' + v.rewaya === vKey) ?? reciter.variants?.[0];
+    const effKey = variant ? variant.style + '-' + variant.rewaya : '';
+    if (libraryNow?.reciterIdx === reciterIndex && libraryNow?.surah === surahNum
+      && (libraryNow.vk ?? '') === effKey && el.src) {
       el.play().then(() => setLibraryPaused(false)).catch(() => setLibraryPaused(true));
       return;
     }
     stopSync(); // one recitation at a time
     stopSpeakingDhikr(); stopAdhanPreview();
-    setLibraryNow({ reciterIdx: reciterIndex, surah: surahNum });
+    setLibraryNow({ reciterIdx: reciterIndex, surah: surahNum, vk: effKey });
     setAudioSurah(surahNum);
     setLibraryError(false);
     setLibraryTime({ current: 0, duration: 0 });
-    el.src = quranApi.reciterSurahUrl(reciter, surahNum);
+    el.src = quranApi.reciterSurahUrl(variant ?? reciter, surahNum);
     el.playbackRate = miniPlayerLib.normalizeRate(libraryRate);
     el.play().then(() => setLibraryPaused(false)).catch(() => setLibraryPaused(true));
   };
@@ -2561,11 +2566,11 @@ export default function App({ initialStrings = null } = {}) {
   const stepLibrary = (delta) => {
     if (!libraryNow) return;
     const next = miniPlayerLib.adjacentSurah(libraryNow.surah, delta);
-    if (next) startLibrary(libraryNow.reciterIdx, next);
+    if (next) startLibrary(libraryNow.reciterIdx, next, libraryNow.vk ?? '');
   };
   const onLibraryEnded = () => {
     const next = libraryNow ? miniPlayerLib.adjacentSurah(libraryNow.surah, 1) : null;
-    if (next) startLibrary(libraryNow.reciterIdx, next);
+    if (next) startLibrary(libraryNow.reciterIdx, next, libraryNow.vk ?? '');
     else stopLibrary(); // end of the mushaf: stop calmly, no wrap
   };
   const onLibraryTime = () => {
@@ -2726,11 +2731,11 @@ export default function App({ initialStrings = null } = {}) {
   // Hisn chapters; entries are the shipped items themselves, with
   // their own sources — no dua text is added anywhere here.
   const feelingEntries = useMemo(() => (tab !== 'hisn' ? []
-    : feelingsLib.feelingEntries(feelingId, HISN_CHAPTERS)),
+    : lazyData.hisn?.feelings?.feelingEntries(feelingId, HISN_CHAPTERS) ?? []),
   // eslint-disable-next-line react-hooks/exhaustive-deps
   [tab, lazyData.hisn, feelingId]);
   const duaChapterList = useMemo(() => (tab !== 'hisn' ? []
-    : feelingsLib.duaChapters(duaCategoryId, HISN_CHAPTERS)),
+    : lazyData.hisn?.feelings?.duaChapters(duaCategoryId, HISN_CHAPTERS) ?? []),
   // eslint-disable-next-line react-hooks/exhaustive-deps
   [tab, lazyData.hisn, duaCategoryId]);
   const visibleAdhkar = useMemo(() => (tab !== 'adhkar' ? [] : adhkarList
@@ -3842,7 +3847,7 @@ export default function App({ initialStrings = null } = {}) {
             <h2>{tr('duas')}</h2>
             <p className="notice">{tr('duasHint')}</p>
             <div className="feelings-chips" role="group" aria-label={tr('duas')}>
-              {feelingsLib.DUA_CATEGORIES.map((category) => (
+              {lazyData.hisn.feelings.DUA_CATEGORIES.map((category) => (
                 <button key={category.id} type="button" className={'chip feeling-chip' + (duaCategoryId === category.id ? ' active' : '')}
                   aria-pressed={duaCategoryId === category.id}
                   onClick={() => setDuaCategoryId(duaCategoryId === category.id ? null : category.id)}>
@@ -3864,7 +3869,7 @@ export default function App({ initialStrings = null } = {}) {
             <h2>{tr('iFeel')}</h2>
             <p className="notice">{tr('iFeelHint')}</p>
             <div className="feelings-chips" role="group" aria-label={tr('iFeel')}>
-              {feelingsLib.FEELINGS.map((feeling) => (
+              {lazyData.hisn.feelings.FEELINGS.map((feeling) => (
                 <button key={feeling.id} type="button" className={'chip feeling-chip' + (feelingId === feeling.id ? ' active' : '')}
                   aria-pressed={feelingId === feeling.id}
                   onClick={() => { stopSpeakingDhikr(); setFeelingId(feelingId === feeling.id ? null : feeling.id); }}>
@@ -4669,9 +4674,10 @@ export default function App({ initialStrings = null } = {}) {
           <h3>{tr('reciters')} ({fmtNum(lang, RECITERS.length)})</h3>
           <React.Suspense fallback={null}><ReciterPicker
             items={RECITERS.map((r, i) => ({ value: i, reciter: r }))}
-            value={reciterIdx} onChange={(v) => setReciterIdx(Number(v))}
+            value={reciterIdx} onChange={(v) => { setReciterIdx(Number(v)); setVariantKey(''); }}
             nameOf={reciterNameOf} fieldsOf={reciterFieldsOf(reciterNameOf)}
-            query={reciterQuery} setQuery={setReciterQuery} labels={reciterPickerLabels} /></React.Suspense>
+            query={reciterQuery} setQuery={setReciterQuery} labels={reciterPickerLabels}
+            vs={RECITERS[reciterIdx]?.variants} vk={variantKey} onVk={setVariantKey} lang={lang} /></React.Suspense>
           <div className="row">
             <select value={audioSurah} onChange={(e) => setAudioSurah(Number(e.target.value))} aria-label={tr('surahs')}>
               {SURAHS.map((s) => <option key={s.n} value={s.n}>{fmtNum(lang, s.n)}. {s.name}{lang !== 'ar' && surahMeaningOf(s) ? ` — ${surahMeaningOf(s)}` : ''}</option>)}

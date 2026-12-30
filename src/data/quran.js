@@ -7,6 +7,11 @@
 //   منهم 174 بمصحف كامل فاقتصرنا عليهم. البث من خادم القارئ الخارجي:
 //   رابط السورة = server + رقم السورة بثلاث خانات + ".mp3" (مثال: server + "001.mp3").
 //   لا ملفات MP3 محلية في المشروع. تحقق من شروط استخدام MP3Quran قبل النشر التجاري.
+// - Five reciters Ali named (2026-12-30) carry `variants`: every
+//   complete 114-surah MP3Quran version (murattal/mujawwad/muallim/
+//   other riwayat), default first = Hafs murattal, and `server`
+//   matches that default. Al-Bahtimi has no MP3Quran entry and no
+//   known complete mushaf to stream, so he keeps the BAHTIMI card.
 // - BAHTIMI: الشيخ كامل يوسف البهتيمي غير موجود في قائمة MP3Quran، ولا نعرف له
 //   مصحفا مرتلا كاملا متاحا للبث؛ الموجود «ما تيسر» من تسجيلات إذاعية ومحفلية.
 //   الروابط خارجية فقط ولا نستضيف صوتا.
@@ -1357,7 +1362,8 @@ export const RECITERS = [
     "id": 51,
     "name": "عبدالباسط عبدالصمد",
     "nameEn": "Abd al-Basit Abd al-Samad",
-    "server": "https://cdn.mp3quran.net/audio/abdulbasit-abdulsamad/r3/"
+    "server": "https://cdn.mp3quran.net/audio/abdulbasit-abdulsamad/r3/",
+    "variants": [{"style": "murattal", "rewaya": "hafs", "server": "https://cdn.mp3quran.net/audio/abdulbasit-abdulsamad/r3/"}, {"style": "mujawwad", "rewaya": "hafs", "server": "https://cdn.mp3quran.net/audio/abdulbasit-abdulsamad/r1/"}, {"style": "murattal", "rewaya": "warsh", "server": "https://cdn.mp3quran.net/audio/abdulbasit-abdulsamad/r2/"}]
   },
   {
     "id": 21148,
@@ -1723,7 +1729,8 @@ export const RECITERS = [
     "id": 112,
     "name": "محمد صديق المنشاوي",
     "nameEn": "Muhammad Siddiq al-Minshawi",
-    "server": "https://cdn.mp3quran.net/audio/muhammad-minshawi/r4/"
+    "server": "https://cdn.mp3quran.net/audio/muhammad-minshawi/r1/",
+    "variants": [{"style": "murattal", "rewaya": "hafs", "server": "https://cdn.mp3quran.net/audio/muhammad-minshawi/r1/"}, {"style": "mujawwad", "rewaya": "hafs", "server": "https://cdn.mp3quran.net/audio/muhammad-minshawi/r2/"}, {"style": "muallim", "rewaya": "hafs", "server": "https://cdn.mp3quran.net/audio/muhammad-minshawi/r3/"}, {"style": "archival1967", "rewaya": "hafs", "server": "https://cdn.mp3quran.net/audio/muhammad-minshawi/r4/"}]
   },
   {
     "id": 116,
@@ -1765,7 +1772,8 @@ export const RECITERS = [
     "id": 118,
     "name": "محمود خليل الحصري",
     "nameEn": "Mahmud Khalil al-Husari",
-    "server": "https://cdn.mp3quran.net/audio/mahmoud-husary/r6/"
+    "server": "https://cdn.mp3quran.net/audio/mahmoud-husary/r1/",
+    "variants": [{"style": "murattal", "rewaya": "hafs", "server": "https://cdn.mp3quran.net/audio/mahmoud-husary/r1/"}, {"style": "mujawwad", "rewaya": "hafs", "server": "https://cdn.mp3quran.net/audio/mahmoud-husary/r2/"}, {"style": "muallim", "rewaya": "hafs", "server": "https://cdn.mp3quran.net/audio/mahmoud-husary/r6/"}, {"style": "murattal", "rewaya": "warsh", "server": "https://cdn.mp3quran.net/audio/mahmoud-husary/r3/"}, {"style": "murattal", "rewaya": "qalun", "server": "https://cdn.mp3quran.net/audio/mahmoud-husary/r5/"}, {"style": "murattal", "rewaya": "duri", "server": "https://cdn.mp3quran.net/audio/mahmoud-husary/r4/"}]
   },
   {
     "id": 277,
@@ -1777,7 +1785,8 @@ export const RECITERS = [
     "id": 121,
     "name": "محمود علي البنا",
     "nameEn": "Mahmud Ali al-Banna",
-    "server": "https://cdn.mp3quran.net/audio/mahmoud-banna/r2/"
+    "server": "https://cdn.mp3quran.net/audio/mahmoud-banna/r1/",
+    "variants": [{"style": "murattal", "rewaya": "hafs", "server": "https://cdn.mp3quran.net/audio/mahmoud-banna/r1/"}, {"style": "mujawwad", "rewaya": "hafs", "server": "https://cdn.mp3quran.net/audio/mahmoud-banna/r2/"}]
   },
   {
     "id": 47,

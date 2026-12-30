@@ -3,6 +3,30 @@ import { filterReciters } from '../lib/moreSearch.js';
 import {
   chooseReciterSearch, clearReciterSearch, reciterSearchText,
 } from '../lib/reciterPicker.js';
+import { variantKeyOf } from '../lib/reciterVariants.js';
+
+// Recitation-version names in all 15 languages live in this lazy
+// chunk (not the initial bundle): [label, murattal, mujawwad,
+// muallim, 1967 recording, Hafs, Warsh, Qalun, al-Duri].
+const VARIANT_NAMES = {
+  ar: ["نسخة التلاوة", "مرتل", "مجود", "المصحف المعلم", "تسجيل عام 1967", "حفص عن عاصم", "ورش عن نافع", "قالون عن نافع", "الدوري عن أبي عمرو"],
+  en: ["Recitation version", "Murattal", "Mujawwad", "Muallim (teaching)", "1967 recording", "Hafs from Asim", "Warsh from Nafi", "Qalun from Nafi", "Al-Duri from Abu Amr"],
+  ur: ["تلاوت کا نسخہ", "مرتل", "مجود", "معلم (تعلیمی)", "1967 کی ریکارڈنگ", "حفص عن عاصم", "ورش عن نافع", "قالون عن نافع", "الدوری عن ابی عمرو"],
+  bn: ["তিলাওয়াতের সংস্করণ", "মুরাত্তাল", "মুজাওয়াদ", "মুআল্লিম (শিক্ষামূলক)", "১৯৬৭ সালের রেকর্ডিং", "আসিম থেকে হাফস", "নাফি থেকে ওয়ারশ", "নাফি থেকে কালুন", "আবু আমর থেকে আদ-দুরি"],
+  ml: ["പാരായണ പതിപ്പ്", "മുറത്തൽ", "മുജവ്വദ്", "മുഅല്ലിം (പഠന)", "1967 റെക്കോർഡിംഗ്", "ആസിമിൽ നിന്ന് ഹഫ്സ്", "നാഫിഇൽ നിന്ന് വർശ്", "നാഫിഇൽ നിന്ന് ഖാലൂൻ", "അബൂ അംറിൽ നിന്ന് അദ്-ദൂരി"],
+  hi: ["तिलावत का संस्करण", "मुरत्तल", "मुजव्वद", "मुअल्लिम (शिक्षण)", "1967 की रिकॉर्डिंग", "आसिम से हफ़्स", "नाफ़े से वर्श", "नाफ़े से क़ालून", "अबू अम्र से अद-दूरी"],
+  fil: ["Bersyon ng pagbigkas", "Murattal", "Mujawwad", "Muallim (pagtuturo)", "Recording noong 1967", "Hafs mula kay Asim", "Warsh mula kay Nafi", "Qalun mula kay Nafi", "Al-Duri mula kay Abu Amr"],
+  fr: ["Version de la récitation", "Murattal", "Mujawwad", "Muallim (enseignement)", "Enregistrement de 1967", "Hafs d'après Asim", "Warsh d'après Nafi", "Qalun d'après Nafi", "Al-Duri d'après Abu Amr"],
+  es: ["Versión de la recitación", "Murattal", "Muyawwad", "Muallim (enseñanza)", "Grabación de 1967", "Hafs de Asim", "Warsh de Nafi", "Qalun de Nafi", "Al-Duri de Abu Amr"],
+  tr: ["Tilavet sürümü", "Mürettel", "Mücevved", "Muallim (öğretici)", "1967 kaydı", "Asım'dan Hafs", "Nafi'den Verş", "Nafi'den Kalun", "Ebu Amr'dan ed-Duri"],
+  fa: ["نسخه تلاوت", "مرتل", "مجود", "معلم (آموزشی)", "ضبط سال ۱۹۶۷", "حفص از عاصم", "ورش از نافع", "قالون از نافع", "دوری از ابوعمرو"],
+  id: ["Versi tilawah", "Murattal", "Mujawwad", "Muallim (pengajaran)", "Rekaman tahun 1967", "Hafs dari Ashim", "Warsy dari Nafi", "Qalun dari Nafi", "Ad-Duri dari Abu Amr"],
+  ms: ["Versi bacaan", "Murattal", "Mujawwad", "Muallim (pengajaran)", "Rakaman tahun 1967", "Hafs daripada Asim", "Warsh daripada Nafi", "Qalun daripada Nafi", "Al-Duri daripada Abu Amr"],
+  sw: ["Toleo la usomaji", "Murattal", "Mujawwad", "Muallim (kufundisha)", "Rekodi ya 1967", "Hafs kutoka kwa Asim", "Warsh kutoka kwa Nafi", "Qalun kutoka kwa Nafi", "Al-Duri kutoka kwa Abu Amr"],
+  ne: ["तिलावत संस्करण", "मुरत्तल", "मुजव्वद", "मुअल्लिम (शिक्षण)", "सन् १९६७ को रेकर्डिङ", "आसिमबाट हफ्स", "नाफेबाट वर्श", "नाफेबाट कालुन", "अबू अम्रबाट अद-दूरी"]
+};
+const STYLE_I = { murattal: 1, mujawwad: 2, muallim: 3, archival1967: 4 };
+const REWAYA_I = { hafs: 5, warsh: 6, qalun: 7, duri: 8 };
 
 // Reciter combobox (Ali, 2026-12-29/30): audio library only — tap,
 // type a name in any of the 15 languages, tap the result and that
@@ -11,12 +35,12 @@ import {
 // open the native list nor let Ali clear the current name. Synced
 // pickers choose among three reciters, so they keep no search.
 const btn = {
-  border: '1px solid var(--line-soft)', borderRadius: 14,
+  border: '1px solid var(--ls)', borderRadius: 14,
   background: 'var(--bg2)', color: 'var(--gold)', cursor: 'pointer',
 };
 const listStyle = {
   position: 'relative', display: 'grid', gap: 4, maxHeight: 'min(320px,50vh)',
-  overflowY: 'auto', padding: 6, border: '1px solid var(--line-soft)',
+  overflowY: 'auto', padding: 6, border: '1px solid var(--ls)',
   borderRadius: 14, background: 'var(--bg2)',
 };
 const optionStyle = (selected) => ({
@@ -25,7 +49,7 @@ const optionStyle = (selected) => ({
   color: 'var(--ink)', cursor: 'pointer', textAlign: 'start',
 });
 
-export default function ReciterPicker({ items, value, onChange, nameOf, fieldsOf, query = '', setQuery, labels, search = true }) {
+export default function ReciterPicker({ items, value, onChange, nameOf, fieldsOf, query = '', setQuery, labels, search = true, vs, vk, onVk, lang }) {
   const [open, setOpen] = useState(false);
   // null = show the selected reciter; '' = name cleared for typing.
   const [draft, setDraft] = useState(() => query || null);
@@ -74,7 +98,7 @@ export default function ReciterPicker({ items, value, onChange, nameOf, fieldsOf
         autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false}
         role="combobox" aria-expanded={open} aria-controls={listId} aria-autocomplete="list"
         aria-label={labels.search} placeholder={labels.search}
-        style={{ padding: 11, border: '1px solid var(--line-soft)', borderRadius: 14, background: 'var(--bg2)', color: 'var(--ink)', maxWidth: '100%', minHeight: 44 }}
+        style={{ padding: 11, border: '1px solid var(--ls)', borderRadius: 14, background: 'var(--bg2)', color: 'var(--ink)', maxWidth: '100%', minHeight: 44 }}
         value={reciterSearchText(draft, current ? nameOf(current.reciter) : '')}
         onFocus={startSearch} onClick={startSearch}
         onChange={(e) => { setDraft(e.target.value); setQuery(e.target.value); setOpen(true); }}
@@ -103,5 +127,14 @@ export default function ReciterPicker({ items, value, onChange, nameOf, fieldsOf
       : <p className="notice">{labels.noResults}</p>)}
     {draft?.trim() && matches.length > 0
       && <p className="notice" role="status">{labels.count(matches.length)} {labels.results}</p>}
+    {vs?.length > 1 && (() => { const names = VARIANT_NAMES[lang] ?? VARIANT_NAMES.en; return (
+      <label className="searchbox" style={{ marginTop: 8 }}>
+        <span>{names[0]}</span>
+        <select value={vs.some((v) => variantKeyOf(v) === vk) ? vk : variantKeyOf(vs[0])}
+          aria-label={names[0]} style={{ minHeight: 44, flex: 1 }}
+          onChange={(e) => onVk(e.target.value)}>
+          {vs.map((v) => <option key={variantKeyOf(v)} value={variantKeyOf(v)}>
+            {names[REWAYA_I[v.rewaya]]} — {names[STYLE_I[v.style]]}</option>)}
+        </select></label>); })()}
   </div>;
 }
