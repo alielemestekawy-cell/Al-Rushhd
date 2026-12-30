@@ -562,6 +562,7 @@ input[type=time],input[type=date],input[type=text]{
 .adhkar-voice-controls .notice,.adhkar-access .notice{flex-basis:100%;margin:0}
 .adhkar-voice-btn{min-height:44px;border:1px solid var(--ls);border-radius:12px;background:transparent;color:var(--gold);padding:8px 12px;cursor:pointer;font:inherit}
 .adhkar-voice-btn.active,.family-juz.claimed{border-color:var(--gold);background:rgba(212,175,55,.12)}
+.share-btn{display:inline-flex;align-items:center;gap:6px}
 
 /* Unified daily goal (second P1) */
 .daily-goal-head strong{color:var(--gold);font-size:1.375rem}

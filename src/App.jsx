@@ -32,6 +32,7 @@ import * as feedbackLib from './lib/feedbackStates.js';
 import * as mushafThemeLib from './lib/mushafTheme.js';
 import * as qiblaVoiceLib from './lib/qiblaVoice.js';
 import * as hifzTestLib from './lib/hifzTest.js';
+import * as shareLib from './lib/share.js';
 import { LANGUAGES, dirOf, loadStringBundle, translateFrom } from './i18n.js';
 import { loadContentLocale } from './data/content-i18n/index.js';
 
@@ -1080,6 +1081,23 @@ function DhikrVoiceButton({ tr, active, available, onToggle, labelKey = 'listenD
     </button>
   );
 }
+/* Share one dhikr / Hourly Light piece through the device's native
+   share sheet (WhatsApp, Facebook, statuses…), copying the text
+   instead where native sharing is missing. It is a real <button>,
+   so the full-area counting tap never counts its press. */
+function ShareButton({ tr, title, text }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <>
+      <button type="button" className="adhkar-voice-btn share-btn"
+        aria-label={tr('share')} title={tr('share')}
+        onClick={async () => setCopied(await shareLib.shareOrCopy({ title, text }) === 'copied')}>
+        <Icon name="share" size={16} /> {tr('share')}
+      </button>
+      {copied && <span className="notice" role="status">{tr('copied')}</span>}
+    </>
+  );
+}
 function AdhkarVoiceControls({ tr, lang, rate, onRate, error }) {
   return (
     <div className="adhkar-voice-controls">
@@ -1591,6 +1609,12 @@ export default function App({ initialStrings = null } = {}) {
     if (!text) return null;
     return <p lang={local ? lang : 'en'} dir={local ? contentDir : 'ltr'}>{text}</p>;
   };
+  // Share button for one dhikr on every adhkar/Hisn surface: the
+  // dhikr itself, its source, the app tagline and rushd.day.
+  const dhikrShare = (item) => (
+    <ShareButton tr={tr} title={tr('tagline')}
+      text={shareLib.shareBody({ text: textOf(item), source: cleanSource(item?.source), app: tr('tagline') })} />
+  );
   // Latin transliteration: shown by default for a non-Arabic UI (as
   // before), hidden for Arabic, until the user chooses either way.
   const showTranslit = store.showTranslit ?? (lang !== 'ar');
@@ -3709,7 +3733,9 @@ export default function App({ initialStrings = null } = {}) {
               <button className="primary" onClick={() => ensureLazy('content', loadContentData)}>{tr('retry')}</button></>
             ) : (
               <><p className="quote" lang={wisdomLocal ? lang : 'ar'} dir={wisdomLocal ? contentDir : 'rtl'}>{textOf(wisdomLocal ?? wisdom)}</p>
-              <p className="source" lang={wisdomLocal ? lang : 'ar'} dir={wisdomLocal ? contentDir : 'rtl'}>{pick(wisdomLocal ?? wisdom, ['author'], '')}{(wisdomLocal ?? wisdom).source ? ` · ${(wisdomLocal ?? wisdom).source}` : ''}</p></>
+              <p className="source" lang={wisdomLocal ? lang : 'ar'} dir={wisdomLocal ? contentDir : 'rtl'}>{pick(wisdomLocal ?? wisdom, ['author'], '')}{(wisdomLocal ?? wisdom).source ? ` · ${(wisdomLocal ?? wisdom).source}` : ''}</p>
+              <ShareButton tr={tr} title={tr('lightOfHour')}
+                text={shareLib.shareBody({ text: textOf(wisdomLocal ?? wisdom), source: [pick(wisdomLocal ?? wisdom, ['author'], ''), (wisdomLocal ?? wisdom).source].filter(Boolean).join(' · '), app: tr('tagline') })} /></>
             )}
           </CollapsibleCard>
               ),
@@ -3817,6 +3843,7 @@ export default function App({ initialStrings = null } = {}) {
                   {lang !== 'ar' && <DhikrVoiceButton labelKey="listenMeaning" tr={tr} active={speakingDhikr === `meaning-adhkar-${adhkarKind}-${i}`}
                     available={Boolean(meaningVoiceUrlOf(a))}
                     onToggle={() => toggleMeaningVoice(`meaning-adhkar-${adhkarKind}-${i}`, a)} />}
+                  {dhikrShare(a)}
                 </div>
                 <p className="arabic" lang="ar" dir="rtl">{textOf(a)}</p>
                 {renderMeaning(a)}
@@ -3897,6 +3924,7 @@ export default function App({ initialStrings = null } = {}) {
                   {lang !== 'ar' && <DhikrVoiceButton labelKey="listenMeaning" tr={tr} active={speakingDhikr === `meaning-hisn-feeling-${item.id}`}
                     available={Boolean(meaningVoiceUrlOf(item))}
                     onToggle={() => toggleMeaningVoice(`meaning-hisn-feeling-${item.id}`, item)} />}
+                    {dhikrShare(item)}
                   </div>
                   <p className="arabic" lang="ar" dir="rtl">{textOf(item)}</p>
                   {renderMeaning(item)}
@@ -3939,6 +3967,7 @@ export default function App({ initialStrings = null } = {}) {
                   {lang !== 'ar' && <DhikrVoiceButton labelKey="listenMeaning" tr={tr} active={speakingDhikr === `meaning-hisn-fav-${item.id}`}
                     available={Boolean(meaningVoiceUrlOf(item))}
                     onToggle={() => toggleMeaningVoice(`meaning-hisn-fav-${item.id}`, item)} />}
+                  {dhikrShare(item)}
                 </div>
                 <p className="arabic" lang="ar" dir="rtl">{textOf(item)}</p>
                 {renderMeaning(item)}
@@ -3992,6 +4021,7 @@ export default function App({ initialStrings = null } = {}) {
                   {lang !== 'ar' && <DhikrVoiceButton labelKey="listenMeaning" tr={tr} active={speakingDhikr === `meaning-hisn-${hisnChapter}-${i}`}
                     available={Boolean(meaningVoiceUrlOf(a))}
                     onToggle={() => toggleMeaningVoice(`meaning-hisn-${hisnChapter}-${i}`, a)} />}
+                  {dhikrShare(a)}
                 </div>
                 <p className="arabic" lang="ar" dir="rtl">{textOf(a)}</p>
                 {renderMeaning(a)}
