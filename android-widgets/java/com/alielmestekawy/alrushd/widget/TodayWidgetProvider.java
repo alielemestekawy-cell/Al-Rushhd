@@ -31,7 +31,7 @@ public class TodayWidgetProvider extends AppWidgetProvider {
         RemoteViews views = new RemoteViews(
                 context.getPackageName(), R.layout.widget_today);
         JSONObject snapshot = RushdWidgetData.snapshot(context);
-        String appName = RushdWidgetData.text(snapshot, "appName", "Rushd");
+        String appName = RushdWidgetData.text(snapshot, "appName", "رشد");
         String hijri = RushdWidgetData.text(
                 snapshot, "hijri", RushdWidgetData.fallbackHijriDate());
         int percent = Math.min(100, Math.max(0,

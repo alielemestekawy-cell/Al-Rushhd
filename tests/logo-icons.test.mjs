@@ -39,7 +39,7 @@ test('favicon carries the logo and index references the apple-touch icon', () =>
   // reference carries the version so browsers fetch the new logo.
   assert.ok(index.includes('rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2"'));
   assert.ok(index.includes('rel="icon" type="image/svg+xml" href="/favicon.svg?v=2"'));
-  assert.ok(index.includes('rel="manifest" href="/manifest.webmanifest?v=2"'));
+  assert.ok(index.includes('rel="manifest" href="/manifest.webmanifest?v=3"'));
   assert.ok(index.includes('/og-image.png?v=2'));
   const manifest = readFileSync(join(root, 'public/manifest.webmanifest'), 'utf8');
   for (const src of ['/icons/icon-192.png?v=2', '/icons/icon-512.png?v=2',
@@ -48,8 +48,8 @@ test('favicon carries the logo and index references the apple-touch icon', () =>
   }
   for (const file of ['public/sw.js', 'src/lib/offline.js']) {
     const source = readFileSync(join(root, file), 'utf8');
-    assert.ok(source.includes('ar-rushd-v20'), `${file} cache version must bump`);
-    for (const url of ['/manifest.webmanifest?v=2', '/favicon.svg?v=2',
+    assert.ok(source.includes('ar-rushd-v21'), `${file} cache version must bump`);
+    for (const url of ['/manifest.webmanifest?v=3', '/favicon.svg?v=2',
       '/og-image.png?v=2', '/icons/icon-192.png?v=2', '/icons/icon-512.png?v=2',
       '/icons/maskable-512.png?v=2', '/icons/apple-touch-icon.png?v=2']) {
       assert.ok(source.includes(url), `${file} precache not versioned: ${url}`);
@@ -75,4 +75,21 @@ test('Android launcher icons are committed for every density', () => {
   const workflow = readFileSync(join(root, '.github/workflows/android-build.yml'), 'utf8');
   assert.ok(workflow.includes('node scripts/install-android-icons.mjs'),
     'Android build must install the Rushd launcher icons');
+});
+
+test('external app name is the Arabic رشد on every install surface', () => {
+  // Ali, 2026-12-30: the external icon/app name returns from the
+  // English "Rushd" to the Arabic «رشد» to match the visual
+  // identity. The in-app name still follows the user's language.
+  const manifest = JSON.parse(
+    readFileSync(join(root, 'public/manifest.webmanifest'), 'utf8'));
+  assert.equal(manifest.name, 'رشد');
+  assert.equal(manifest.short_name, 'رشد');
+  const index = readFileSync(join(root, 'index.html'), 'utf8');
+  assert.ok(index.includes('<meta name="apple-mobile-web-app-title" content="رشد" />'));
+  assert.ok(index.includes('<meta name="application-name" content="رشد" />'));
+  assert.ok(index.includes('<meta property="og:site_name" content="رشد" />'));
+  const capacitor = JSON.parse(
+    readFileSync(join(root, 'capacitor.config.json'), 'utf8'));
+  assert.equal(capacitor.appName, 'رشد');
 });

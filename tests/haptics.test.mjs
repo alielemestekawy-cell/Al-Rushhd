@@ -92,7 +92,7 @@ test('full-area tap counts only plain taps outside controls', () => {
 });
 
 test('vibrate manifest patch is inserted once and fails loudly without anchors', () => {
-  const manifest = '<manifest><application android:label="Rushd" /></manifest>';
+  const manifest = '<manifest><application android:label="رشد" /></manifest>';
   const once = patchAndroidManifestForVibrate(manifest);
   assert.match(once, new RegExp(VIBRATE_PERMISSION.replaceAll('.', '\\.')));
   assert.equal(patchAndroidManifestForVibrate(once), once);

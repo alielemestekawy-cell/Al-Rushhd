@@ -14,7 +14,7 @@
         android:id="@+id/widget_app_name"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Rushd"
+        android:text="رشد"
         android:textColor="#D9B45B"
         android:textSize="13sp"
         android:textStyle="bold" />

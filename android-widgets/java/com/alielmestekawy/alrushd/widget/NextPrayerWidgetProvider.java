@@ -34,7 +34,7 @@ public class NextPrayerWidgetProvider extends AppWidgetProvider {
         RemoteViews views = new RemoteViews(
                 context.getPackageName(), R.layout.widget_next_prayer);
         JSONObject snapshot = RushdWidgetData.snapshot(context);
-        String appName = RushdWidgetData.text(snapshot, "appName", "Rushd");
+        String appName = RushdWidgetData.text(snapshot, "appName", "رشد");
         String hijri = RushdWidgetData.text(
                 snapshot, "hijri", RushdWidgetData.fallbackHijriDate());
 

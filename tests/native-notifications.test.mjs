@@ -134,7 +134,7 @@ test('web/no plugin is a clean null, never a throw', async () => {
 });
 
 test('exact-alarm manifest patch is inserted once and fails loudly without anchors', () => {
-  const manifest = '<manifest><application android:label="Rushd" /></manifest>';
+  const manifest = '<manifest><application android:label="رشد" /></manifest>';
   const once = patchAndroidManifestForExactAlarm(manifest);
   assert.match(once, new RegExp(EXACT_ALARM_PERMISSION.replaceAll('.', '\\.')));
   assert.equal(patchAndroidManifestForExactAlarm(once), once);

@@ -4,10 +4,10 @@
      arrives pre-localized in the app's own 15 languages via the
      snapshot (src/lib/widgetSnapshot.js). -->
 <resources>
-    <string name="widget_next_prayer_label">Rushd — Next prayer</string>
-    <string name="widget_next_prayer_description">Next prayer time and Hijri date from Rushd, on your device only.</string>
-    <string name="widget_today_label">Rushd — Today</string>
-    <string name="widget_today_description">Hijri date and today\'s goal progress from Rushd, on your device only.</string>
-    <string name="widget_open_app">Open Rushd to refresh</string>
+    <string name="widget_next_prayer_label">رشد — Next prayer</string>
+    <string name="widget_next_prayer_description">Next prayer time and Hijri date from رشد, on your device only.</string>
+    <string name="widget_today_label">رشد — Today</string>
+    <string name="widget_today_description">Hijri date and today\'s goal progress from رشد, on your device only.</string>
+    <string name="widget_open_app">Open رشد to refresh</string>
     <string name="widget_today_goal">Today\'s goal</string>
 </resources>

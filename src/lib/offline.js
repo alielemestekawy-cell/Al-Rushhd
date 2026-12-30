@@ -20,14 +20,14 @@
 // may evict stored data under storage pressure, especially on iOS —
 // requesting persistent storage helps but is the browser's decision.
 
-export const OFFLINE_VERSION = 'ar-rushd-v20';
+export const OFFLINE_VERSION = 'ar-rushd-v21';
 export const STATIC_CACHE = `${OFFLINE_VERSION}-static`;
 export const RUNTIME_CACHE = `${OFFLINE_VERSION}-runtime`;
 
 export const CORE_URLS = [
   '/',
   '/index.html',
-  '/manifest.webmanifest?v=2',
+  '/manifest.webmanifest?v=3',
   '/privacy/',
   '/favicon.svg?v=2',
   '/fonts/kfgqpc_hafs_v30.ttf',
