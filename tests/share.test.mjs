@@ -15,6 +15,30 @@ test('shared body is the dhikr, its source and the app tagline', () => {
   assert.equal(SHARE_URL, 'https://rushd.day');
 });
 
+test('Figure of the Day shares name, summary, Greats source and tagline', async () => {
+  const source = 'القائمة والترتيب من الطبعة العاشرة لكتاب «مائة من عظماء أمة الإسلام غيروا مجرى التاريخ» لجهاد الترباني، والملخصات أصلية الصياغة.';
+  assert.equal(
+    shareBody({ heading: 'أبو يوسف يعقوب المنصور الماريني', text: 'ملخص الشخصية', source, app: 'تطبيق رشد - رفيقك في اليوم والليلة' }),
+    `أبو يوسف يعقوب المنصور الماريني\nملخص الشخصية\n${source}\nتطبيق رشد - رفيقك في اليوم والليلة`,
+  );
+  const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+  assert.ok(app.includes("title={tr('personOfDay')}"), 'Figure of the Day share button missing');
+  assert.ok(app.includes('heading={personName} text={personSummary} source={tr(\'greatsSourceNote\')}'),
+    'figure share must carry name, summary and the Greats source note');
+  // The heading reaches the drawn image and the text fallback alike.
+  let got = null;
+  let fileArgs = null;
+  const file = { name: 'rushd-share.png', type: 'image/png' };
+  const nav = { canShare: () => true, share: async (d) => { got = d; } };
+  assert.equal(await shareImageOrFallback({
+    title: 'شخصية اليوم', heading: 'الاسم', text: 'الملخص', source, app: 'تطبيق رشد - رفيقك في اليوم والليلة',
+    nav, makeFile: async (args) => { fileArgs = args; return file; },
+  }), 'shared');
+  assert.equal(fileArgs.heading, 'الاسم');
+  assert.ok(got.text.startsWith('الاسم\nالملخص\n'));
+  assert.equal(got.url, 'https://rushd.day');
+});
+
 test('native share sheet receives title, text and the rushd.day link', async () => {
   let got = null;
   const nav = { share: async (data) => { got = data; } };

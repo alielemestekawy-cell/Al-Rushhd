@@ -8,12 +8,13 @@
 
 export const SHARE_URL = 'https://rushd.day';
 
-/** Body lines for one shared piece: the text itself, its source,
- *  then the app tagline. The link travels as the share `url` (and
- *  is appended to the copied fallback), so targets that show both
- *  fields never print the link twice. Empty lines are dropped. */
-export function shareBody({ text, source, app } = {}) {
-  return [text, source, app]
+/** Body lines for one shared piece: an optional heading (Figure of
+ *  the Day name), the text itself, its source, then the app
+ *  tagline. The link travels as the share `url` (and is appended
+ *  to the copied fallback), so targets that show both fields never
+ *  print the link twice. Empty lines are dropped. */
+export function shareBody({ heading, text, source, app } = {}) {
+  return [heading, text, source, app]
     .map((line) => String(line ?? '').trim())
     .filter(Boolean)
     .join('\n');

@@ -22,7 +22,7 @@ export const MORE_GROUPS = [
   {
     id: 'tools',
     labelKey: 'moreGroupTools',
-    items: ['tasbih', 'duas', 'adhan', 'qibla', 'greats'],
+    items: ['hisn', 'duas', 'adhan', 'qibla', 'greats'],
   },
   {
     id: 'settings',

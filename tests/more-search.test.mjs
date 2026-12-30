@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import {
   MORE_GROUPS,
@@ -25,10 +26,23 @@ test('More is four titled groups holding the eighteen destinations once', () => 
   assert.equal(MORE_ITEM_IDS.length, 18);
   assert.equal(new Set(MORE_ITEM_IDS).size, 18);
   assert.deepEqual([...MORE_ITEM_IDS].sort(), [
-    'adhan', 'audio', 'duas', 'family', 'greats', 'khatmah', 'lectures', 'library',
-    'notifications', 'offline', 'qibla', 'quran', 'ramadan', 'settings', 'tasbih',
+    'adhan', 'audio', 'duas', 'family', 'greats', 'hisn', 'khatmah', 'lectures', 'library',
+    'notifications', 'offline', 'qibla', 'quran', 'ramadan', 'settings',
     'todos', 'tracker', 'trust',
   ]);
+});
+
+test('bottom bar holds Tasbih beside Adhkar; Hisn lives inside More', () => {
+  const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+  // Ali, 2026-12-30: Tasbih in the bottom bar, Hisn inside More.
+  assert.ok(app.includes("['adhkar', 'adhkar', 'adhkar'], ['tasbih', 'tasbih', 'beads'], ['more', 'more', 'more']"),
+    'bottom bar must be home/wird/adhkar/tasbih/more');
+  assert.ok(!app.includes("['hisn', 'hisn', 'hisn'], ['more'"), 'Hisn must leave the bottom bar');
+  assert.ok(app.includes("['hisn', 'hisn', 'hisn']"), 'Hisn tile must exist in More');
+  assert.ok(!MORE_ITEM_IDS.includes('tasbih') && MORE_ITEM_IDS.includes('hisn'));
+  // Global search still reaches both, once each.
+  assert.equal((app.match(/\{ id: 'tasbih', label: tr\('tasbih'\)/g) ?? []).length, 1);
+  assert.ok(app.includes("hisn: ['chapter']"), 'Hisn search aliases must stay');
 });
 
 test('search folding ignores tashkeel and common Arabic variants', () => {

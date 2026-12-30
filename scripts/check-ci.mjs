@@ -302,7 +302,7 @@ check(bundles.ar.adhkarVoiceNote.includes('استمع للمعنى')
   && bundles.en.adhkarVoiceNote.includes('Listen to meaning'),
   'adhkar voice note must disclose the generated meaning voice');
 const swSource = read('public/sw.js');
-check(swSource.includes('audio\\/meaning') && swSource.includes('ar-rushd-v16'),
+check(swSource.includes('audio\\/meaning') && swSource.includes('ar-rushd-v17'),
   'service worker must cache meaning voice on play (never precache)');
 // Approved full-logo identity (Ali, 2026-12-29): PWA/favicon/
 // apple-touch/share icons carry the complete logo picture, and the
@@ -326,7 +326,7 @@ for (const [name, source] of [['index.html', read('index.html')],
   check(!/\/(?:icons\/(?:icon-192|icon-512|maskable-512|apple-touch-icon)\.png|favicon\.svg|og-image\.png|manifest\.webmanifest)["']/.test(source),
     `${name} has an unversioned icon/manifest reference (needs ?v=2)`);
 }
-check(read('src/lib/offline.js').includes('ar-rushd-v16'),
+check(read('src/lib/offline.js').includes('ar-rushd-v17'),
   'offline cache version must match the service worker');
 // Prayer tracker blank page (Ali, 2026-12-29): trackerDateObj was
 // used but never defined, so opening the tracker threw and blanked
@@ -407,14 +407,18 @@ check(reciterPickerSource.includes('VARIANT_NAMES')
   && existsSync(join(root, 'src/lib/reciterVariants.js'))
   && reciterPickerSource.includes('archival1967'),
   'recitation version list must stay for the named reciters in the audio library');
-// Share a dhikr / Hourly Light (Ali, 2026-12-30): drawn story
-// image (text, source, logo, tagline, rushd.day) through the
-// native share sheet — stories drop shared text — with text
-// share/copy fallback, on Hourly Light and all four dhikr
-// surfaces. The image module stays lazy so the initial bundle
-// does not carry it.
+// Share a dhikr / Hourly Light / Figure of the Day (Ali,
+// 2026-12-30): drawn story image (heading, text, source, logo,
+// tagline, rushd.day) through the native share sheet — stories
+// drop shared text — with text share/copy fallback, on Hourly
+// Light, Figure of the Day (name + summary + Greats source note)
+// and all four dhikr surfaces. The image module stays lazy so the
+// initial bundle does not carry it.
 check((appSource.match(/\{dhikrShare\((?:a|item)\)\}/g) ?? []).length === 4
   && appSource.includes("title={tr('lightOfHour')}")
+  && appSource.includes("title={tr('personOfDay')}")
+  && appSource.includes("heading={personName} text={personSummary} source={tr('greatsSourceNote')}")
+  && read('src/lib/shareImage.js').includes('headingFitted')
   && appSource.includes('shareLib.shareBody')
   && appSource.includes("import('./lib/shareImage.js')")
   && existsSync(join(root, 'src/lib/share.js'))
@@ -427,7 +431,16 @@ check((appSource.match(/\{dhikrShare\((?:a|item)\)\}/g) ?? []).length === 4
   && read('src/lib/shareImage.js').includes('rushd.day')
   && read('src/lib/shareImage.js').includes('icon-512.png')
   && referenceKeys.includes('share') && referenceKeys.includes('copied'),
-  'share image button must stay on Hourly Light and all dhikr surfaces, in all 15 languages');
+  'share image button must stay on Hourly Light, Figure of the Day and all dhikr surfaces, in all 15 languages');
+// Bottom bar (Ali, 2026-12-30): Tasbih beside Adhkar in the bottom
+// bar; Hisn al-Muslim inside More (tools group), still reachable
+// by global search and with a back button to More.
+check(appSource.includes("['adhkar', 'adhkar', 'adhkar'], ['tasbih', 'tasbih', 'beads'], ['more', 'more', 'more']")
+  && !appSource.includes("['hisn', 'hisn', 'hisn'], ['more'")
+  && appSource.includes("['hisn', 'hisn', 'hisn']")
+  && read('src/lib/moreSearch.js').includes("items: ['hisn', 'duas', 'adhan', 'qibla', 'greats']")
+  && appSource.includes("{ id: 'tasbih', label: tr('tasbih')"),
+  'Tasbih must stay in the bottom bar and Hisn inside More');
 // Sermons & lectures (Ali, 2026-12-30): Sheikh ibn Baz alone, by his
 // foundation's written permission — source named in the section and
 // on every item, complete recordings streamed from the official

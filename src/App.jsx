@@ -1090,7 +1090,7 @@ function DhikrVoiceButton({ tr, active, available, onToggle, labelKey = 'listenD
    first press; where file sharing is missing it falls back to
    sharing/copying the text. A real <button>, so the full-area
    counting tap never counts its press. */
-function ShareButton({ tr, title, text, source, dir }) {
+function ShareButton({ tr, title, heading, text, source, dir }) {
   const [copied, setCopied] = useState(false);
   const onShare = async () => {
     setCopied(false);
@@ -1098,16 +1098,16 @@ function ShareButton({ tr, title, text, source, dir }) {
     let result;
     try {
       const m = await import('./lib/shareImage.js');
-      result = await m.shareImageOrFallback({ title, text, source, app, dir });
+      result = await m.shareImageOrFallback({ title, heading, text, source, app, dir });
     } catch {
-      result = await shareLib.shareOrCopy({ title, text: shareLib.shareBody({ text, source, app }) });
+      result = await shareLib.shareOrCopy({ title, text: shareLib.shareBody({ heading, text, source, app }) });
     }
     setCopied(result === 'copied');
   };
   return (
     <>
-      <button type="button" className="adhkar-voice-btn share-btn"
-        aria-label={tr('share')} title={tr('share')} onClick={onShare}>
+      <button className="adhkar-voice-btn share-btn"
+        aria-label={tr('share')} onClick={onShare}>
         <Icon name="share" size={16} /> {tr('share')}
       </button>
       {copied && <span className="notice" role="status">{tr('copied')}</span>}
@@ -1221,7 +1221,7 @@ export default function App({ initialStrings = null } = {}) {
   const [tab, setTab] = useState(() => {
     try {
       const wanted = new URLSearchParams(window.location.search).get('tab');
-      return ['adhkar', 'quran', 'hisn', 'wird', 'more', 'adhan', 'notifications'].includes(wanted) ? wanted : 'home';
+      return ['adhkar', 'quran', 'hisn', 'tasbih', 'wird', 'more', 'adhan', 'notifications'].includes(wanted) ? wanted : 'home';
     } catch { return 'home'; }
   });
   const [now, setNow] = useState(new Date());
@@ -2183,6 +2183,9 @@ export default function App({ initialStrings = null } = {}) {
   const personIndex = GREATS.length ? dayOfYear() % GREATS.length : -1;
   const person = personIndex >= 0 ? GREATS[personIndex] : null;
   const personLocal = personIndex >= 0 ? contentLocale?.greats?.[personIndex] : null;
+  const personName = pick(personLocal ?? person, ['name', 'title']);
+  const personSummary = pick(personLocal ?? person, ['summary', 'bio', 'text']);
+  const [personLang, personDir] = personLocal ? [lang, contentDir] : ['ar', 'rtl'];
   const methodObj = METHODS.find((m) => m.id === effectiveMethod);
   const methodName = (lang === 'ar' && methodObj?.nameAr) ? methodObj.nameAr : (methodObj?.name ?? '');
   const autoMethodObj = METHODS.find((m) => m.id === autoMethodId);
@@ -3139,8 +3142,10 @@ export default function App({ initialStrings = null } = {}) {
   // secondary sections; the prayer hero always stays first.
   const homeCards = homeLayoutLib.normalizeHomeCards(store.homeCards);
   const homeCardLabels = { quick: tr('quickAccess'), goal: tr('dailyGoal'), ramadan: tr('ramadanCountdown'), wisdom: tr('lightOfHour'), person: tr('personOfDay') };
-  const nav = [['home', 'navHome', 'home'], ['wird', 'navWird', 'wird'], ['adhkar', 'navAdhkar', 'adhkar'], ['hisn', 'navHisn', 'hisn'], ['more', 'navMore', 'more']];
-  const moreItems = [['quran', 'quranWird', 'book'], ['khatmah', 'khatmahPlan', 'pages'], ['family', 'familyKhatmah', 'family'], ['tracker', 'prayerTracker', 'tracker'], ['ramadan', 'ramadanCalendar', 'moon'], ['audio', 'audioLibrary', 'headphones'], ['lectures', 'lectures', 'headphones'], ['todos', 'todos', 'todo'], ['tasbih', 'tasbih', 'beads'], ['duas', 'duas', 'heartHand'], ['adhan', 'adhanSection', 'minaret'], ['qibla', 'qibla', 'compass'], ['library', 'library', 'library'], ['greats', 'greats', 'star'], ['notifications', 'notifications', 'bell'], ['offline', 'offlinePacks', 'download'], ['trust', 'trustSources', 'hisn'], ['settings', 'settings', 'gear']];
+  // Bottom bar (Ali, 2026-12-30): Tasbih sits beside Adhkar where
+  // it is used most; Hisn al-Muslim moved inside More.
+  const nav = [['home', 'navHome', 'home'], ['wird', 'navWird', 'wird'], ['adhkar', 'adhkar', 'adhkar'], ['tasbih', 'tasbih', 'beads'], ['more', 'more', 'more']];
+  const moreItems = [['quran', 'quranWird', 'book'], ['khatmah', 'khatmahPlan', 'pages'], ['family', 'familyKhatmah', 'family'], ['tracker', 'prayerTracker', 'tracker'], ['ramadan', 'ramadanCalendar', 'moon'], ['audio', 'audioLibrary', 'headphones'], ['lectures', 'lectures', 'headphones'], ['todos', 'todos', 'todo'], ['hisn', 'hisn', 'hisn'], ['duas', 'duas', 'heartHand'], ['adhan', 'adhanSection', 'minaret'], ['qibla', 'qibla', 'compass'], ['library', 'library', 'library'], ['greats', 'greats', 'star'], ['notifications', 'notifications', 'bell'], ['offline', 'offlinePacks', 'download'], ['trust', 'trustSources', 'hisn'], ['settings', 'settings', 'gear']];
   const trust = lazyData.trust?.[lang] ?? lazyData.trust?.en ?? null;
   // Placeholder while a lazily loaded data section is on its way (or
   // failed): sections must never render their empty state — "no
@@ -3171,8 +3176,8 @@ export default function App({ initialStrings = null } = {}) {
   const globalSections = [
     { id: 'home', label: tr('navHome'), icon: 'home', aliases: labelAliases('navHome', ['prayerTimes', 'nextPrayer']) },
     { id: 'wird', label: tr('navWird'), icon: 'wird', aliases: labelAliases('navWird', ['wirdTitle', 'dailyGoal']) },
-    { id: 'adhkar', label: tr('navAdhkar'), icon: 'adhkar', aliases: labelAliases('navAdhkar', ['sabah', 'masa']) },
-    { id: 'hisn', label: tr('navHisn'), icon: 'hisn', aliases: labelAliases('navHisn', ['chapter']) },
+    { id: 'adhkar', label: tr('adhkar'), icon: 'adhkar', aliases: labelAliases('adhkar', ['sabah', 'masa']) },
+    { id: 'tasbih', label: tr('tasbih'), icon: 'beads', aliases: labelAliases('tasbih', ['addDhikr']) },
     { id: 'dedication', label: tr('dedicationTitle'), icon: 'heartHand', aliases: labelAliases('dedicationTitle', ['mercyTitle']) },
     ...moreItems.map(([id, label, icon]) => ({
       id, label: tr(label), icon,
@@ -3185,7 +3190,7 @@ export default function App({ initialStrings = null } = {}) {
         tracker: ['qadaTitle', 'last30Days'],
         ramadan: ['hijriCalendar', 'imsakia', 'fastingTracker'],
         todos: ['addTask'],
-        tasbih: ['addDhikr'],
+        hisn: ['chapter'],
         qibla: ['degrees'],
         library: ['bahtimi'],
         greats: ['personOfDay'],
@@ -3729,8 +3734,8 @@ export default function App({ initialStrings = null } = {}) {
               ),
               person: (
 <CollapsibleCard id="home-person" title={tr('personOfDay')} icon="star"
-            preview={person && !contentLocalePending ? pick(personLocal ?? person, ['name', 'title'], '') : ''}
-            previewLang={personLocal ? lang : 'ar'} previewDir={personLocal ? contentDir : 'rtl'}
+            preview={person && !contentLocalePending ? personName : ''}
+            previewLang={personLang} previewDir={personDir}
             open={homeCardIsOpen('person', false)} onToggle={() => toggleHomeCard('person', false)}>
             {contentLocalePending || (!person && lazyData.content !== 'error') ? (
               <LoadingState text={tr('loading')} />
@@ -3740,10 +3745,12 @@ export default function App({ initialStrings = null } = {}) {
             ) : (
               <>
                 <button className="personbtn" onClick={() => setPersonOpen(!personOpen)} aria-expanded={personOpen}>
-                  <h3 lang={personLocal ? lang : 'ar'} dir={personLocal ? contentDir : 'rtl'}>{pick(personLocal ?? person, ['name', 'title'], '')}</h3>
+                  <h3 lang={personLang} dir={personDir}>{personName}</h3>
                   <span>{personOpen ? tr('hide') : tr('readMore')} {personOpen ? '▴' : '▾'}</span>
                 </button>
-                {personOpen && <p className="summary" lang={personLocal ? lang : 'ar'} dir={personLocal ? contentDir : 'rtl'}>{pick(personLocal ?? person, ['summary', 'bio', 'text'], '')}</p>}
+                {personOpen && <p className="summary" lang={personLang} dir={personDir}>{personSummary}</p>}
+                <ShareButton tr={tr} title={tr('personOfDay')} dir={personDir}
+                  heading={personName} text={personSummary} source={tr('greatsSourceNote')} />
                 <button className="primary" onClick={() => { setOpenGreat(GREATS.indexOf(person)); setGreatsQuery(''); setTab('greats'); }}>{tr('greats')}</button>
               </>
             )}
@@ -3858,6 +3865,7 @@ export default function App({ initialStrings = null } = {}) {
           })}
         </section>))}
         {tab === 'hisn' && (lazyGate('hisn') ?? (hisnChapter === null ? (<section className="hisn-page" style={adhkarStyle}>
+          {backToMore}
           <section className="card feelings-card duas-card" id="duas-section" aria-label={tr('duas')}>
             <h2>{tr('duas')}</h2>
             <p className="notice">{tr('duasHint')}</p>
@@ -4146,7 +4154,7 @@ export default function App({ initialStrings = null } = {}) {
                 {group.items.map((id) => {
                   const item = moreItemById[id];
                   return item ? (
-                    <button key={id} className="tile" onClick={() => (id === 'duas' ? openDuas() : setTab(id))}>
+                    <button key={id} className="tile" onClick={() => openGlobalSection(id)}>
                       <Icon name={item.icon} size={28} /><span>{tr(item.label)}</span>
                     </button>
                   ) : null;
@@ -4789,7 +4797,6 @@ export default function App({ initialStrings = null } = {}) {
         {tab === 'tasbih' && (lazyGate('content') ?? (<section className="card center tasbih-screen tap-count"
           onClick={(e) => { if (hapticsLib.shouldCountTap(e)) bumpTasbih(); }}>
           <p className="sr-only" role="status" aria-live="polite">{countAnnounce}</p>
-          {backToMore}
           <h2>{tr('tasbih')}</h2>
           <select aria-label={tr('tasbih')} value={tasbihIdx} onChange={(e) => setStore((s) => ({ ...s, tasbih: { ...s.tasbih, idx: Number(e.target.value) } }))}>
             {tasbihAll.map((x, i) => <option key={`${i}-${x}`} value={i}>{x}{i < TASBIH_LIST.length && contentLocale?.tasbih?.[i] ? ` — ${contentLocale.tasbih[i]}` : ''}</option>)}
@@ -5161,7 +5168,7 @@ export default function App({ initialStrings = null } = {}) {
           <label className="row spread">{tr('madhab')}
             <select value={store.madhab ?? 'standard'} aria-label={tr('madhab')}
               onChange={(e) => setStore((s) => ({ ...s, madhab: e.target.value }))}>
-              <option value="auto">{tr('madhabAuto')} — {tr(autoMadhab === 'hanafi' ? 'madhabHanafi' : 'madhabStandard')}</option>
+              <option value="auto">{tr('autoMethod')} — {tr(autoMadhab === 'hanafi' ? 'madhabHanafi' : 'madhabStandard')}</option>
               <option value="standard">{tr('madhabStandard')}</option>
               <option value="hanafi">{tr('madhabHanafi')}</option>
             </select>

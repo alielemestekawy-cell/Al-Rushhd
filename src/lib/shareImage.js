@@ -77,10 +77,11 @@ function loadLogo(doc) {
 }
 
 /** Draw the story image and return the canvas. Header (logo),
- *  centred text + source, footer (tagline + rushd.day). The canvas
- *  grows past 9:16 only if a very long text needs it, so the text
- *  is never cut. */
-export async function drawShareImage({ text, source, app, dir = 'rtl', doc = globalThis.document } = {}) {
+ *  optional gold heading (Figure of the Day name), centred text +
+ *  source, footer (tagline + rushd.day). The canvas grows past
+ *  9:16 only if a very long text needs it, so the text is never
+ *  cut. */
+export async function drawShareImage({ heading, text, source, app, dir = 'rtl', doc = globalThis.document } = {}) {
   try {
     await doc.fonts?.load('84px "Amiri Quran"');
     await doc.fonts?.load('700 44px Amiri');
@@ -102,14 +103,24 @@ export async function drawShareImage({ text, source, app, dir = 'rtl', doc = glo
     return (s) => ctx.measureText(s).width;
   };
 
+  // Optional heading (Figure of the Day name): bold gold above the
+  // summary, shrunk to fit like the text so no name is ever cut.
+  const headingText = String(heading ?? '').trim();
+  const headingFontFor = (size) => `700 ${size}px Amiri, "Noto Naskh Arabic", "Traditional Arabic", serif`;
+  const headingFitted = headingText ? fitShareText(headingText, (size) => {
+    ctx.font = headingFontFor(size);
+    return (s) => ctx.measureText(s).width;
+  }, { maxWidth: textWidth, maxHeight: 300, maxSize: 76, minSize: 30 }) : null;
+  const headingH = headingFitted ? headingFitted.height + 40 : 0;
+
   const fitted = fitShareText(text, measureForSize, {
     maxWidth: textWidth,
-    maxHeight: SHARE_IMAGE_HEIGHT - headerH - footerH - (sourceText ? 170 : 60),
+    maxHeight: SHARE_IMAGE_HEIGHT - headerH - footerH - headingH - (sourceText ? 170 : 60),
   });
   ctx.font = `34px "Amiri Quran", Amiri, serif`;
   const sourceLines = sourceText ? wrapShareText(sourceText, (s) => ctx.measureText(s).width, textWidth) : [];
   const sourceH = sourceLines.length ? sourceLines.length * 52 + 44 : 0;
-  const H = Math.max(SHARE_IMAGE_HEIGHT, headerH + fitted.height + sourceH + footerH + 60);
+  const H = Math.max(SHARE_IMAGE_HEIGHT, headerH + headingH + fitted.height + sourceH + footerH + 60);
   canvas.width = W;
   canvas.height = H;
 
@@ -159,9 +170,20 @@ export async function drawShareImage({ text, source, app, dir = 'rtl', doc = glo
   }
 
   // The piece itself, centred in the space between header/footer.
-  const blockH = fitted.height + sourceH;
-  let y = headerH + Math.max(0, (H - headerH - footerH - blockH) / 2) + fitted.lineHeight / 2;
+  const blockH = headingH + fitted.height + sourceH;
+  let y = headerH + Math.max(0, (H - headerH - footerH - blockH) / 2);
   ctx.direction = dir === 'ltr' ? 'ltr' : 'rtl';
+  if (headingFitted) {
+    ctx.fillStyle = GOLD_BRIGHT;
+    ctx.font = headingFontFor(headingFitted.fontSize);
+    y += headingFitted.lineHeight / 2;
+    for (const line of headingFitted.lines) {
+      ctx.fillText(line, W / 2, y);
+      y += headingFitted.lineHeight;
+    }
+    y += 40 - headingFitted.lineHeight / 2;
+  }
+  y += fitted.lineHeight / 2;
   ctx.fillStyle = INK;
   ctx.font = fontFor(fitted.fontSize);
   for (const line of fitted.lines) {
@@ -209,8 +231,8 @@ function canvasToBlob(canvas) {
 }
 
 /** Generate the PNG file on-device. Injectable for tests. */
-export async function makeShareImageFile({ text, source, app, dir, doc } = {}) {
-  const canvas = await drawShareImage({ text, source, app, dir, doc });
+export async function makeShareImageFile({ heading, text, source, app, dir, doc } = {}) {
+  const canvas = await drawShareImage({ heading, text, source, app, dir, doc });
   const blob = await canvasToBlob(canvas);
   return new File([blob], 'rushd-share.png', { type: 'image/png' });
 }
@@ -224,11 +246,11 @@ export async function makeShareImageFile({ text, source, app, dir, doc } = {}) {
  * 'shared' | 'copied' | 'aborted' | 'failed'.
  */
 export async function shareImageOrFallback({
-  title, text, source, app, dir, nav = globalThis.navigator, doc, makeFile = makeShareImageFile,
+  title, heading, text, source, app, dir, nav = globalThis.navigator, doc, makeFile = makeShareImageFile,
 } = {}) {
-  const body = shareBody({ text, source, app });
+  const body = shareBody({ heading, text, source, app });
   try {
-    const file = await makeFile({ text, source, app, dir, doc });
+    const file = await makeFile({ heading, text, source, app, dir, doc });
     if (typeof nav?.canShare !== 'function' || !nav.canShare({ files: [file] })) {
       throw new Error('no-file-share');
     }
