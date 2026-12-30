@@ -8,15 +8,20 @@
 // vector pages of the Complex's printed mushaf. Arabic verse search
 // runs on-device over the Complex's imla'i spelling shipped beside
 // the text, so the Arabic text and search need no external service.
-// Meaning translations, Tafsir al-Muyassar and the verse-synced
-// recitation audio still come from AlQuran Cloud (unchanged in this
-// step); the 174-reciter library streams from MP3Quran URLs in
+// Meaning translations come from QuranEnc.com (one approved
+// translation per non-Arabic language, lib/quranEnc.js, loaded
+// lazily so its catalogue stays out of the initial bundle);
+// Tafsir al-Muyassar and the verse-synced recitation audio still
+// come from AlQuran Cloud; the 174-reciter library streams from MP3Quran URLs in
 // data/quran.js. When the user downloaded the offline Qur'an pack
 // (lib/offline.js), surahs are read from IndexedDB first.
 import { readDisposableCache, writeDisposableCache } from './storage.js';
 const mushafSurahUrl = (n) => `/quran/kfgqpc-hafs-v30/surah-${String(n).padStart(3, '0')}.json`;
-const EDITIONS = { ar: null, en: 'en.sahih', ur: 'ur.jalandhry', bn: 'bn.bengali', ml: 'ml.abdulhameed', hi: 'hi.farooq', fr: 'fr.hamidullah', es: 'es.cortes', tr: 'tr.diyanet', fa: 'fa.ayati', id: 'id.indonesian', ms: 'ms.basmeih', sw: 'sw.barwani', fil: null, ne: null };
-export const editionFor = (lang) => EDITIONS[lang] ?? null;
+const loadQuranEnc = () => import('./quranEnc.js');
+export async function translationMetaFor(lang) {
+  const m = await loadQuranEnc();
+  return m.translationFor(lang);
+}
 const cache = new Map();
 async function getJson(url) {
   if (cache.has(url)) return cache.get(url);
@@ -26,7 +31,7 @@ async function getJson(url) {
   cache.set(url, j);
   return j;
 }
-const SURAH_STORE = 'al-rushd-surahs-v4'; // v4: KFGQPC official text (v3 held the old AlQuran Cloud text)
+const SURAH_STORE = 'al-rushd-surahs-v5'; // v5: QuranEnc meaning translations (v4 held AlQuran Cloud translations)
 // Disposable cache sharing the localStorage quota with the user's
 // store: reads tolerate corruption, writes shrink to fit, and the
 // store write may evict it entirely (src/lib/storage.js).
@@ -44,26 +49,30 @@ export async function fetchSurah(number, lang) {
   // Offline-pack helpers are a lazy chunk (initial-bundle budget);
   // they are only needed when a surah is actually opened.
   const packed = await import('./offline.js')
-    .then((m) => m.readQuranPackSurah(number, lang, editionFor(lang)))
+    .then((m) => m.readQuranPackSurah(number, lang))
     .catch(() => null);
   if (packed) return packed;
   const key = number + ':' + lang;
   const stored = readSurahCache();
   if (Array.isArray(stored[key]) && stored[key].length) return stored[key];
-  const ed = editionFor(lang);
+  const enc = await loadQuranEnc().catch(() => null);
+  const meta = enc?.translationFor(lang) ?? null;
   // Arabic text is local and official; only the meaning translation
-  // (where the interface language has one) is fetched, and its
-  // failure must not blank the mushaf — the ayahs still show, with
-  // no translation, exactly as disclosed for Arabic/Filipino/Nepali.
+  // is fetched (QuranEnc, this surah only), and its failure must not
+  // blank the mushaf — the ayahs still show, with no translation.
   const [ayahs, translation] = await Promise.all([
     fetchLocalSurah(number),
-    ed
-      ? getJson(`https://api.alquran.cloud/v1/surah/${number}/${ed}`)
-        .then((j) => j.data?.ayahs ?? [])
+    meta
+      ? getJson(enc.quranEncSurahUrl(meta.key, number))
+        .then((j) => (j.result ?? []).map(enc.quranEncRow))
         .catch(() => [])
       : Promise.resolve([]),
   ]);
-  ayahs.forEach((a, i) => { a.translation = translation[i]?.text ?? ''; });
+  ayahs.forEach((a, i) => {
+    const row = translation.find((r) => r.ayah === a.n) ?? translation[i];
+    a.translation = row?.translation ?? '';
+    a.translationFootnotes = row?.footnotes ?? '';
+  });
   stored[key] = ayahs;
   writeDisposableCache(localStorage, SURAH_STORE, stored, 20);
   return ayahs;
@@ -74,18 +83,21 @@ export async function fetchSurah(number, lang) {
 // vowel/Uthmani marks and tatweel, which the imla'i text does not
 // carry), then with the common alef/ya spellings people type without
 // hamza — so «الرحمن» and «ٱلرَّحْمَٰنِ» both find their verses.
-// Nothing typed is sent anywhere for an Arabic search. Non-Arabic
-// queries still search the meaning-translation edition on AlQuran
-// Cloud (unchanged in this step); a 404 there means no matches.
+// Nothing typed is sent anywhere for an Arabic search.
 export const stripQuranMarks = (s) => String(s ?? '')
   .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u08F0-\u08F2\u0640]/g, '')
   .replace(/\s+/g, ' ')
   .trim();
+// Fold spellings people type to the Complex's imla'i spelling:
+// «السماوات» (with the alef people write) must find «السموات»
+// (2:255), «الرحمان» must find «الرحمن», ة/ه and ى/ي likewise.
+// Only the search copy is folded — verse text is never touched.
+export const foldArabicSearch = (s) => stripQuranMarks(s)
+  .replace(/[إأآٱىة]/g, (c) => (c === 'ى' ? 'ي' : c === 'ة' ? 'ه' : 'ا'))
+  .replace(/سماوات|رحمان/g, (w) => (w === 'سماوات' ? 'سموات' : 'رحمن'));
 const arabicSearchCandidates = (query) => {
   const base = stripQuranMarks(query);
-  const alef = base.replace(/[إأآٱ]/g, 'ا');
-  const alefYa = alef.replace(/ى/g, 'ي');
-  return [...new Set([base, alef, alefYa].filter(Boolean))];
+  return [...new Set([base, foldArabicSearch(query)].filter(Boolean))];
 };
 // Pure matcher over the shipped imla'i index ({ names, emlaey }),
 // exported so tests can prove search behaviour without a network.
@@ -97,7 +109,7 @@ export function searchArabicIndex(index, query, scope = 'all') {
     (index?.emlaey ?? []).forEach((list, si) => {
       if (only && si + 1 !== only) return;
       list.forEach((text, i) => {
-        if (!text.includes(candidate)) return;
+        if (!foldArabicSearch(text).includes(foldArabicSearch(candidate))) return;
         total += 1;
         if (results.length < 50) results.push({ surah: si + 1, surahName: index.names[si][0], ayah: i + 1, text });
       });
@@ -112,45 +124,24 @@ export async function searchVerses(query, lang, scope = 'all') {
     const index = await getJson('/quran/kfgqpc-hafs-v30/search-ar.json');
     return searchArabicIndex(index, query, scope);
   }
-  const ed = editionFor(lang) ?? 'en.sahih';
-  const where = scope === 'all' ? 'all' : String(Math.min(114, Math.max(1, Number(scope) || 0)) || 'all');
-  const candidate = String(query).trim();
-  if (!candidate) return { total: 0, queryUsed: '', results: [] };
-  let j;
-  try {
-    j = await getJson(`https://api.alquran.cloud/v1/search/${encodeURIComponent(candidate)}/${where}/${ed}`);
-  } catch (e) {
-    if (String(e?.message).includes('404')) return { total: 0, queryUsed: candidate, results: [] };
-    throw e;
-  }
-  const matches = (j.data?.matches ?? []).filter((m) =>
-    Number(m?.surah?.number) >= 1 && Number(m?.surah?.number) <= 114 && Number(m?.numberInSurah) >= 1);
-  return {
-    total: Number(j.data?.count) || matches.length,
-    queryUsed: candidate,
-    results: matches.slice(0, 50).map((m) => ({
-      surah: Number(m.surah.number), surahName: m.surah.name,
-      ayah: Number(m.numberInSurah), text: m.text,
-    })),
-  };
+  // Non-Arabic queries search the QuranEnc meaning translation of
+  // the interface language on-device (lazy catalogue module).
+  const enc = await loadQuranEnc();
+  return enc.searchQuranEncVerses(query, lang, scope, getJson, cache);
 }
 export const reciterSurahUrl = (reciter, surah) =>
   `${reciter.server}${String(surah).padStart(3, '0')}.mp3`;
 
 // Ayah tap ("لمسة آية", fifth P0): Tafsir al-Muyassar (edition
-// ar.muyassar) plus the meaning translation in the interface language,
-// both from AlQuran Cloud (Islamic Network), keyless public API —
-// unchanged in the Madinah-mushaf step, which replaced only the
-// Arabic mushaf text/font/search source with the Complex's own. The Muyassar
-// tafsir is Arabic-only in this source, and Filipino/Nepali have no
-// meaning translation there (EDITIONS above is null for them); the UI
-// discloses both instead of inventing a translation. Edition names
-// shown to the user come from the API response itself, so attribution
-// always matches the edition actually served. Only the tapped ayah is
-// fetched; results are cached on the device (latest 60) so re-tapping
-// works offline.
+// ar.muyassar from AlQuran Cloud, Arabic-only in that source) plus
+// the meaning translation in the interface language from QuranEnc
+// (all 14 non-Arabic languages, Filipino and Nepali included),
+// shown with its title, publisher, version and QuranEnc.com source
+// under QuranEnc's republishing terms. Only the tapped ayah is
+// fetched; results are cached on the device (latest 60) so
+// re-tapping works offline.
 export const TAFSIR_EDITION = 'ar.muyassar';
-const INSIGHT_STORE = 'al-rushd-ayah-insights-v1';
+const INSIGHT_STORE = 'al-rushd-ayah-insights-v2'; // v2: QuranEnc translations
 function readInsightCache() { return readDisposableCache(localStorage, INSIGHT_STORE); }
 export async function fetchAyahInsight(surah, ayah, lang) {
   const s = Math.min(114, Math.max(1, Number(surah) || 0));
@@ -159,22 +150,30 @@ export async function fetchAyahInsight(surah, ayah, lang) {
   const key = `${s}:${a}:${lang}`;
   const stored = readInsightCache();
   if (stored[key]?.tafsir) return stored[key];
-  const ed = editionFor(lang);
-  const editions = ed ? `${TAFSIR_EDITION},${ed}` : TAFSIR_EDITION;
-  const j = await getJson(`https://api.alquran.cloud/v1/ayah/${s}:${a}/editions/${editions}`);
+  const enc = await loadQuranEnc().catch(() => null);
+  const meta = enc?.translationFor(lang) ?? null;
+  const [j, translationRow] = await Promise.all([
+    getJson(`https://api.alquran.cloud/v1/ayah/${s}:${a}/editions/${TAFSIR_EDITION}`),
+    meta
+      ? getJson(enc.quranEncAyahUrl(meta.key, s, a))
+        .then((r) => enc.quranEncRow(r.result))
+        .catch(() => null)
+      : Promise.resolve(null),
+  ]);
   const rows = Array.isArray(j.data) ? j.data : [];
-  const byEdition = (id) => rows.find((r) => r?.edition?.identifier === id) ?? null;
-  const tafsirRow = byEdition(TAFSIR_EDITION) ?? rows[0] ?? null;
-  const translationRow = ed ? byEdition(ed) : null;
+  const tafsirRow = rows.find((r) => r?.edition?.identifier === TAFSIR_EDITION) ?? rows[0] ?? null;
   const insight = {
     surah: s, ayah: a, lang,
     tafsir: String(tafsirRow?.text ?? '').trim(),
     tafsirEdition: tafsirRow?.edition?.identifier ?? TAFSIR_EDITION,
     tafsirEditionName: tafsirRow?.edition?.name ?? tafsirRow?.edition?.englishName ?? '',
-    translation: String(translationRow?.text ?? '').trim(),
-    translationEdition: translationRow?.edition?.identifier ?? ed ?? '',
-    translationEditionName: translationRow?.edition?.englishName ?? translationRow?.edition?.name ?? '',
-    translationAvailable: Boolean(ed && translationRow?.text),
+    translation: translationRow?.translation ?? '',
+    translationFootnotes: translationRow?.footnotes ?? '',
+    translationEdition: meta?.key ?? '',
+    translationEditionName: meta?.title ?? '',
+    translationPublisher: meta?.publisher ?? '',
+    translationVersion: meta?.version ?? '',
+    translationAvailable: Boolean(meta && translationRow?.translation),
   };
   if (!insight.tafsir) throw new Error('no-tafsir');
   stored[key] = insight;

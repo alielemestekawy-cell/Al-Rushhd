@@ -2,9 +2,9 @@
 // source is the official King Fahd Glorious Quran Printing Complex
 // (KFGQPC) Unicode Hafs data/font v3.0, shipped locally. These tests
 // pin the shipped data's completeness and stop the old AlQuran Cloud
-// Arabic-text source from creeping back. Meaning translations,
-// tafsir and synced recitation intentionally still use AlQuran Cloud
-// in this step (QuranEnc is a separate, later step).
+// Arabic-text source from creeping back. Meaning translations come
+// from QuranEnc (tests/quranenc.test.mjs); tafsir and synced
+// recitation intentionally still use AlQuran Cloud.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
@@ -92,8 +92,8 @@ test('Arabic text/search no longer come from AlQuran Cloud', () => {
   assert.match(api, /searchArabicIndex/);
   assert.match(offline, /kfgqpc-hafs-v30\/surah-/);
   // Cache stores bumped so devices drop the old text/pack.
-  assert.match(api, /al-rushd-surahs-v4/);
-  assert.match(offline, /quran-pack-v2/);
+  assert.match(api, /al-rushd-surahs-v5/);
+  assert.match(offline, /quran-pack-v3/);
   assert.match(offline, /source !== 'kfgqpc-hafs-v30'|source: 'kfgqpc-hafs-v30'/);
 });
 
@@ -120,6 +120,7 @@ test('trust page names the Complex source and its limit in all 15 languages', as
     const body = page.sections[0][1];
     assert.match(body, /3\.0/, `trust.${code} must name the KFGQPC version`);
     assert.match(body, /604/, `trust.${code} must state the app's own 604-page layout`);
-    assert.match(body, /AlQuran Cloud/, `trust.${code} must keep disclosing translation/recitation source`);
+    assert.match(body, /QuranEnc\.com/, `trust.${code} must name the QuranEnc translation source`);
+    assert.match(body, /AlQuran Cloud/, `trust.${code} must keep disclosing tafsir/recitation source`);
   }
 });

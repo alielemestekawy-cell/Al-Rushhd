@@ -20,7 +20,7 @@
  *   No tracking or analytics here: this file only caches app files on-device.
  */
 
-const VERSION = "ar-rushd-v18";
+const VERSION = "ar-rushd-v19";
 const STATIC_CACHE = `${VERSION}-static`;
 const RUNTIME_CACHE = `${VERSION}-runtime`;
 
@@ -249,6 +249,27 @@ self.addEventListener("fetch", (event) => {
   // offline Qur'an pack lives in IndexedDB, and caching search replies
   // could serve stale results.
   if (url.hostname === "api.alquran.cloud" || url.hostname.endsWith("open-meteo.com")) return;
+
+  // ترجمات معاني QuranEnc: الشبكة أولًا حتى تصل أحدث نسخة من المصدر،
+  // وعند انقطاعها آخر نسخة محفوظة على الجهاز.
+  // QuranEnc meaning translations: network first so the source's
+  // latest version is served, cached copy only when offline.
+  if (url.hostname === "quranenc.com") {
+    event.respondWith(
+      fetch(request)
+        .then(async (response) => {
+          if (response && response.ok) {
+            try {
+              const cache = await caches.open(RUNTIME_CACHE);
+              await cache.put(request, response.clone());
+            } catch { /* serve anyway */ }
+          }
+          return response;
+        })
+        .catch(async () => (await caches.match(request)) || Response.error())
+    );
+    return;
+  }
 
   // موارد خارجية غير صوتية (خطوط مثلًا): كاش مع تحديث في الخلفية
   // Non-audio cross-origin resources (e.g. fonts): stale-while-revalidate

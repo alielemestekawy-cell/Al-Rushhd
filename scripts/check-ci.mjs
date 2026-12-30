@@ -302,7 +302,7 @@ check(bundles.ar.adhkarVoiceNote.includes('استمع للمعنى')
   && bundles.en.adhkarVoiceNote.includes('Listen to meaning'),
   'adhkar voice note must disclose the generated meaning voice');
 const swSource = read('public/sw.js');
-check(swSource.includes('audio\\/meaning') && swSource.includes('ar-rushd-v18'),
+check(swSource.includes('audio\\/meaning') && swSource.includes('ar-rushd-v19'),
   'service worker must cache meaning voice on play (never precache)');
 // Approved full-logo identity (Ali, 2026-12-29): PWA/favicon/
 // apple-touch/share icons carry the complete logo picture, and the
@@ -326,7 +326,7 @@ for (const [name, source] of [['index.html', read('index.html')],
   check(!/\/(?:icons\/(?:icon-192|icon-512|maskable-512|apple-touch-icon)\.png|favicon\.svg|og-image\.png|manifest\.webmanifest)["']/.test(source),
     `${name} has an unversioned icon/manifest reference (needs ?v=2)`);
 }
-check(read('src/lib/offline.js').includes('ar-rushd-v18'),
+check(read('src/lib/offline.js').includes('ar-rushd-v19'),
   'offline cache version must match the service worker');
 // Prayer tracker blank page (Ali, 2026-12-29): trackerDateObj was
 // used but never defined, so opening the tracker threw and blanked
@@ -554,8 +554,9 @@ check(smallTargets.length === 0, `CSS min-height below 44px found: ${smallTarget
 
 // Madinah mushaf (2026-12-30): Arabic mushaf text/font/search are the
 // official KFGQPC Unicode Hafs v3.0 data/font shipped locally; the
-// old AlQuran Cloud Arabic editions must not return (translations,
-// tafsir and synced recitation still use AlQuran Cloud this step).
+// old AlQuran Cloud Arabic editions must not return. Meaning
+// translations are QuranEnc (below); tafsir and synced recitation
+// still use AlQuran Cloud.
 {
   const quranApi = read('src/lib/quranApi.js');
   const offline = read('src/lib/offline.js');
@@ -573,6 +574,26 @@ check(smallTargets.length === 0, `CSS min-height below 44px found: ${smallTarget
   check(swSource.includes('/fonts/kfgqpc_hafs_v30.ttf')
     && offline.includes('/fonts/kfgqpc_hafs_v30.ttf'),
   'service worker and offline core pack must precache the KFGQPC font');
+}
+
+// QuranEnc meaning translations (2026-12-30): one approved
+// translation per non-Arabic language (Filipino/Nepali included),
+// unmodified with footnotes and title/publisher/version attribution;
+// the catalogue stays lazy, the service worker is network-first for
+// QuranEnc so updates arrive, and the version-check script ships.
+{
+  const quranApi = read('src/lib/quranApi.js');
+  check(existsSync(join(root, 'src/lib/quranEnc.js'))
+    && existsSync(join(root, 'scripts/check-quranenc-translations.mjs'))
+    && quranApi.includes("import('./quranEnc.js')")
+    && !quranApi.includes("from './quranEnc.js'")
+    && appSource.includes('translationMeta.title')
+    && appSource.includes('translationFootnotes')
+    && swSource.includes('quranenc.com'),
+  'QuranEnc translations must stay lazy, attributed, and network-first');
+  for (const edition of ['en.sahih', 'ur.jalandhry', 'sw.barwani']) {
+    check(!quranApi.includes(edition), `${edition} must not return as a meaning translation`);
+  }
 }
 
 // 4) Initial bundle budget. Lazy Hisn/content/trust/language chunks are

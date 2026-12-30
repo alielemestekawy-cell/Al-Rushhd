@@ -266,6 +266,7 @@ input[type=time],input[type=date],input[type=text]{
 .mushafbar button{min-height:44px}
 .mushafbar input[type=number]{width:84px;padding:11px;border:1px solid var(--ls);border-radius:14px;background:var(--bg2);color:var(--ink);min-height:44px}
 .translation{line-height:1.9;color:var(--muted)}
+.translation-footnotes{white-space:pre-line}
 .todo-filter{grid-template-columns:repeat(3,1fr)}
 .taskdone{text-decoration:line-through;color:var(--muted)}
 .reminderrow.overdue{border-color:#c96a5a}

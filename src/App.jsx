@@ -1290,6 +1290,7 @@ export default function App({ initialStrings = null } = {}) {
   const [offlineError, setOfflineError] = useState(false);
   const [surah, setSurah] = useState(null);
   const [ayahs, setAyahs] = useState([]);
+  const [translationMeta, setTranslationMeta] = useState(null); // QuranEnc title/publisher/version for attribution
   const [quranState, setQuranState] = useState('');
   const [verseQuery, setVerseQuery] = useState('');
   const [verseResults, setVerseResults] = useState([]);
@@ -2482,9 +2483,12 @@ export default function App({ initialStrings = null } = {}) {
     stopSync(); closeAyahInsight();
     setSurah(n); setTargetAyah(target); setMushafGroup(groupOfAyah(target)); setPageTurn(''); setQuranState('loading'); setAyahs([]);
     try {
-      const list = await quranApi.fetchSurah(n, lang);
+      const [list, meta] = await Promise.all([
+        quranApi.fetchSurah(n, lang),
+        quranApi.translationMetaFor(lang).catch(() => null),
+      ]);
       if (surahReqRef.current !== req) return; // a newer surah open won
-      setAyahs(list); setQuranState('');
+      setAyahs(list); setTranslationMeta(meta); setQuranState('');
       // Only a surah that actually loaded becomes the resume point; a
       // failed open never overwrites where the reader left off.
       saveLastRead(n, target, list);
@@ -4375,21 +4379,27 @@ export default function App({ initialStrings = null } = {}) {
                   <h4>{tr('tafsirMuyassar')}</h4>
                   {lang !== 'ar' && <p className="notice">{tr('tafsirArabicOnly')}</p>}
                   <p className="insight-tafsir" lang="ar" dir="rtl">{ayahInsight.data.tafsir}</p>
-                  <p className="source">{tr('insightSource').replace('{edition}', ayahInsight.data.tafsirEditionName ? `${ayahInsight.data.tafsirEditionName} (${ayahInsight.data.tafsirEdition})` : ayahInsight.data.tafsirEdition)}</p>
+                  <p className="source">{tr('insightSource').replace('{edition}', `AlQuran Cloud — ${ayahInsight.data.tafsirEditionName ? `${ayahInsight.data.tafsirEditionName} (${ayahInsight.data.tafsirEdition})` : ayahInsight.data.tafsirEdition}`)}</p>
                   <h4>{tr('meaningTranslation')}</h4>
                   {lang === 'ar' ? <p className="notice">{tr('translationArabicOriginal')}</p>
                     : ayahInsight.data.translationAvailable ? (<>
                       <p className="translation" dir={dirOf(lang)}>{ayahInsight.data.translation}</p>
-                      <p className="source">{tr('insightSource').replace('{edition}', ayahInsight.data.translationEditionName ? `${ayahInsight.data.translationEditionName} (${ayahInsight.data.translationEdition})` : ayahInsight.data.translationEdition)}</p>
+                      {ayahInsight.data.translationFootnotes && <p className="source translation-footnotes" dir={dirOf(lang)}>{ayahInsight.data.translationFootnotes}</p>}
+                      <p className="source">{tr('insightSource').replace('{edition}', `QuranEnc.com — ${ayahInsight.data.translationEditionName} · ${ayahInsight.data.translationPublisher} · v${ayahInsight.data.translationVersion}`)}</p>
                     </>)
                     : <p className="notice">{tr('translationUnavailable')}</p>}
                 </>)}
               </section>
             )}
-            {ayahs.slice(mushafGroup * MUSHAF_GROUP_SIZE, mushafGroup * MUSHAF_GROUP_SIZE + MUSHAF_GROUP_SIZE).some((a) => a.translation) &&
-              ayahs.slice(mushafGroup * MUSHAF_GROUP_SIZE, mushafGroup * MUSHAF_GROUP_SIZE + MUSHAF_GROUP_SIZE).map((a) => a.translation && (
-              <p key={a.n} className={`translation${ayahMenuLib.isAyahDimmed({ enabled: store.hideOtherAyahs, playingAyah, ayah: a.n }) ? ' dimmed' : ''}${hifzHidden(a) ? ' hifz-hidden' : ''}`} aria-hidden={hifzHidden(a) || undefined}><strong>{fmtNum(lang, a.n)}.</strong> {a.translation}</p>
-            ))}
+            {ayahs.slice(mushafGroup * MUSHAF_GROUP_SIZE, mushafGroup * MUSHAF_GROUP_SIZE + MUSHAF_GROUP_SIZE).some((a) => a.translation) && (<>
+              {translationMeta && <p className="source">{tr('meaningTranslation')} · {tr('insightSource').replace('{edition}', `QuranEnc.com — ${translationMeta.title} · ${translationMeta.publisher} · v${translationMeta.version}`)}</p>}
+              {ayahs.slice(mushafGroup * MUSHAF_GROUP_SIZE, mushafGroup * MUSHAF_GROUP_SIZE + MUSHAF_GROUP_SIZE).map((a) => a.translation && (
+              <div key={a.n}>
+                <p className={`translation${ayahMenuLib.isAyahDimmed({ enabled: store.hideOtherAyahs, playingAyah, ayah: a.n }) ? ' dimmed' : ''}${hifzHidden(a) ? ' hifz-hidden' : ''}`} dir={dirOf(lang)} aria-hidden={hifzHidden(a) || undefined}><strong>{fmtNum(lang, a.n)}.</strong> {a.translation}</p>
+                {a.translationFootnotes && <p className={`source translation-footnotes${hifzHidden(a) ? ' hifz-hidden' : ''}`} dir={dirOf(lang)} aria-hidden={hifzHidden(a) || undefined}>{a.translationFootnotes}</p>}
+              </div>
+              ))}
+            </>)}
             {ayahs.length > MUSHAF_GROUP_SIZE && (() => {
               const totalGroups = Math.ceil(ayahs.length / MUSHAF_GROUP_SIZE);
               const g = Math.min(mushafGroup, totalGroups - 1);
@@ -5041,9 +5051,8 @@ export default function App({ initialStrings = null } = {}) {
           <article className="card offline-card">
             <h3>{tr('offlineQuran')}</h3>
             <p>{tr('offlineQuranDesc')}</p>
-            {!quranApi.editionFor(lang) && lang !== 'ar' && <p className="notice">{tr('offlineNoTranslation')}</p>}
             <p className="offline-status">
-              {offlineState?.quran && offlineLibState?.packServes(offlineState.quran, lang, quranApi.editionFor(lang))
+              {offlineState?.quran && offlineLibState?.packServes(offlineState.quran, lang)
                 ? `✓ ${tr('offlineReady')} · ${fmtNum(lang, offlineState.quran.surahCount)} ${tr('surahs')} · ${fmtNum(lang, offlineState.quran.ayahCount)} ${tr('ayahs')}`
                 : offlineState?.quran
                   ? tr('offlineOtherLanguage')
@@ -5055,7 +5064,7 @@ export default function App({ initialStrings = null } = {}) {
             ) : null}
             <div className="row offline-actions">
               <button className="primary" disabled={offlineBusy !== '' || offlineState?.online === false}
-                onClick={() => runOffline('quran', () => loadOffline().then((m) => m.downloadQuranPack({ lang, edition: quranApi.editionFor(lang) })))}>
+                onClick={() => runOffline('quran', () => loadOffline().then((m) => m.downloadQuranPack({ lang })))}>
                 {offlineBusy === 'quran' ? tr('offlineDownloading') : tr('offlineDownload')}
               </button>
               {offlineState?.quran && (

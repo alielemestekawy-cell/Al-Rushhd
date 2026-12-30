@@ -9,9 +9,9 @@
 //    worker (public/sw.js) precaches on install, so the two agree.
 // 2. Qur'an text pack — all 114 surahs (6,236 ayahs) of the official
 //    KFGQPC Unicode Hafs text (the same local files the mushaf reader
-//    uses, public/quran/kfgqpc-hafs-v30/) plus the meaning
-//    translation of the interface language when AlQuran Cloud has
-//    one. Stored in IndexedDB because localStorage quotas cannot
+//    uses, public/quran/kfgqpc-hafs-v30/) plus the QuranEnc meaning
+//    translation of the interface language (all 14 non-Arabic
+//    languages). Stored in IndexedDB because localStorage quotas cannot
 //    hold the full text reliably.
 //
 // Honest limits (also shown in the UI): recitation/adhan audio is
@@ -20,7 +20,7 @@
 // may evict stored data under storage pressure, especially on iOS —
 // requesting persistent storage helps but is the browser's decision.
 
-export const OFFLINE_VERSION = 'ar-rushd-v18';
+export const OFFLINE_VERSION = 'ar-rushd-v19';
 export const STATIC_CACHE = `${OFFLINE_VERSION}-static`;
 export const RUNTIME_CACHE = `${OFFLINE_VERSION}-runtime`;
 
@@ -152,8 +152,8 @@ export async function deleteCorePack({ cachesImpl = hasCaches() ? caches : null 
 /* Qur'an text pack (IndexedDB)                                        */
 /* ------------------------------------------------------------------ */
 const QURAN_DB = 'al-rushd-offline';
-const QURAN_KEY = 'quran-pack-v2'; // v2: KFGQPC official text (v1 held the old AlQuran Cloud text)
-export const QURAN_API = 'https://api.alquran.cloud/v1';
+const QURAN_KEY = 'quran-pack-v3'; // v3: QuranEnc translations (v2 held AlQuran Cloud translations)
+import { translationFor, quranEncSurahUrl, quranEncRow } from './quranEnc.js';
 
 function idbOpen(indexedDBImpl) {
   return new Promise((resolve, reject) => {
@@ -197,6 +197,7 @@ export function buildQuranPack(arabicData, translationData, { lang, edition } = 
   const arSurahs = arabicData?.surahs;
   if (!Array.isArray(arSurahs) || arSurahs.length !== 114) throw new Error('bad-quran-data');
   const trSurahs = Array.isArray(translationData?.surahs) ? translationData.surahs : [];
+  const trRows = Array.isArray(translationData) ? translationData : null;
   const surahs = {};
   let ayahCount = 0;
   for (const s of arSurahs) {
@@ -205,20 +206,27 @@ export function buildQuranPack(arabicData, translationData, { lang, edition } = 
       throw new Error('bad-quran-data');
     }
     const trAyahs = trSurahs.find((x) => Number(x?.number) === number)?.ayahs ?? [];
-    surahs[number] = s.ayahs.map((a, i) => ({
-      n: Number(a.numberInSurah),
-      global: Number(a.number),
-      text: String(a.text ?? ''),
-      page: a.page ?? null,
-      juz: a.juz ?? null,
-      translation: String(trAyahs[i]?.text ?? ''),
-    }));
+    surahs[number] = s.ayahs.map((a, i) => {
+      const row = trRows
+        ? trRows.find((r) => r.surah === number && r.ayah === Number(a.numberInSurah))
+        : null;
+      return {
+        n: Number(a.numberInSurah),
+        global: Number(a.number),
+        text: String(a.text ?? ''),
+        page: a.page ?? null,
+        juz: a.juz ?? null,
+        translation: String(row?.translation ?? trAyahs[i]?.text ?? ''),
+        translationFootnotes: String(row?.footnotes ?? ''),
+      };
+    });
     ayahCount += surahs[number].length;
   }
   if (ayahCount !== 6236) throw new Error('bad-quran-data');
   return {
-    version: 2,
+    version: 3,
     source: 'kfgqpc-hafs-v30',
+    translationSource: edition ? 'QuranEnc.com' : null,
     lang: lang ?? 'ar',
     edition: edition ?? null,
     downloadedAt: Date.now(),
@@ -248,22 +256,23 @@ function packCounts(pack) {
 export const quranPackMeta = (pack) => (pack ? {
   lang: pack.lang,
   edition: pack.edition ?? null,
+  source: pack.source ?? null,
+  translationSource: pack.translationSource ?? null,
+  translationTitle: pack.translationTitle ?? null,
+  translationVersion: pack.translationVersion ?? null,
   downloadedAt: pack.downloadedAt ?? null,
   ...packCounts(pack),
   bytes: pack.bytes ?? null,
 } : null);
 
-// Download the full text. `edition` is the meaning-translation
-// edition for the interface language (null for Arabic/Filipino/
-// Nepali in this source — disclosed in the UI, never invented).
-export async function downloadQuranPack({ lang = 'ar', edition = null, onProgress, fetchImpl = fetch, indexedDBImpl = defaultIdb() } = {}) {
+// Download the full text with the QuranEnc meaning translation of
+// the interface language (Arabic needs none). The translation is
+// fetched surah by surah from QuranEnc and stored unmodified with
+// its footnotes, title and version.
+export async function downloadQuranPack({ lang = 'ar', onProgress, fetchImpl = fetch, indexedDBImpl = defaultIdb() } = {}) {
   if (!indexedDBImpl) throw new Error('no-indexeddb');
-  const getEdition = async (id) => {
-    const r = await fetchImpl(`${QURAN_API}/quran/${id}`);
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    const j = await r.json();
-    return j.data;
-  };
+  const meta = translationFor(lang);
+  const edition = meta?.key ?? null;
   onProgress?.('arabic');
   // Arabic text: the app's own official KFGQPC per-surah files
   // (same origin), fetched in small batches — never AlQuran Cloud.
@@ -287,12 +296,28 @@ export async function downloadQuranPack({ lang = 'ar', edition = null, onProgres
   }
   const arabic = { surahs };
   let translation = null;
-  if (edition) {
+  if (meta) {
     onProgress?.('translation');
-    translation = await getEdition(edition);
+    translation = [];
+    for (let first = 1; first <= 114; first += 8) {
+      const batch = await Promise.all(
+        Array.from({ length: Math.min(8, 115 - first) }, async (_, i) => {
+          const r = await fetchImpl(quranEncSurahUrl(meta.key, first + i));
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          const j = await r.json();
+          return (j.result ?? []).map(quranEncRow);
+        }),
+      );
+      translation.push(...batch.flat());
+    }
+    if (translation.length !== 6236 || translation.some((r) => !r.translation)) {
+      throw new Error('bad-translation-data');
+    }
   }
   onProgress?.('saving');
   const pack = buildQuranPack(arabic, translation, { lang, edition });
+  pack.translationTitle = meta?.title ?? null;
+  pack.translationVersion = meta?.version ?? null;
   pack.bytes = new Blob([JSON.stringify(pack)]).size;
   await idbPut(indexedDBImpl, QURAN_KEY, pack);
   return quranPackMeta(pack);
@@ -313,30 +338,30 @@ export async function getQuranPackMeta(options = {}) {
 }
 
 // A pack serves a request when it is complete (114 surahs / 6,236
-// ayahs, counted — not assumed) and either:
-// - no translation edition is asked for (`edition` null: Arabic, and
-//   Filipino/Nepali, which have no meaning translation in this
-//   source — the Arabic text alone is exactly what was disclosed
-//   and downloaded for them), or
-// - it carries that language's translation edition.
-// Works for a full pack and for its meta object, so the offline
-// screen's "ready" state is the same test the reader applies.
-export function packServes(pack, lang, edition) {
+// ayahs, counted — not assumed), carries the official KFGQPC text,
+// and either no translation is asked for (Arabic) or it carries
+// that language's QuranEnc translation. Works for a full pack and
+// for its meta object, so the offline screen's "ready" state is
+// the same test the reader applies.
+export function packServes(pack, lang) {
   if (!pack || pack.source !== 'kfgqpc-hafs-v30') return false;
   const { surahCount, ayahCount } = packCounts(pack);
   if (surahCount !== 114 || ayahCount !== 6236) return false;
-  if (!edition) return true;
-  return pack.edition === edition;
+  const meta = translationFor(lang);
+  if (!meta) return true;
+  return pack.edition === meta.key && pack.translationSource === 'QuranEnc.com';
 }
 
-export async function readQuranPackSurah(number, lang, edition, options = {}) {
+export async function readQuranPackSurah(number, lang, options = {}) {
   const pack = await getQuranPack(options);
-  if (!packServes(pack, lang, edition)) return null;
+  if (!packServes(pack, lang)) return null;
   const ayahs = pack.surahs?.[Number(number)];
   if (!Array.isArray(ayahs) || !ayahs.length) return null;
-  // Arabic-only request (ar/fil/ne): never leak another language's
-  // translation that happens to be stored in the pack.
-  return edition ? ayahs : ayahs.map((a) => ({ ...a, translation: '' }));
+  // Arabic-only request: never leak another language's translation
+  // that happens to be stored in the pack.
+  return translationFor(lang)
+    ? ayahs
+    : ayahs.map((a) => ({ ...a, translation: '', translationFootnotes: '' }));
 }
 
 export async function deleteQuranPack({ indexedDBImpl = defaultIdb() } = {}) {
