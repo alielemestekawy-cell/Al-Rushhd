@@ -400,19 +400,27 @@ check(reciterPickerSource.includes('VARIANT_NAMES')
   && existsSync(join(root, 'src/lib/reciterVariants.js'))
   && reciterPickerSource.includes('archival1967'),
   'recitation version list must stay for the named reciters in the audio library');
-// Share a dhikr / Hourly Light (Ali, 2026-12-30): native share
-// sheet (WhatsApp/Facebook/statuses) with copy fallback, on Hourly
-// Light and all four dhikr surfaces; the shared text carries the
-// dhikr, its source, the tagline and rushd.day.
+// Share a dhikr / Hourly Light (Ali, 2026-12-30): drawn story
+// image (text, source, logo, tagline, rushd.day) through the
+// native share sheet — stories drop shared text — with text
+// share/copy fallback, on Hourly Light and all four dhikr
+// surfaces. The image module stays lazy so the initial bundle
+// does not carry it.
 check((appSource.match(/\{dhikrShare\((?:a|item)\)\}/g) ?? []).length === 4
   && appSource.includes("title={tr('lightOfHour')}")
   && appSource.includes('shareLib.shareBody')
+  && appSource.includes("import('./lib/shareImage.js')")
   && existsSync(join(root, 'src/lib/share.js'))
+  && existsSync(join(root, 'src/lib/shareImage.js'))
   && read('src/lib/share.js').includes("SHARE_URL = 'https://rushd.day'")
   && read('src/lib/share.js').includes('nav.share')
   && read('src/lib/share.js').includes('clipboard.writeText')
+  && read('src/lib/shareImage.js').includes('canShare')
+  && read('src/lib/shareImage.js').includes('files: [file]')
+  && read('src/lib/shareImage.js').includes('rushd.day')
+  && read('src/lib/shareImage.js').includes('icon-512.png')
   && referenceKeys.includes('share') && referenceKeys.includes('copied'),
-  'share button must stay on Hourly Light and all dhikr surfaces, in all 15 languages');
+  'share image button must stay on Hourly Light and all dhikr surfaces, in all 15 languages');
 check(!appSource.includes('IbtihalatSection') && !appSource.includes("'ibtihalat'")
   && !read('src/lib/moreSearch.js').includes("'ibtihalat'")
   && !existsSync(join(root, 'src/components/IbtihalatSection.jsx'))

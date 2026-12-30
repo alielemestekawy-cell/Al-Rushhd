@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { SHARE_URL, shareBody, shareOrCopy } from '../src/lib/share.js';
+import { fitShareText, shareImageOrFallback, wrapShareText } from '../src/lib/shareImage.js';
 import { shouldCountTap } from '../src/lib/haptics.js';
 
 test('shared body is the dhikr, its source and the app tagline', () => {
@@ -45,8 +46,75 @@ test('share button exists on Hourly Light and every dhikr surface, and its press
   assert.equal((app.match(/\{dhikrShare\((?:a|item)\)\}/g) ?? []).length, 4);
   assert.ok(app.includes("title={tr('lightOfHour')}"), 'Hourly Light share button missing');
   assert.ok(app.includes('className="adhkar-voice-btn share-btn"'), 'share button must be a real button');
+  assert.ok(app.includes("import('./lib/shareImage.js')"), 'share image module must lazy-load');
   // A press on any button (the share button included) is a control
   // tap, so the full-area counter must not count it.
   const buttonTarget = { closest: (sel) => (sel.includes('button') ? {} : null) };
   assert.equal(shouldCountTap({ target: buttonTarget, button: 0 }, { getSelection: () => '' }), false);
+});
+
+test('long text shrinks to fit the story image with no word cut', () => {
+  const long = Array.from({ length: 220 }, (_, i) => `كلمة${i}`).join(' ');
+  // Fake measure: 0.5em per character at the given size.
+  const fitted = fitShareText(long, (size) => (t) => t.length * size * 0.5,
+    { maxWidth: 880, maxHeight: 1100 });
+  assert.ok(fitted.fontSize < 84, 'long text must shrink');
+  assert.ok(fitted.height <= 1100, 'fitted text must fit its area');
+  assert.equal(fitted.lines.join(' '), long, 'no word may be dropped');
+  // Short text stays large; an over-long single word is split, not cut.
+  const short = fitShareText('سبحان الله', (size) => (t) => t.length * size * 0.5,
+    { maxWidth: 880, maxHeight: 1100 });
+  assert.equal(short.fontSize, 84);
+  const word = 'x'.repeat(300);
+  assert.equal(wrapShareText(word, (t) => t.length * 10, 200).join(''), word);
+});
+
+test('share sends the drawn image file with text and link', async () => {
+  let got = null;
+  const file = { name: 'rushd-share.png', type: 'image/png' };
+  const nav = {
+    canShare: (d) => d.files?.[0] === file,
+    share: async (d) => { got = d; },
+  };
+  const result = await shareImageOrFallback({
+    title: 'رشد', text: 'ذكر', source: 'مصدر', app: 'تطبيق رشد - رفيقك في اليوم والليلة',
+    nav, makeFile: async () => file,
+  });
+  assert.equal(result, 'shared');
+  assert.deepEqual(got.files, [file]);
+  assert.equal(got.url, 'https://rushd.day');
+  assert.ok(got.text.includes('ذكر') && got.text.includes('مصدر'));
+});
+
+test('without file sharing it falls back to text share, then copy', async () => {
+  const file = { name: 'rushd-share.png' };
+  let got = null;
+  const textNav = { canShare: () => false, share: async (d) => { got = d; } };
+  assert.equal(await shareImageOrFallback({
+    title: 'رشد', text: 'ذكر', source: '', app: 'رشد', nav: textNav, makeFile: async () => file,
+  }), 'shared');
+  assert.equal(got.files, undefined);
+  assert.equal(got.url, 'https://rushd.day');
+  // Image generation failing also falls back, to copying here.
+  let copied = null;
+  const copyNav = { clipboard: { writeText: async (t) => { copied = t; } } };
+  assert.equal(await shareImageOrFallback({
+    title: 'رشد', text: 'ذكر', source: '', app: 'رشد', nav: copyNav,
+    makeFile: async () => { throw new Error('no-canvas'); },
+  }), 'copied');
+  assert.ok(copied.includes('ذكر') && copied.includes('https://rushd.day'));
+});
+
+test('closing the image share sheet never falls through to copying', async () => {
+  let copied = false;
+  const nav = {
+    canShare: () => true,
+    share: async () => { const e = new Error('cancel'); e.name = 'AbortError'; throw e; },
+    clipboard: { writeText: async () => { copied = true; } },
+  };
+  assert.equal(await shareImageOrFallback({
+    title: 'رشد', text: 'ذكر', source: '', app: 'رشد', nav,
+    makeFile: async () => ({ name: 'rushd-share.png' }),
+  }), 'aborted');
+  assert.equal(copied, false);
 });

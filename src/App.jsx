@@ -1081,17 +1081,31 @@ function DhikrVoiceButton({ tr, active, available, onToggle, labelKey = 'listenD
     </button>
   );
 }
-/* Share one dhikr / Hourly Light piece through the device's native
-   share sheet (WhatsApp, Facebook, statuses…), copying the text
-   instead where native sharing is missing. It is a real <button>,
-   so the full-area counting tap never counts its press. */
-function ShareButton({ tr, title, text }) {
+/* Share one dhikr / Hourly Light piece as a drawn story image
+   (text, source, logo, tagline, rushd.day) through the device's
+   native share sheet — a story keeps only the link card and drops
+   shared text (Ali, 2026-12-30). The image module lazy-loads on
+   first press; where file sharing is missing it falls back to
+   sharing/copying the text. A real <button>, so the full-area
+   counting tap never counts its press. */
+function ShareButton({ tr, title, text, source, dir }) {
   const [copied, setCopied] = useState(false);
+  const onShare = async () => {
+    setCopied(false);
+    const app = tr('tagline');
+    let result;
+    try {
+      const m = await import('./lib/shareImage.js');
+      result = await m.shareImageOrFallback({ title, text, source, app, dir });
+    } catch {
+      result = await shareLib.shareOrCopy({ title, text: shareLib.shareBody({ text, source, app }) });
+    }
+    setCopied(result === 'copied');
+  };
   return (
     <>
       <button type="button" className="adhkar-voice-btn share-btn"
-        aria-label={tr('share')} title={tr('share')}
-        onClick={async () => setCopied(await shareLib.shareOrCopy({ title, text }) === 'copied')}>
+        aria-label={tr('share')} title={tr('share')} onClick={onShare}>
         <Icon name="share" size={16} /> {tr('share')}
       </button>
       {copied && <span className="notice" role="status">{tr('copied')}</span>}
@@ -1612,8 +1626,8 @@ export default function App({ initialStrings = null } = {}) {
   // Share button for one dhikr on every adhkar/Hisn surface: the
   // dhikr itself, its source, the app tagline and rushd.day.
   const dhikrShare = (item) => (
-    <ShareButton tr={tr} title={tr('tagline')}
-      text={shareLib.shareBody({ text: textOf(item), source: cleanSource(item?.source), app: tr('tagline') })} />
+    <ShareButton tr={tr} title={tr('tagline')} dir="rtl"
+      text={textOf(item)} source={cleanSource(item?.source)} />
   );
   // Latin transliteration: shown by default for a non-Arabic UI (as
   // before), hidden for Arabic, until the user chooses either way.
@@ -3734,8 +3748,8 @@ export default function App({ initialStrings = null } = {}) {
             ) : (
               <><p className="quote" lang={wisdomLocal ? lang : 'ar'} dir={wisdomLocal ? contentDir : 'rtl'}>{textOf(wisdomLocal ?? wisdom)}</p>
               <p className="source" lang={wisdomLocal ? lang : 'ar'} dir={wisdomLocal ? contentDir : 'rtl'}>{pick(wisdomLocal ?? wisdom, ['author'], '')}{(wisdomLocal ?? wisdom).source ? ` · ${(wisdomLocal ?? wisdom).source}` : ''}</p>
-              <ShareButton tr={tr} title={tr('lightOfHour')}
-                text={shareLib.shareBody({ text: textOf(wisdomLocal ?? wisdom), source: [pick(wisdomLocal ?? wisdom, ['author'], ''), (wisdomLocal ?? wisdom).source].filter(Boolean).join(' · '), app: tr('tagline') })} /></>
+              <ShareButton tr={tr} title={tr('lightOfHour')} dir={wisdomLocal ? contentDir : 'rtl'}
+                text={textOf(wisdomLocal ?? wisdom)} source={[pick(wisdomLocal ?? wisdom, ['author'], ''), (wisdomLocal ?? wisdom).source].filter(Boolean).join(' · ')} /></>
             )}
           </CollapsibleCard>
               ),
