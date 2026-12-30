@@ -4296,7 +4296,7 @@ export default function App({ initialStrings = null } = {}) {
                 <span className="banner-medallion"><small>{tr('ayahsCount')}</small><strong>{fmtNum(lang, SURAHS[surah - 1]?.ayahs)}</strong></span>
               </header>
               {mushafGroup === 0 && surah !== 1 && surah !== 9 && ayahs[0] && !ayahs[0].text.replace(/[\u064B-\u0652\u0670\u06D6-\u06ED]/g, '').startsWith('بسم') && (
-                <p className="mushaf-basmala">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</p>
+                <p className="mushaf-basmala">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</p>
               )}
               <div className="mushaf-text">
               {ayahs.slice(mushafGroup * MUSHAF_GROUP_SIZE, mushafGroup * MUSHAF_GROUP_SIZE + MUSHAF_GROUP_SIZE).map((a, i, group) => {
@@ -4316,7 +4316,7 @@ export default function App({ initialStrings = null } = {}) {
                       : e.key === 'End' ? group[group.length - 1] : null;
                     if (dest) { e.preventDefault(); document.getElementById(`ayah-${dest.n}`)?.focus(); }
                   }}>
-                  {hifzHidden(a) ? (<>{hifzTestLib.ayahCue(a.text).cue && <span className="hifz-cue">{hifzTestLib.ayahCue(a.text).cue} </span>}<span className="hifz-rest" aria-hidden="true">{hifzTestLib.ayahCue(a.text).rest}</span></>) : a.text} <span className="ayahnum" aria-hidden="true"><span>{String(a.n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d])}</span></span>{' '}
+                  {hifzHidden(a) ? (<>{hifzTestLib.ayahCue(a.text).cue && <span className="hifz-cue">{hifzTestLib.ayahCue(a.text).cue} </span>}<span className="hifz-rest" aria-hidden="true">{hifzTestLib.ayahCue(a.text).rest}</span></>) : a.text}{' '}
                 </span>
                 );
               })}

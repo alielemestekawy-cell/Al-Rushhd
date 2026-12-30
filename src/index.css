@@ -6,13 +6,17 @@
    (UI/UX P0-3, 2026-12-28, src/lib/appearance.js). Interface font
    sizes are in rem so the root size scales every screen together;
    the mushaf and adhkar texts keep their own size controls. */
-/* Self-hosted Qur'an font (SIL OFL 1.1; licence in public/fonts/).
-   Device fonts may lack Uthmani marks such as U+06DF/U+06ED/U+06E6,
-   which rendered as empty boxes in the mushaf. Amiri Quran covers the
-   full visible codepoint set of the quran-uthmani edition. */
+/* Official KFGQPC Hafs Uthmanic font v3.0 (King Fahd Glorious Quran
+   Printing Complex), shipped byte-identical as TTF — its licence
+   forbids modifying/subsetting/converting it (licence text in
+   public/fonts/KFGQPC-HAFS-LICENSE.txt, source in MADINAH-MUSHAF.md).
+   It covers every codepoint of the Complex's official text shipped
+   in public/quran/kfgqpc-hafs-v30/ (verified: 84/84, no boxes).
+   Amiri Quran remains only for share-image cards (lib/shareImage.js),
+   loaded on demand, never for the mushaf. */
 @font-face{
-  font-family:'Amiri Quran';
-  src:url('/fonts/AmiriQuran-Regular.woff2') format('woff2');
+  font-family:'kfgqpc_hafs_v3';
+  src:url('/fonts/kfgqpc_hafs_v30.ttf') format('truetype');
   font-style:normal;
   font-weight:400;
   font-display:swap;
@@ -28,7 +32,7 @@
   --card-shadow:0 10px 30px rgba(0,0,0,.35),inset 0 1px 0 rgba(236,202,122,.12);
   --line:rgba(217,180,91,.38);--ls:rgba(217,180,91,.18);
   --serif:'Amiri','Noto Naskh Arabic','Traditional Arabic','Geeza Pro',serif;
-  --quran:'Amiri Quran','Scheherazade New','Amiri','Noto Naskh Arabic','Traditional Arabic',serif;
+  --quran:'kfgqpc_hafs_v3','Scheherazade New','Amiri','Noto Naskh Arabic','Traditional Arabic',serif;
 }
 *{box-sizing:border-box}
 html{color-scheme:dark}
@@ -192,8 +196,7 @@ select,input[type=search]{
 }
 .compass{font-size:5.625rem;color:var(--gold);line-height:1.2;transition:transform .5s}
 audio{width:100%;margin:12px 0}
-a,
-.ayahnum{color:var(--gold)}
+a{color:var(--gold)}
 .empty{color:var(--muted);text-align:center;line-height:1.8}
 .nowrap{white-space:nowrap}
 .personbtn{
@@ -256,9 +259,8 @@ input[type=time],input[type=date],input[type=text]{
 /* Mushaf reader, to-do list, free location (2026-12-27) */
 .quickaccess{grid-template-columns:repeat(2,1fr)}
 .mushaf{font-family:var(--quran);line-height:2.3;text-align:justify}
-.mushaf .ayahnum,.banner-name{font-family:var(--quran)}
+.banner-name{font-family:var(--quran)}
 .mushaf-ayah{cursor:pointer;border-radius:8px;padding:2px 1px}
-.mushaf-ayah:hover{background:rgba(217,180,91,.12)}
 .mushaf-ayah.current{background:rgba(217,180,91,.2);outline:1px solid var(--ls)}
 .mushafbar{flex-wrap:wrap}
 .mushafbar button{min-height:44px}
@@ -283,7 +285,7 @@ input[type=time],input[type=date],input[type=text]{
    ornament only, no copied mushaf page images. Cream page, decorated
    frame, surah banner with order/ayah medallions, ornamental ayah
    markers, and a page-turn animation between 15-ayah groups. The
-   embedded Amiri Quran font, synced highlighting and 15 languages stay. */
+   official KFGQPC Hafs font/text, synced highlighting and 15 languages stay. */
 .mushaf-shell{perspective:1400px;margin:16px 0;position:relative}
 /* Finger swipe page-turn (Ali's request, 2026-12-27): the page follows the
    finger (inline transform), releasing past the threshold flips the group,
@@ -396,16 +398,9 @@ input[type=time],input[type=date],input[type=text]{
 .banner-medallion strong{font-size:1.125rem;color:var(--mp-ink)}
 .mushaf-basmala{text-align:center;margin:4px 0 10px;font-size:1.12em;line-height:2;color:var(--mp-ink)}
 .mushaf-text{position:relative;line-height:2.35;text-align:justify}
-.mushaf-page .mushaf-ayah{border-radius:8px}
 .mushaf-page .mushaf-ayah:hover{background:var(--mp-hover)}
 .mushaf-page .mushaf-ayah.current{background:var(--mp-current);outline:2px solid var(--mp-accent)}
 .mushaf-page .mushaf-ayah.playing{background:var(--mp-playing);outline:2px solid var(--mp-accent);color:var(--mp-ink)}
-.mushaf-page .ayahnum{
-  display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;
-  width:1.55em;height:1.55em;margin:0 .12em;font-size:.62em;line-height:1;color:var(--mp-ink2);
-  background:radial-gradient(circle,var(--mp-num1) 52%,var(--mp-num2) 78%,var(--mp-num3));
-  clip-path:polygon(50% 0,72% 12%,88% 12%,88% 28%,100% 50%,88% 72%,88% 88%,72% 88%,50% 100%,28% 88%,12% 88%,12% 72%,0 50%,12% 28%,12% 12%,28% 12%);
-}
 .mushaf-footer{
   position:relative;display:flex;justify-content:space-between;align-items:center;gap:10px;
   margin-top:16px;padding-top:10px;border-top:1px solid var(--mp-frame-soft);
@@ -498,7 +493,6 @@ input[type=time],input[type=date],input[type=text]{
 .bookmark-date{display:block;color:var(--muted);margin-top:2px}
 .bookmark-snippet{display:block;color:var(--muted);font-family:var(--quran);line-height:1.9;margin-top:4px}
 .mushaf-page .mushaf-ayah.bookmarked{box-shadow:inset 0 -3px 0 var(--mp-pattern-border)}
-.mushaf-page .mushaf-ayah.bookmarked .ayahnum,
 
 /* Ayah tap: Tafsir al-Muyassar + meaning translation (fifth P0, 2026-12-28) */
 .ayah-insight h4{margin:18px 0 6px;color:var(--gold);font-size:1.125rem}

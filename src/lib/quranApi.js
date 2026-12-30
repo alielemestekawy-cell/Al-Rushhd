@@ -1,8 +1,20 @@
-// Qur'an text/search via AlQuran Cloud (public API, no key, no tracking).
-// Recitation audio streams from MP3Quran CDN URLs in data/quran.js.
-// When the user downloaded the offline Qur'an pack (lib/offline.js),
-// surahs are read from IndexedDB first and work with no internet.
+// Qur'an mushaf text: the OFFICIAL King Fahd Glorious Quran Printing
+// Complex (KFGQPC) Unicode Hafs data, version 3.0, from the Complex's
+// own developer platform (qurancomplex.gov.sa), shipped as local
+// per-surah files under public/quran/kfgqpc-hafs-v30/ and displayed
+// with the Complex's own font (public/fonts/kfgqpc_hafs_v30.ttf,
+// byte-identical, unmodified — see MADINAH-MUSHAF.md). The layout is
+// the app's own 604-page Madinah-style page; these are NOT images or
+// vector pages of the Complex's printed mushaf. Arabic verse search
+// runs on-device over the Complex's imla'i spelling shipped beside
+// the text, so the Arabic text and search need no external service.
+// Meaning translations, Tafsir al-Muyassar and the verse-synced
+// recitation audio still come from AlQuran Cloud (unchanged in this
+// step); the 174-reciter library streams from MP3Quran URLs in
+// data/quran.js. When the user downloaded the offline Qur'an pack
+// (lib/offline.js), surahs are read from IndexedDB first.
 import { readDisposableCache, writeDisposableCache } from './storage.js';
+const mushafSurahUrl = (n) => `/quran/kfgqpc-hafs-v30/surah-${String(n).padStart(3, '0')}.json`;
 const EDITIONS = { ar: null, en: 'en.sahih', ur: 'ur.jalandhry', bn: 'bn.bengali', ml: 'ml.abdulhameed', hi: 'hi.farooq', fr: 'fr.hamidullah', es: 'es.cortes', tr: 'tr.diyanet', fa: 'fa.ayati', id: 'id.indonesian', ms: 'ms.basmeih', sw: 'sw.barwani', fil: null, ne: null };
 export const editionFor = (lang) => EDITIONS[lang] ?? null;
 const cache = new Map();
@@ -14,11 +26,20 @@ async function getJson(url) {
   cache.set(url, j);
   return j;
 }
-const SURAH_STORE = 'al-rushd-surahs-v3'; // v3: ayahs also carry the global number (1-6236) for per-ayah audio
+const SURAH_STORE = 'al-rushd-surahs-v4'; // v4: KFGQPC official text (v3 held the old AlQuran Cloud text)
 // Disposable cache sharing the localStorage quota with the user's
 // store: reads tolerate corruption, writes shrink to fit, and the
 // store write may evict it entirely (src/lib/storage.js).
 function readSurahCache() { return readDisposableCache(localStorage, SURAH_STORE); }
+// One surah of the official local text. Rows are
+// [global, aya, jozz, page, text] exactly as generated from the
+// Complex's data by scripts/build-madinah-mushaf.mjs; the text
+// string itself is never altered here or anywhere else.
+export async function fetchLocalSurah(number) {
+  const j = await getJson(mushafSurahUrl(number));
+  if (!Array.isArray(j?.ayahs) || !j.ayahs.length) throw new Error('bad-data');
+  return j.ayahs.map(([global, n, juz, page, text]) => ({ n, global, text, page, juz, translation: '' }));
+}
 export async function fetchSurah(number, lang) {
   // Offline-pack helpers are a lazy chunk (initial-bundle budget);
   // they are only needed when a surah is actually opened.
@@ -26,25 +47,38 @@ export async function fetchSurah(number, lang) {
     .then((m) => m.readQuranPackSurah(number, lang, editionFor(lang)))
     .catch(() => null);
   if (packed) return packed;
-  const key = `${number}:${lang}`;
+  const key = number + ':' + lang;
   const stored = readSurahCache();
   if (Array.isArray(stored[key]) && stored[key].length) return stored[key];
   const ed = editionFor(lang);
-  const editions = ed ? `quran-uthmani,${ed}` : 'quran-uthmani';
-  const j = await getJson(`https://api.alquran.cloud/v1/surah/${number}/editions/${editions}`);
-  const [ar, tr] = j.data;
-  const ayahs = ar.ayahs.map((a, i) => ({ n: a.numberInSurah, global: a.number, text: a.text, page: a.page ?? null, juz: a.juz ?? null, translation: tr?.ayahs?.[i]?.text ?? '' }));
+  // Arabic text is local and official; only the meaning translation
+  // (where the interface language has one) is fetched, and its
+  // failure must not blank the mushaf — the ayahs still show, with
+  // no translation, exactly as disclosed for Arabic/Filipino/Nepali.
+  const [ayahs, translation] = await Promise.all([
+    fetchLocalSurah(number),
+    ed
+      ? getJson(`https://api.alquran.cloud/v1/surah/${number}/${ed}`)
+        .then((j) => j.data?.ayahs ?? [])
+        .catch(() => [])
+      : Promise.resolve([]),
+  ]);
+  ayahs.forEach((a, i) => { a.translation = translation[i]?.text ?? ''; });
   stored[key] = ayahs;
   writeDisposableCache(localStorage, SURAH_STORE, stored, 20);
   return ayahs;
 }
-// Qur'an text search. Arabic queries are tried first exactly as typed
-// (minus vowel/Uthmani marks and tatweel, which the clean edition does
-// not carry), then with the common alef/ya spellings people type without
-// hamza — so «الرحمن» and «ٱلرَّحْمَٰنِ» both find their verses. The
-// first spelling that matches wins; a 404 means no matches, not an error.
+// Qur'an text search. Arabic queries run ON-DEVICE over the
+// Complex's own imla'i spelling (aya_text_emlaey, shipped in
+// search-ar.json): the query is tried exactly as typed (minus
+// vowel/Uthmani marks and tatweel, which the imla'i text does not
+// carry), then with the common alef/ya spellings people type without
+// hamza — so «الرحمن» and «ٱلرَّحْمَٰنِ» both find their verses.
+// Nothing typed is sent anywhere for an Arabic search. Non-Arabic
+// queries still search the meaning-translation edition on AlQuran
+// Cloud (unchanged in this step); a 404 there means no matches.
 export const stripQuranMarks = (s) => String(s ?? '')
-  .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '')
+  .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u08F0-\u08F2\u0640]/g, '')
   .replace(/\s+/g, ' ')
   .trim();
 const arabicSearchCandidates = (query) => {
@@ -53,40 +87,61 @@ const arabicSearchCandidates = (query) => {
   const alefYa = alef.replace(/ى/g, 'ي');
   return [...new Set([base, alef, alefYa].filter(Boolean))];
 };
+// Pure matcher over the shipped imla'i index ({ names, emlaey }),
+// exported so tests can prove search behaviour without a network.
+export function searchArabicIndex(index, query, scope = 'all') {
+  const only = scope === 'all' ? 0 : Math.min(114, Math.max(1, Number(scope) || 0));
+  for (const candidate of arabicSearchCandidates(query)) {
+    const results = [];
+    let total = 0;
+    (index?.emlaey ?? []).forEach((list, si) => {
+      if (only && si + 1 !== only) return;
+      list.forEach((text, i) => {
+        if (!text.includes(candidate)) return;
+        total += 1;
+        if (results.length < 50) results.push({ surah: si + 1, surahName: index.names[si][0], ayah: i + 1, text });
+      });
+    });
+    if (total) return { total, queryUsed: candidate, results };
+  }
+  return { total: 0, queryUsed: arabicSearchCandidates(query)[0] ?? '', results: [] };
+}
 export async function searchVerses(query, lang, scope = 'all') {
   const isArabicQuery = /[\u0600-\u06FF]/.test(query);
-  const ed = isArabicQuery || lang === 'ar' ? 'quran-simple-clean' : (editionFor(lang) ?? 'en.sahih');
-  const where = scope === 'all' ? 'all' : String(Math.min(114, Math.max(1, Number(scope) || 0)) || 'all');
-  const candidates = isArabicQuery ? arabicSearchCandidates(query) : [String(query).trim()].filter(Boolean);
-  for (const candidate of candidates) {
-    let j;
-    try {
-      j = await getJson(`https://api.alquran.cloud/v1/search/${encodeURIComponent(candidate)}/${where}/${ed}`);
-    } catch (e) {
-      if (String(e?.message).includes('404')) continue; // no matches for this spelling
-      throw e;
-    }
-    const matches = (j.data?.matches ?? []).filter((m) =>
-      Number(m?.surah?.number) >= 1 && Number(m?.surah?.number) <= 114 && Number(m?.numberInSurah) >= 1);
-    if (!matches.length) continue;
-    return {
-      total: Number(j.data?.count) || matches.length,
-      queryUsed: candidate,
-      results: matches.slice(0, 50).map((m) => ({
-        surah: Number(m.surah.number), surahName: m.surah.name,
-        ayah: Number(m.numberInSurah), text: m.text,
-      })),
-    };
+  if (isArabicQuery || lang === 'ar') {
+    const index = await getJson('/quran/kfgqpc-hafs-v30/search-ar.json');
+    return searchArabicIndex(index, query, scope);
   }
-  return { total: 0, queryUsed: candidates[0] ?? '', results: [] };
+  const ed = editionFor(lang) ?? 'en.sahih';
+  const where = scope === 'all' ? 'all' : String(Math.min(114, Math.max(1, Number(scope) || 0)) || 'all');
+  const candidate = String(query).trim();
+  if (!candidate) return { total: 0, queryUsed: '', results: [] };
+  let j;
+  try {
+    j = await getJson(`https://api.alquran.cloud/v1/search/${encodeURIComponent(candidate)}/${where}/${ed}`);
+  } catch (e) {
+    if (String(e?.message).includes('404')) return { total: 0, queryUsed: candidate, results: [] };
+    throw e;
+  }
+  const matches = (j.data?.matches ?? []).filter((m) =>
+    Number(m?.surah?.number) >= 1 && Number(m?.surah?.number) <= 114 && Number(m?.numberInSurah) >= 1);
+  return {
+    total: Number(j.data?.count) || matches.length,
+    queryUsed: candidate,
+    results: matches.slice(0, 50).map((m) => ({
+      surah: Number(m.surah.number), surahName: m.surah.name,
+      ayah: Number(m.numberInSurah), text: m.text,
+    })),
+  };
 }
 export const reciterSurahUrl = (reciter, surah) =>
   `${reciter.server}${String(surah).padStart(3, '0')}.mp3`;
 
 // Ayah tap ("لمسة آية", fifth P0): Tafsir al-Muyassar (edition
 // ar.muyassar) plus the meaning translation in the interface language,
-// both from the same documented open source as the mushaf text —
-// AlQuran Cloud (Islamic Network), keyless public API. The Muyassar
+// both from AlQuran Cloud (Islamic Network), keyless public API —
+// unchanged in the Madinah-mushaf step, which replaced only the
+// Arabic mushaf text/font/search source with the Complex's own. The Muyassar
 // tafsir is Arabic-only in this source, and Filipino/Nepali have no
 // meaning translation there (EDITIONS above is null for them); the UI
 // discloses both instead of inventing a translation. Edition names
@@ -140,14 +195,17 @@ export const SYNC_RECITERS = [
 export const ayahAudioUrl = (edition, globalNumber) =>
   `https://cdn.islamic.network/quran/audio/128/${edition}/${globalNumber}.mp3`;
 
-// Juz' and Madinah-mushaf page starts ([surah, ayah] of the first ayah),
-// from the same source as the text: AlQuran Cloud meta references
-// (api.alquran.cloud/v1/meta, fetched 2026-12-27): 30 ajza', 604 pages.
-// Embedded so index navigation works offline; page/juz of a loaded ayah
-// still come from the ayah data itself.
+// Juz' and Madinah-mushaf page starts ([surah, ayah] of the first
+// ayah on the page / in the juz'), taken from the Complex's own
+// data above (first ayah carrying each page/jozz value; generated
+// and printed by scripts/build-madinah-mushaf.mjs): 30 ajza',
+// 604 pages. Embedded so index navigation works offline; page/juz
+// of a loaded ayah still come from the ayah data itself. Note: a
+// few starts differ from AlQuran Cloud's meta (e.g. juz' 4 begins
+// 3:92, juz' 20 begins 27:60) — the Complex's data governs here.
 export const JUZ_STARTS = [
-  [1,1],[2,142],[2,253],[3,93],[4,24],[4,148],[5,82],[6,111],[7,88],[8,41],[9,93],[11,6],
-  [12,53],[15,1],[17,1],[18,75],[21,1],[23,1],[25,21],[27,56],[29,46],[33,31],[36,28],[39,32],
+  [1,1],[2,142],[2,253],[3,92],[4,24],[4,148],[5,82],[6,111],[7,88],[8,41],[9,94],[11,6],
+  [12,53],[15,1],[17,1],[18,75],[21,1],[23,1],[25,21],[27,60],[29,45],[33,31],[36,21],[39,32],
   [41,47],[46,1],[51,31],[58,1],[67,1],[78,1],
 ];
 export const PAGE_STARTS = [
@@ -161,9 +219,9 @@ export const PAGE_STARTS = [
   [4,38],[4,45],[4,52],[4,60],[4,66],[4,75],[4,80],[4,87],[4,92],[4,95],[4,102],[4,106],
   [4,114],[4,122],[4,128],[4,135],[4,141],[4,148],[4,155],[4,163],[4,171],[4,176],[5,3],[5,6],
   [5,10],[5,14],[5,18],[5,24],[5,32],[5,37],[5,42],[5,46],[5,51],[5,58],[5,65],[5,71],
-  [5,77],[5,83],[5,90],[5,96],[5,104],[5,109],[5,114],[6,1],[6,9],[6,19],[6,28],[6,36],
+  [5,78],[5,84],[5,91],[5,96],[5,104],[5,109],[5,114],[6,1],[6,9],[6,19],[6,28],[6,36],
   [6,45],[6,53],[6,60],[6,69],[6,74],[6,82],[6,91],[6,95],[6,102],[6,111],[6,119],[6,125],
-  [6,132],[6,138],[6,143],[6,147],[6,152],[6,158],[7,1],[7,12],[7,23],[7,31],[7,38],[7,44],
+  [6,131],[6,138],[6,143],[6,147],[6,152],[6,158],[7,1],[7,12],[7,23],[7,31],[7,38],[7,44],
   [7,52],[7,58],[7,68],[7,74],[7,82],[7,88],[7,96],[7,105],[7,121],[7,131],[7,138],[7,144],
   [7,150],[7,156],[7,160],[7,164],[7,171],[7,179],[7,188],[7,196],[8,1],[8,9],[8,17],[8,26],
   [8,34],[8,41],[8,46],[8,53],[8,62],[8,70],[9,1],[9,7],[9,14],[9,21],[9,27],[9,32],
@@ -195,11 +253,11 @@ export const PAGE_STARTS = [
   [43,48],[43,61],[43,74],[44,1],[44,19],[44,40],[45,1],[45,14],[45,23],[45,33],[46,6],[46,15],
   [46,21],[46,29],[47,1],[47,12],[47,20],[47,30],[48,1],[48,10],[48,16],[48,24],[48,29],[49,5],
   [49,12],[50,1],[50,16],[50,36],[51,7],[51,31],[51,52],[52,15],[52,32],[53,1],[53,27],[53,45],
-  [54,7],[54,28],[54,50],[55,17],[55,41],[55,68],[56,17],[56,51],[56,77],[57,4],[57,12],[57,19],
+  [54,7],[54,28],[54,50],[55,19],[55,42],[55,70],[56,17],[56,51],[56,77],[57,4],[57,12],[57,19],
   [57,25],[58,1],[58,7],[58,12],[58,22],[59,4],[59,10],[59,17],[60,1],[60,6],[60,12],[61,6],
   [62,1],[62,9],[63,5],[64,1],[64,10],[65,1],[65,6],[66,1],[66,8],[67,1],[67,13],[67,27],
-  [68,16],[68,43],[69,9],[69,35],[70,11],[70,40],[71,11],[72,1],[72,14],[73,1],[73,20],[74,18],
-  [74,48],[75,20],[76,6],[76,26],[77,20],[78,1],[78,31],[79,16],[80,1],[81,1],[82,1],[83,7],
-  [83,35],[85,1],[86,1],[87,16],[89,1],[89,24],[91,1],[92,15],[95,1],[97,1],[98,8],[100,10],
+  [68,17],[68,43],[69,9],[69,36],[70,11],[70,41],[71,11],[72,1],[72,14],[73,1],[73,20],[74,19],
+  [74,48],[75,20],[76,6],[76,26],[77,20],[78,1],[78,31],[79,17],[80,1],[80,41],[82,1],[83,5],
+  [83,34],[84,25],[86,1],[87,11],[88,23],[89,23],[90,19],[92,10],[94,3],[96,13],[98,6],[100,6],
   [103,1],[106,1],[109,1],[112,1],
 ];

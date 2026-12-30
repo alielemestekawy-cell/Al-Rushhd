@@ -4,14 +4,15 @@
 // Two packs, honestly scoped:
 // 1. Core pack — the app shell and everything bundled inside it:
 //    adhkar, Hisn al-Muslim, tasbih, prayer/qibla calculation, Greats,
-//    Hourly Light, the Amiri Quran font and icons. Cached through the
+//    Hourly Light, the KFGQPC Hafs mushaf font and icons. Cached through the
 //    Cache Storage API into the same versioned cache the service
 //    worker (public/sw.js) precaches on install, so the two agree.
-// 2. Qur'an text pack — all 114 surahs (6,236 ayahs) of the Uthmani
-//    text plus the meaning translation of the interface language when
-//    the source has one, from AlQuran Cloud (the same documented
-//    source as the mushaf reader). Stored in IndexedDB because
-//    localStorage quotas cannot hold the full text reliably.
+// 2. Qur'an text pack — all 114 surahs (6,236 ayahs) of the official
+//    KFGQPC Unicode Hafs text (the same local files the mushaf reader
+//    uses, public/quran/kfgqpc-hafs-v30/) plus the meaning
+//    translation of the interface language when AlQuran Cloud has
+//    one. Stored in IndexedDB because localStorage quotas cannot
+//    hold the full text reliably.
 //
 // Honest limits (also shown in the UI): recitation/adhan audio is
 // streamed and is NOT in any pack; verse search, ayah tafsir and city
@@ -19,7 +20,7 @@
 // may evict stored data under storage pressure, especially on iOS —
 // requesting persistent storage helps but is the browser's decision.
 
-export const OFFLINE_VERSION = 'ar-rushd-v17';
+export const OFFLINE_VERSION = 'ar-rushd-v18';
 export const STATIC_CACHE = `${OFFLINE_VERSION}-static`;
 export const RUNTIME_CACHE = `${OFFLINE_VERSION}-runtime`;
 
@@ -29,7 +30,7 @@ export const CORE_URLS = [
   '/manifest.webmanifest?v=2',
   '/privacy/',
   '/favicon.svg?v=2',
-  '/fonts/AmiriQuran-Regular.woff2',
+  '/fonts/kfgqpc_hafs_v30.ttf',
   '/og-image.png?v=2',
   '/icons/icon-192.png?v=2',
   '/icons/icon-512.png?v=2',
@@ -151,7 +152,7 @@ export async function deleteCorePack({ cachesImpl = hasCaches() ? caches : null 
 /* Qur'an text pack (IndexedDB)                                        */
 /* ------------------------------------------------------------------ */
 const QURAN_DB = 'al-rushd-offline';
-const QURAN_KEY = 'quran-pack-v1';
+const QURAN_KEY = 'quran-pack-v2'; // v2: KFGQPC official text (v1 held the old AlQuran Cloud text)
 export const QURAN_API = 'https://api.alquran.cloud/v1';
 
 function idbOpen(indexedDBImpl) {
@@ -216,7 +217,8 @@ export function buildQuranPack(arabicData, translationData, { lang, edition } = 
   }
   if (ayahCount !== 6236) throw new Error('bad-quran-data');
   return {
-    version: 1,
+    version: 2,
+    source: 'kfgqpc-hafs-v30',
     lang: lang ?? 'ar',
     edition: edition ?? null,
     downloadedAt: Date.now(),
@@ -263,7 +265,27 @@ export async function downloadQuranPack({ lang = 'ar', edition = null, onProgres
     return j.data;
   };
   onProgress?.('arabic');
-  const arabic = await getEdition('quran-uthmani');
+  // Arabic text: the app's own official KFGQPC per-surah files
+  // (same origin), fetched in small batches — never AlQuran Cloud.
+  const surahs = [];
+  for (let first = 1; first <= 114; first += 8) {
+    const batch = await Promise.all(
+      Array.from({ length: Math.min(8, 115 - first) }, async (_, i) => {
+        const n = first + i;
+        const r = await fetchImpl(`/quran/kfgqpc-hafs-v30/surah-${String(n).padStart(3, '0')}.json`);
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const j = await r.json();
+        return {
+          number: n,
+          ayahs: (j.ayahs ?? []).map(([global, aya, jozz, page, text]) => ({
+            number: global, numberInSurah: aya, text, page, juz: jozz,
+          })),
+        };
+      }),
+    );
+    surahs.push(...batch);
+  }
+  const arabic = { surahs };
   let translation = null;
   if (edition) {
     onProgress?.('translation');
@@ -300,7 +322,7 @@ export async function getQuranPackMeta(options = {}) {
 // Works for a full pack and for its meta object, so the offline
 // screen's "ready" state is the same test the reader applies.
 export function packServes(pack, lang, edition) {
-  if (!pack) return false;
+  if (!pack || pack.source !== 'kfgqpc-hafs-v30') return false;
   const { surahCount, ayahCount } = packCounts(pack);
   if (surahCount !== 114 || ayahCount !== 6236) return false;
   if (!edition) return true;
