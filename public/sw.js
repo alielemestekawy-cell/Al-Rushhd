@@ -20,7 +20,7 @@
  *   No tracking or analytics here: this file only caches app files on-device.
  */
 
-const VERSION = "ar-rushd-v19";
+const VERSION = "ar-rushd-v20";
 const STATIC_CACHE = `${VERSION}-static`;
 const RUNTIME_CACHE = `${VERSION}-runtime`;
 
@@ -271,22 +271,16 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // موارد خارجية غير صوتية (خطوط مثلًا): كاش مع تحديث في الخلفية
-  // Non-audio cross-origin resources (e.g. fonts): stale-while-revalidate
-  event.respondWith(
-    caches.match(request).then((cached) => {
-      const network = fetch(request)
-        .then((response) => {
-          if (response && (response.ok || response.type === "opaque")) {
-            const copy = response.clone();
-            caches.open(RUNTIME_CACHE).then((cache) => cache.put(request, copy));
-          }
-          return response;
-        })
-        .catch(() => cached);
-      return cached || network;
-    })
-  );
+  // أي مورد خارجي آخر: الشبكة مباشرة بلا كاش. لا نخزّن ردودًا
+  // خارجية غير موثقة (opaque) حتى لا يبقى محتوى طرف ثالث على
+  // الجهاز أو يُقدَّم قديمًا؛ المصادر الخارجية المعروفة معالجة
+  // صراحة أعلاه (QuranEnc) أو صوت لا يُخزَّن.
+  // Any other cross-origin resource: network directly, no caching.
+  // Unverifiable (opaque) third-party responses are never stored, so
+  // third-party content cannot persist on-device or be served stale;
+  // known external sources are handled explicitly above (QuranEnc)
+  // or are audio, which is never cached.
+  return;
 });
 
 // السماح للصفحة بطلب تفعيل نسخة جديدة فورًا

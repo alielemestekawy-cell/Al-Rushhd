@@ -14,7 +14,7 @@
 export const STORE_KEY = 'al-rushd-v1';
 export const CORRUPT_BACKUP_KEY = 'al-rushd-v1-corrupt-backup';
 // Re-downloadable caches only — never user data.
-export const DISPOSABLE_CACHE_KEYS = ['al-rushd-surahs-v3', 'al-rushd-ayah-insights-v1'];
+export const DISPOSABLE_CACHE_KEYS = ['al-rushd-surahs-v5', 'al-rushd-ayah-insights-v2', 'al-rushd-surahs-v3', 'al-rushd-ayah-insights-v1'];
 
 const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
