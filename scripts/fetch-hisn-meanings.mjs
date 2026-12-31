@@ -1,5 +1,7 @@
 #!/usr/bin/env node
-// Fetch the official Indonesian meanings of Hisn al-Muslim from
+// Fetch the official meanings of Hisn al-Muslim (Indonesian,
+// Malay, French, Urdu, Bengali, Filipino, Spanish, Turkish,
+// Persian, Swahili, Hindi, Nepali — each gated 267/267) from
 // IslamEnc (IslamHouse) at build time and generate the meanings
 // module the app imports. Run via `npm run fetch:hisn-meanings`;
 // `npm run build` runs it automatically (prebuild), and CI runs it
@@ -17,8 +19,8 @@
 // (src/data/hisn-meanings-id.generated.js) is listed in
 // .gitignore and must never be committed. See NOTICE.
 //
-// Source (first language: Indonesian, id):
-//   https://islamenc.com/id/books/24 — "ḤIṢNUL MUSLIM", version 5.0,
+// Sources: https://islamenc.com/<lang>/books/24 (Filipino: tl),
+// version 5.0 in every adopted language,
 //   compiled by Sa'īd bin Ali bin Wahf Al-Qaḥṭāniy
 //   (سعيد بن علي بن وهف القحطاني). Source attribution shown in the
 //   app wherever these meanings appear: author +
@@ -69,7 +71,7 @@ import { HISN_CHAPTERS } from '../src/data/hisn.js';
 import { HISN_MEANINGS_SOURCES } from '../src/lib/hisnMeanings.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const OUT = join(ROOT, 'src/data/hisn-meanings-id.generated.js');
+const outFor = (lang) => join(ROOT, `src/data/hisn-meanings-${lang}.generated.js`);
 
 export const HISN_ID_META = { lang: 'id', ...HISN_MEANINGS_SOURCES.id };
 
@@ -81,7 +83,12 @@ export const HISN_ID_META = { lang: 'id', ...HISN_MEANINGS_SOURCES.id };
 // spans trailing that paragraph's transliteration span (the next
 // segment of text printed after the transliteration).
 // `exclude` lists non-dhikr paragraphs, with the reason.
-export const HISN_ID_OVERRIDES = {
+// The same hand-reviewed groupings hold on every adopted
+// language page (identical book template and paragraph layout,
+// verified 267/267 per language on 2026-12-31). Malayalam's
+// page (version 4.0) has a different structure and is not yet
+// adopted.
+export const HISN_OVERRIDES = {
   // One dhikr (19) printed as two meaning paragraphs.
   12: { groups: [[0, 2]] },
   // 66 = astaghfirullah + antas-salam; 67 = la ilaha + la mani'a;
@@ -139,6 +146,8 @@ export const HISN_ID_OVERRIDES = {
   132: { exclude: [1], groups: [[0]] },
 };
 
+export const HISN_ID_OVERRIDES = HISN_OVERRIDES;
+
 const decodeEntities = (s) => s
   .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
   .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
@@ -194,7 +203,7 @@ const paraText = (spans) => spans
 /** Group a chapter's paragraphs into one meaning per dhikr,
  *  applying the hand-reviewed override when one exists. */
 export function chapterMeanings(chapterId, paras) {
-  const override = HISN_ID_OVERRIDES[chapterId];
+  const override = HISN_OVERRIDES[chapterId];
   const assigned = new Set();
   let groups;
   if (override) {
@@ -254,36 +263,47 @@ export function buildMeanings(chapters) {
   return meanings;
 }
 
-async function main() {
+async function fetchLanguage(lang, meta) {
+  const out = outFor(lang);
   let html;
   try {
-    const res = await fetch(HISN_ID_META.url, {
+    const res = await fetch(meta.url, {
       headers: { 'user-agent': 'Rushd build (fetch-hisn-meanings)' },
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     html = await res.text();
   } catch (err) {
-    if (existsSync(OUT)) {
-      console.warn(`fetch-hisn-meanings: fetch failed (${err.message}); keeping existing generated module.`);
+    if (existsSync(out)) {
+      console.warn(`fetch-hisn-meanings[${lang}]: fetch failed (${err.message}); keeping existing generated module.`);
       return;
     }
-    throw new Error(`fetch-hisn-meanings: cannot fetch ${HISN_ID_META.url} (${err.message}) and no generated module exists`);
+    throw new Error(`fetch-hisn-meanings[${lang}]: cannot fetch ${meta.url} (${err.message}) and no generated module exists`);
   }
-  if (!new RegExp(`Versi:(?:\\s|<[^>]+>)*${HISN_ID_META.version.replace('.', '\\.')}\\b`).test(html)) {
-    throw new Error(`IslamEnc page no longer shows version ${HISN_ID_META.version} — review the new version before adopting it`);
+  if (!html.includes(`>${meta.version}</dd>`)) {
+    throw new Error(`IslamEnc ${lang} page no longer shows version ${meta.version} — review the new version before adopting it`);
   }
   const meanings = buildMeanings(parseHisnPage(html));
+  const up = lang.toUpperCase();
+  const fullMeta = { lang, ...meta };
   const body = `// GENERATED at build time by scripts/fetch-hisn-meanings.mjs —
 // do not edit, do not commit (listed in .gitignore).
-// Indonesian meanings of Hisn al-Muslim by ${HISN_ID_META.author}
-// (${HISN_ID_META.authorAr}), version ${HISN_ID_META.version}, fetched unchanged from
-// ${HISN_ID_META.url} under IslamHouse's written
-// permission (2026-12-31). Source: ${HISN_ID_META.source}. See NOTICE.
-export const HISN_MEANINGS_ID_META = ${JSON.stringify(HISN_ID_META, null, 1)};
-export const HISN_MEANINGS_ID = ${JSON.stringify(meanings, null, 1)};
+// ${lang} meanings of Hisn al-Muslim by ${meta.author}
+// (${meta.authorAr}), version ${meta.version}, fetched unchanged from
+// ${meta.url} under IslamHouse's written
+// permission (2026-12-31). Source: ${meta.source}. See NOTICE.
+export const HISN_MEANINGS_${up}_META = ${JSON.stringify(fullMeta, null, 1)};
+export const HISN_MEANINGS_${up} = ${JSON.stringify(meanings, null, 1)};
 `;
-  writeFileSync(OUT, body);
-  console.log(`fetch-hisn-meanings: 267/267 Indonesian meanings (v${HISN_ID_META.version}) -> src/data/hisn-meanings-id.generated.js`);
+  writeFileSync(out, body);
+  console.log(`fetch-hisn-meanings: 267/267 ${lang} meanings (v${meta.version}) -> src/data/hisn-meanings-${lang}.generated.js`);
+}
+
+async function main() {
+  const only = process.argv[2]?.split(',').filter(Boolean);
+  for (const [lang, meta] of Object.entries(HISN_MEANINGS_SOURCES)) {
+    if (only && !only.includes(lang)) continue;
+    await fetchLanguage(lang, meta);
+  }
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

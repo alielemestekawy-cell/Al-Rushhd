@@ -117,7 +117,7 @@ test('attribution shown wherever an Indonesian Hisn meaning appears', () => {
   assert.equal(hisnMeaningSource('id', 1)?.source, 'IslamHouse.com');
   assert.equal(hisnMeaningSource('id', 267)?.url, 'https://islamenc.com/id/books/24');
   assert.equal(hisnMeaningSource('id', 'x1'), null, 'x/y additions are not IslamHouse');
-  assert.equal(hisnMeaningSource('ms', 1), null, 'other languages not yet adopted');
+  assert.equal(hisnMeaningSource('ml', 1), null, 'Malayalam not yet adopted');
   const app = read('src/App.jsx');
   assert.ok(app.includes('hisnMeaningSource(lang, item?.id)'));
   assert.ok(app.includes('hisnSource.authorAr'));
