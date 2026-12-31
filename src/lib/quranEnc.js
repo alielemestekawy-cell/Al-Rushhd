@@ -15,6 +15,19 @@
 // followed from the source, and the app carries no advertisements.
 // The Arabic text remains the original; these are translations of
 // the meanings, never machine-translated in this app.
+//
+// IslamHouse written permission (2026-12-31, free of charge) and its
+// conditions, implemented here: wherever a translation itself is
+// shown — mushaf, ayah tap, verse search (mushaf panel and global
+// search), the offline pack, and a bookmark snippet saved from
+// search results — the translation's name and version are shown
+// with «المصدر: QuranEnc.com» (the source label in the interface
+// language). The translation texts are NOT under this project's
+// MIT licence and no QuranEnc data files are committed to the
+// repository: this catalogue holds metadata only (key, title,
+// publisher, version, source URLs), and the texts are fetched from
+// QuranEnc's own API/CSV endpoints at runtime (or, for the offline
+// pack, downloaded by the user onto their own device). See NOTICE.
 export const QURANENC_TRANSLATIONS = {
   en: { key: 'english_rwwad', title: 'English Translation - Rowwad Translation Center', publisher: 'Rowwad Translation Center', version: '1.0.22', updated: '2026-12-09', csv: 'https://quranenc.com/downloads/csv/english_rwwad_v1.0.22-csv.1.csv' },
   ur: { key: 'urdu_junagarhi', title: 'Urdu Translation - Muhammad Junagarhi', publisher: 'Muhammad Ibrahim Junagarhi, developed under the supervision of the Rowwad Translation Center', version: '1.1.3', updated: '2025-08-13', csv: 'https://quranenc.com/downloads/csv/urdu_junagarhi_v1.1.3-csv.1.csv' },
@@ -38,6 +51,12 @@ export const QURANENC_TRANSLATIONS = {
 };
 
 export const translationFor = (lang) => QURANENC_TRANSLATIONS[lang] ?? null;
+// The attribution line shown wherever the translation itself appears
+// (IslamHouse written permission, 2026-12-31): source, translation
+// name, publisher and version — never the Trust page alone.
+export const quranEncAttribution = (meta) => (meta
+  ? `QuranEnc.com — ${meta.title} · ${meta.publisher} · v${meta.version}`
+  : '');
 export const quranEncSurahUrl = (key, surah) =>
   `https://quranenc.com/api/v1/translation/sura/${key}/${surah}`;
 export const quranEncAyahUrl = (key, surah, ayah) =>
@@ -119,8 +138,10 @@ export function searchTranslationRows(rows, query, scope = 'all', names = []) {
 // reuse the downloaded CSV. Nothing typed is sent anywhere.
 export async function searchQuranEncVerses(query, lang, scope, getJson, cache) {
   const candidate = String(query).trim();
-  if (!candidate) return { total: 0, queryUsed: '', results: [] };
   const meta = translationFor(lang) ?? translationFor('en');
+  // Results are translation text, so they carry their attribution
+  // metadata with them (name/version/source shown beside results).
+  if (!candidate) return { total: 0, queryUsed: '', results: [], translationMeta: meta };
   const index = await getJson('/quran/kfgqpc-hafs-v30/search-ar.json').catch(() => null);
   const names = index?.names ?? [];
   let rows;
@@ -147,5 +168,5 @@ export async function searchQuranEncVerses(query, lang, scope, getJson, cache) {
       rows.push(...batch.flat());
     }
   }
-  return searchTranslationRows(rows, candidate, scope, names);
+  return { ...searchTranslationRows(rows, candidate, scope, names), translationMeta: meta };
 }

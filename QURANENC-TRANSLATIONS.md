@@ -10,8 +10,9 @@
 ترجمة واحدة لكل لغة، اختيرت من كتالوج QuranEnc (إصدارات رواد/نور/
 جهات رسمية حيث توفرت)، وتُعرض بلا تعديل أو إضافة أو حذف مع حواشيها،
 واسمها وناشرها/مترجمها ورقم إصدارها ومصدرها (QuranEnc.com) ظاهر في
-المصحف ولمسة الآية وصفحة الثقة والمصادر باللغات الـ15، وفق شروط
-إعادة النشر لدى QuranEnc. التطبيق بلا إعلانات.
+المصحف ولمسة الآية وبحث الآيات وحزمة دون اتصال وصفحة الثقة
+والمصادر باللغات الـ15، وفق شروط إعادة النشر لدى QuranEnc وإذنها
+المكتوب (القسم التالي). التطبيق بلا إعلانات.
 
 | اللغة | المفتاح | الترجمة | الناشر/المترجم | الإصدار | آخر تحديث | الآيات |
 |---|---|---|---|---|---|---|
@@ -60,3 +61,68 @@ CSV لها) وأثبت 6,236 آية لكل لغة، صفر آيات فارغة،
 إصدار التطبيق نفسه. ملاحظة: قائمة QuranEnc API لا تعيد صفوفًا
 للمالاوية والنيبالية برمزي ms/ne، فإصداراهما موثقان من صفحة كل
 ترجمة وترويسة CSV النيبالية.
+
+## إذن IslamHouse المكتوب وشروطه (2026-12-31) | Written permission
+
+ردّت IslamHouse ‏(admin@islamhouse.com) ليلة 2026-12-30/31 بإذن
+مكتوب بلا مقابل لترجمات QuranEnc الأربع عشرة ومعاني حصن المسلم،
+بشروط نُفّذت في التطبيق والمستودع (2026-12-31):
+
+1. **النسبة حيث تظهر الترجمة نفسها لا صفحة الثقة فقط:** اسم
+   الترجمة وإصدارها و«المصدر: QuranEnc.com» (تسمية المصدر بلغة
+   الواجهة) في كل مواضع ظهور نص الترجمة:
+   - المصحف: سطر النسبة فوق آيات الترجمة (الاسم والناشر
+     والإصدار)، ويعمل أيضًا عند القراءة من حزمة دون اتصال لأن
+     بيانات النسبة من الكتالوج المحلي.
+   - لمسة الآية: سطر النسبة تحت الترجمة وحواشيها، محفوظ مع
+     كاش اللمسة فيظهر دون اتصال أيضًا.
+   - بحث الآيات: نتائج البحث بالترجمة (لوحة بحث المصحف والبحث
+     العام في «المزيد») تحمل سطر النسبة فوق النتائج؛ نتائج
+     البحث العربي نص أصلي فلا نسبة ترجمة لها. ومقتطف علامة
+     محفوظ من نتائج بحث الترجمة يحفظ نسبته معه فتظهر تحته في
+     قائمة العلامات.
+   - دون اتصال: بطاقة حزمة القرآن تعرض اسم ترجمة الحزمة
+     وإصدارها ومصدرها (من بيانات الحزمة المحفوظة، أو ترجمة
+     لغة الواجهة الحالية قبل التنزيل).
+2. **النصوص بشروطها لا برخصة الكود:** نصوص IslamHouse/QuranEnc
+   ليست تحت رخصة MIT الخاصة بكود المشروع؛ موثق في `NOTICE`
+   وقسم في `LICENSE` و`README.md`. النص والحواشي بلا تعديل أو
+   إضافة أو حذف، والتطبيق بلا إعلانات.
+3. **لا ملفات بيانات للتنزيل في المستودع:** تحقق 2026-12-31 أن
+   لا ملفات بيانات QuranEnc في المستودع (لا CSV ولا JSON
+   ترجمات؛ مفاتيح الترجمات تظهر في الكتالوج والوثائق والاختبارات
+   فقط). المستودع فيه بيانات وصفية فقط في
+   `src/lib/quranEnc.js` (المفتاح والاسم والناشر والإصدار وروابط
+   المصدر)، والنصوص تُجلب من واجهات QuranEnc وقت التشغيل
+   (`api/v1/translation/sura|aya/...` وروابط CSV للبحث الشامل)،
+   وحزمة دون اتصال ينزّلها المستخدم على جهازه. `.gitignore`
+   يمنع رفع ملفات CSV الخاصة بـQuranEnc، واختبار و`check-ci`
+   يحرسان بقاء النسبة في مواضعها وغياب ملفات البيانات.
+4. **معاني الحصن من IslamHouse** (إن أُخذت من صفحات كتابهم بهذا
+   الإذن): تُنقل بلا تغيير لكل لغة مع المؤلف والمصدر والرابط.
+   المشحون حاليًا معاني إنجليزية رسمية من hisnmuslim.com
+   وترجمات التطبيق الخاصة منها، لا نصوص IslamHouse، والمكتبة
+   تربط بـIslamHouse فقط.
+
+IslamHouse (admin@islamhouse.com) gave written permission on
+2026-12-31, free of charge, for the 14 QuranEnc translations and
+the Hisn al-Muslim meanings, on conditions implemented in the app
+and repository the same day: (1) the translation's name and
+version with “Source: QuranEnc.com” wherever the translation
+itself appears — mushaf, ayah tap, verse search (mushaf panel and
+global search; Arabic results are the original text and carry no
+translation attribution), the offline pack card, and bookmark
+snippets saved from translation search — not the Trust page
+alone; (2) the texts remain under IslamHouse/QuranEnc's terms,
+not this project's MIT licence (see NOTICE, LICENSE, README),
+shown unmodified with footnotes, in an ad-free app; (3) no
+downloadable data files of the texts in the repository (verified
+2026-12-31: no QuranEnc CSV/JSON data; metadata only in
+src/lib/quranEnc.js, texts fetched from QuranEnc's APIs at
+runtime or downloaded by the user to their device for offline
+use; .gitignore, a test and check-ci guard this); (4) any Hisn
+meanings taken from IslamHouse's book pages under this permission
+must be unchanged, per language, with author, source and link —
+the meanings currently shipped are hisnmuslim.com's official
+English and the app's own translations of it, not IslamHouse
+texts, and the library only links to IslamHouse.

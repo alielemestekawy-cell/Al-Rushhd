@@ -1,0 +1,81 @@
+NOTICE — Third-party texts / نصوص طرف ثالث
+============================================
+
+The MIT licence in LICENSE covers this project's own code and
+original content only. The third-party texts below are NOT under
+the MIT licence; they remain under their owners' terms, and this
+project uses them under the permissions described here. Forks and
+redistributions must honour the same conditions — the MIT licence
+grants no rights in these texts.
+
+رخصة MIT في ملف LICENSE تغطي كود هذا المشروع ومحتواه الأصلي فقط.
+النصوص التالية ليست تحت رخصة MIT؛ تبقى بشروط أصحابها، ويستخدمها
+المشروع بالإذن الموضح هنا، ومن ينسخ المشروع أو يعيد نشره ملزم
+بالشروط نفسها.
+
+Qur'an meaning translations — QuranEnc.com / IslamHouse
+--------------------------------------------------------
+ترجمات معاني القرآن — QuranEnc.com / IslamHouse
+
+Written permission: IslamHouse (admin@islamhouse.com) gave written
+permission on 2026-12-31, free of charge, to use the QuranEnc
+meaning translations (one approved translation for each of the 14
+non-Arabic interface languages; see QURANENC-TRANSLATIONS.md) and
+the meanings of Hisn al-Muslim from IslamHouse's book pages, under
+these conditions:
+
+1. Attribution where the translation itself appears: the
+   translation's name and version are shown with
+   «المصدر: QuranEnc.com» ("Source: QuranEnc.com", in the
+   interface language) wherever the translation text is shown —
+   in this app: the mushaf, the ayah tap, verse search (mushaf
+   panel and global search), the offline Qur'an pack, and a
+   bookmark snippet saved from search results — not on a credits
+   page alone.
+2. The texts are used under IslamHouse/QuranEnc's own terms, not
+   under this project's code licence (MIT). The translation text
+   and its footnotes are shown unmodified, with no addition or
+   deletion, and the app carries no advertisements.
+3. No downloadable data files of these texts are committed to
+   this repository. The repository holds metadata only (translation
+   key, title, publisher, version and source URLs in
+   src/lib/quranEnc.js); the texts are fetched from QuranEnc's own
+   APIs (api/v1/translation/...) and CSV endpoints at runtime, or
+   downloaded by the user onto their own device for the offline
+   pack. Anyone building on this code must likewise fetch the
+   texts from QuranEnc's interfaces rather than bundling copies.
+4. Hisn al-Muslim meanings taken from IslamHouse's book pages
+   under this permission must be reproduced unchanged, per
+   language, with the author, source and link shown. (The Hisn
+   meanings currently shipped are the official English text from
+   hisnmuslim.com and the app's own translations of it into the
+   other languages — not IslamHouse texts; the Islamic library
+   section only links to IslamHouse, copying no text.)
+
+إذن مكتوب: منحت IslamHouse ‏(admin@islamhouse.com) إذنًا مكتوبًا
+في 2026-12-31، بلا مقابل، لاستخدام ترجمات معاني القرآن من
+QuranEnc (ترجمة معتمدة واحدة لكل لغة من اللغات الأربع عشرة غير
+العربية؛ انظر QURANENC-TRANSLATIONS.md) ومعاني حصن المسلم من
+صفحات كتاب IslamHouse، بالشروط التالية:
+
+1. النسبة حيث تظهر الترجمة نفسها: يظهر اسم الترجمة وإصدارها مع
+   «المصدر: QuranEnc.com» (بلغة الواجهة) في كل موضع يظهر فيه نص
+   الترجمة — في هذا التطبيق: المصحف، ولمسة الآية، وبحث الآيات
+   (لوحة المصحف والبحث العام)، وحزمة القرآن دون اتصال، ومقتطف
+   علامة محفوظ من نتائج البحث — لا في صفحة الثقة والمصادر وحدها.
+2. النصوص بشروط استخدام IslamHouse/QuranEnc نفسها، لا برخصة
+   كود المشروع (MIT). يُعرض نص الترجمة وحواشيها بلا تعديل أو
+   إضافة أو حذف، والتطبيق بلا إعلانات.
+3. لا ملفات بيانات قابلة للتنزيل من هذه النصوص في هذا المستودع.
+   المستودع فيه بيانات وصفية فقط (مفتاح الترجمة واسمها وناشرها
+   وإصدارها وروابط مصدرها في src/lib/quranEnc.js)؛ والنصوص
+   تُجلب من واجهات QuranEnc نفسها (api/v1/translation/...)
+   وروابط CSV وقت التشغيل، أو ينزّلها المستخدم على جهازه لحزمة
+   دون اتصال. ومن يبني على هذا الكود يجلب النصوص من واجهات
+   QuranEnc كذلك بدل تضمين نسخ منها.
+4. معاني حصن المسلم المأخوذة من صفحات كتاب IslamHouse بهذا
+   الإذن تُنقل بلا تغيير، لكل لغة، مع ذكر المؤلف والمصدر
+   والرابط. (معاني الحصن المشحونة حاليًا هي النص الإنجليزي
+   الرسمي من hisnmuslim.com وترجمات التطبيق الخاصة منه لبقية
+   اللغات — ليست نصوص IslamHouse؛ وقسم المكتبة الإسلامية يربط
+   بـIslamHouse فقط ولا ينقل نصًا.)

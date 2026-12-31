@@ -259,6 +259,7 @@ export const quranPackMeta = (pack) => (pack ? {
   source: pack.source ?? null,
   translationSource: pack.translationSource ?? null,
   translationTitle: pack.translationTitle ?? null,
+  translationPublisher: pack.translationPublisher ?? null,
   translationVersion: pack.translationVersion ?? null,
   downloadedAt: pack.downloadedAt ?? null,
   ...packCounts(pack),
@@ -317,6 +318,7 @@ export async function downloadQuranPack({ lang = 'ar', onProgress, fetchImpl = f
   onProgress?.('saving');
   const pack = buildQuranPack(arabic, translation, { lang, edition });
   pack.translationTitle = meta?.title ?? null;
+  pack.translationPublisher = meta?.publisher ?? null;
   pack.translationVersion = meta?.version ?? null;
   pack.bytes = new Blob([JSON.stringify(pack)]).size;
   await idbPut(indexedDBImpl, QURAN_KEY, pack);

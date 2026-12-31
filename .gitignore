@@ -57,3 +57,11 @@ pnpm-debug.log*
 *.sw?
 .DS_Store
 Thumbs.db
+
+# QuranEnc/IslamHouse translation texts are never committed
+# (IslamHouse written-permission condition, 2026-12-31): fetched
+# from QuranEnc's APIs at runtime. See NOTICE.
+# نصوص ترجمات QuranEnc/IslamHouse لا تُرفع أبدًا — تُجلب من واجهاتهم
+*quranenc*.csv
+*-csv.1.csv
+quranenc-data/

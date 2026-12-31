@@ -70,7 +70,8 @@
 ├── .gitignore
 ├── CONTRIBUTING.md
 ├── REVIEW-NOTES.md          # نواقص معروفة وخطوات مراجعة قبل الدمج
-├── LICENSE                  # MIT
+├── LICENSE                  # MIT (code/original content only)
+├── NOTICE                   # IslamHouse/QuranEnc written permission & terms (not MIT)
 └── README.md
 ```
 
@@ -101,7 +102,7 @@ npx cap sync
 
 - للمساهمة: اقرأ [CONTRIBUTING.md](CONTRIBUTING.md) أولًا، خاصة قواعد مصادر نصوص القرآن والأذكار ومراجعة الترجمات من ناطقين باللغة.
 - النواقص المعروفة وخطوات المراجعة قبل أي دمج: [REVIEW-NOTES.md](REVIEW-NOTES.md).
-- الترخيص: [MIT](LICENSE) © 2026 Ali Elmestekawy.
+- الترخيص: [MIT](LICENSE) © 2026 Ali Elmestekawy — للكود والمحتوى الأصلي فقط. نصوص IslamHouse/QuranEnc (ترجمات معاني القرآن) ليست تحت MIT؛ تُستخدم بإذن IslamHouse المكتوب (2026-12-31) وبشروطها: اسم الترجمة وإصدارها و«المصدر: QuranEnc.com» حيث تظهر الترجمة، ولا ملفات بيانات منها في المستودع بل تُجلب من واجهات QuranEnc. انظر [NOTICE](NOTICE) و[QURANENC-TRANSLATIONS.md](QURANENC-TRANSLATIONS.md).
 
 ---
 
@@ -177,7 +178,8 @@ Qur'an recitations and adhan are streamed from trusted external URLs (streaming 
 ├── .gitignore
 ├── CONTRIBUTING.md
 ├── REVIEW-NOTES.md          # known gaps and pre-merge review steps
-├── LICENSE                  # MIT
+├── LICENSE                  # MIT (code/original content only)
+├── NOTICE                   # IslamHouse/QuranEnc written permission & terms (not MIT)
 └── README.md
 ```
 
@@ -208,4 +210,4 @@ npx cap sync
 
 - To contribute, read [CONTRIBUTING.md](CONTRIBUTING.md) first, especially the rules on sources for Qur'an/adhkar texts and native-speaker review of translations.
 - Known gaps and pre-merge review steps: [REVIEW-NOTES.md](REVIEW-NOTES.md).
-- License: [MIT](LICENSE) © 2026 Ali Elmestekawy.
+- License: [MIT](LICENSE) © 2026 Ali Elmestekawy — for the code and original content only. IslamHouse/QuranEnc texts (Qur'an meaning translations) are not under MIT; they are used under IslamHouse's written permission (2026-12-31) and its terms: translation name and version with “Source: QuranEnc.com” wherever the translation appears, and no data files of the texts in this repository — they are fetched from QuranEnc's APIs. See [NOTICE](NOTICE) and [QURANENC-TRANSLATIONS.md](QURANENC-TRANSLATIONS.md).

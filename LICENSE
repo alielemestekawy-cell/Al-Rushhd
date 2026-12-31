@@ -19,3 +19,20 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+----------------------------------------------------------------------
+Third-party texts — NOT covered by the MIT licence above
+----------------------------------------------------------------------
+
+The MIT licence above covers this project's own code and original
+content only. The Qur'an meaning translations from QuranEnc.com
+(and any Hisn al-Muslim meanings taken from IslamHouse's book
+pages) are used under IslamHouse's written permission of
+2026-12-31 and remain under IslamHouse/QuranEnc's own terms, not
+MIT: attribution (translation name and version with
+«المصدر: QuranEnc.com») wherever the translation itself appears,
+texts unmodified, and no downloadable data files of the texts in
+this repository — they are fetched from QuranEnc's own APIs.
+See NOTICE and QURANENC-TRANSLATIONS.md. Other third-party
+materials in this repository likewise keep their own licences
+(e.g. public/fonts/KFGQPC-HAFS-LICENSE.txt).

@@ -588,13 +588,37 @@ check(smallTargets.length === 0, `CSS min-height below 44px found: ${smallTarget
     && existsSync(join(root, 'scripts/check-quranenc-translations.mjs'))
     && quranApi.includes("import('./quranEnc.js')")
     && !quranApi.includes("from './quranEnc.js'")
-    && appSource.includes('translationMeta.title')
+    && appSource.includes('attributionLine(translationMeta)')
     && appSource.includes('translationFootnotes')
     && swSource.includes('quranenc.com'),
   'QuranEnc translations must stay lazy, attributed, and network-first');
   for (const edition of ['en.sahih', 'ur.jalandhry', 'sw.barwani']) {
     check(!quranApi.includes(edition), `${edition} must not return as a meaning translation`);
   }
+  // IslamHouse written permission (2026-12-31): attribution wherever
+  // the translation itself appears (search results, offline pack —
+  // not the Trust page alone), texts not under MIT, and no QuranEnc
+  // data files committed (fetched from QuranEnc's APIs instead).
+  check(appSource.includes('attributionLine(searchMeta.v)')
+    && appSource.includes('attributionLine(searchMeta.g)')
+    && appSource.includes('offlineState.quran.translationTitle')
+    && quranApi.includes('translationMeta: null')
+    && existsSync(join(root, 'NOTICE'))
+    && read('NOTICE').includes('المصدر: QuranEnc.com')
+    && read('LICENSE').includes('NOT covered by the MIT licence')
+    && read('.gitignore').includes('*quranenc*.csv'),
+  'IslamHouse permission conditions must stay implemented and documented');
+  const repoFiles = [];
+  const walkRepo = (dir) => {
+    for (const entry of readdirSync(join(root, dir), { withFileTypes: true })) {
+      if (['node_modules', 'dist', '.git'].includes(entry.name)) continue;
+      if (entry.isDirectory()) walkRepo(`${dir}${entry.name}/`);
+      else repoFiles.push(`${dir}${entry.name}`);
+    }
+  };
+  walkRepo('');
+  check(!repoFiles.some((f) => /\.csv$/i.test(f)),
+    'no CSV data files may be committed (QuranEnc texts are fetched from its APIs)');
 }
 
 // 4) Initial bundle budget. Lazy Hisn/content/trust/language chunks are

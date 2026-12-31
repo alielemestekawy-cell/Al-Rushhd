@@ -124,7 +124,7 @@ const normalizeSurahs = (raw) => Array.from({ length: 114 }, (_, i) => {
 // data/quran.js SURAHS). Kept in the initial bundle, a few hundred
 // bytes, so saved reading positions/bookmarks can be validated at
 // startup before the Qur'an metadata chunk is loaded.
-const AYAH_COUNTS = [7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6];
+const AYAH_COUNTS = quranApi.AYAH_COUNTS;
 const loadQuranData = () => import('./data/quran.js').then((quranData) => ({
   surahs: normalizeSurahs(quranData.SURAHS),
   reciters: asArray(quranData.RECITERS),
@@ -149,6 +149,11 @@ const normalizeQuranPosition = (p, { withText = false } = {}) => {
   const stamp = Number(p?.updatedAt ?? p?.createdAt);
   if (Number.isFinite(stamp) && stamp > 0) out[withText ? 'createdAt' : 'updatedAt'] = stamp;
   if (withText && typeof p?.text === 'string' && p.text.trim()) out.text = p.text.trim().slice(0, 180);
+  // A snippet saved from translation search results keeps its
+  // QuranEnc attribution (name/version/source) with it, so the
+  // bookmarks list never shows translation text unattributed
+  // (IslamHouse written permission, 2026-12-31).
+  if (withText && out.text && p?.textAttribution?.trim?.()) out.textAttribution = p.textAttribution.trim().slice(0, 300);
   return out;
 };
 const normalizeBookmarks = (list) => {
@@ -1298,6 +1303,7 @@ export default function App({ initialStrings = null } = {}) {
   const [verseSearchState, setVerseSearchState] = useState(''); // '' | 'loading' | 'error' — separate from surah loading
   const [verseSearchScope, setVerseSearchScope] = useState('all'); // 'all' | 'surah'
   const [verseQueryUsed, setVerseQueryUsed] = useState(''); // spelling that matched, for highlighting
+  const [searchMeta, setSearchMeta] = useState({}); // QuranEnc attribution: { v: mushaf search, g: global search }
   const [reciterIdx, setReciterIdx] = useState(0);
   const [reciterQuery, setReciterQuery] = useState('');
   const [variantKey, setVariantKey] = useState(''); // recitation version, five reciters only
@@ -1429,6 +1435,17 @@ export default function App({ initialStrings = null } = {}) {
   const langRef = useRef(lang);
   langRef.current = lang;
   const tr = (k) => translateFrom(stringBundle, lang, k);
+  // Attribution shown wherever QuranEnc translation text itself
+  // appears (search results, offline pack), not only on the Trust
+  // page: translation name, publisher, version and
+  // «المصدر: QuranEnc.com» in the interface language (IslamHouse
+  // written permission, 2026-12-31). The mushaf and ayah tap render
+  // the same line from their own metadata.
+  const attributionText = (m) => (m
+    ? `QuranEnc.com — ${m.title}${m.publisher ? ` · ${m.publisher}` : ''}${m.version ? ` · v${m.version}` : ''}` : '');
+  const attributionLine = (m) => m && (
+    <p className="source">{tr('meaningTranslation')} · {tr('insightSource').replace('{edition}', attributionText(m))}</p>
+  );
   // Load the chosen language's strings if they are not here yet
   // (language switch, or a stored language main.jsx did not preload).
   useEffect(() => {
@@ -1555,10 +1572,10 @@ export default function App({ initialStrings = null } = {}) {
     globalVerseReqRef.current = req;
     const timer = setTimeout(async () => {
       try {
-        const { results, total, queryUsed } = await quranApi.searchVerses(q, lang, 'all');
+        const { results, total, queryUsed, translationMeta: meta } = await quranApi.searchVerses(q, lang, 'all');
         if (globalVerseReqRef.current !== req) return;
         setGlobalVerseResults(results); setGlobalVerseTotal(total);
-        setGlobalVerseQuery(q); setGlobalVerseQueryUsed(queryUsed);
+        setGlobalVerseQuery(q); setGlobalVerseQueryUsed(queryUsed); setSearchMeta((m) => ({ ...m, g: meta }));
         setGlobalVerseState('');
       } catch {
         if (globalVerseReqRef.current !== req) return;
@@ -1763,7 +1780,11 @@ export default function App({ initialStrings = null } = {}) {
     ]);
     setOfflineState({ core, quran, storage, sw, online: navigator.onLine, standalone: offlineLib.isStandalone() });
   };
-  useEffect(() => { if (tab === 'offline') refreshOffline(); }, [tab]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (tab !== 'offline') return;
+    refreshOffline();
+    quranApi.translationMetaFor(lang).then(setTranslationMeta).catch(() => {});
+  }, [tab, lang]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const sync = () => setOfflineState((st) => (st ? { ...st, online: navigator.onLine } : st));
     window.addEventListener('online', sync);
@@ -2501,8 +2522,8 @@ export default function App({ initialStrings = null } = {}) {
     setVerseSearchState('loading'); setSearched(false);
     try {
       const scope = verseSearchScope === 'surah' && surah !== null ? surah : 'all';
-      const { results, total, queryUsed } = await quranApi.searchVerses(q, lang, scope);
-      setVerseResults(results); setVerseSearchTotal(total); setVerseQueryUsed(queryUsed);
+      const { results, total, queryUsed, translationMeta: meta } = await quranApi.searchVerses(q, lang, scope);
+      setVerseResults(results); setVerseSearchTotal(total); setVerseQueryUsed(queryUsed); setSearchMeta((m) => ({ ...m, v: meta }));
       setVerseSearchState(''); setSearched(true);
       setStore((st) => ({
         ...st,
@@ -3340,6 +3361,9 @@ export default function App({ initialStrings = null } = {}) {
       catch { setShareMsg(url); }
     }
   };
+  const panelButton = (id, icon, label) => (
+    <button aria-pressed={mushafPanel === id} aria-expanded={mushafPanel === id} aria-controls="mushaf-panel" onClick={(e) => togglePanel(id, e)}><Icon name={icon} size={20} />{label}</button>
+  );
   const mushafTools = (
     <div className="mushaf-app" onKeyDown={(e) => { if (e.key === 'Escape' && mushafPanel) closePanelToTrigger(); }}>
       {surah !== null && (
@@ -3350,15 +3374,15 @@ export default function App({ initialStrings = null } = {}) {
         </div>
       )}
       <div className="mushaf-toolbar" role="toolbar" aria-label={tr('mushafTools')}>
-        <button aria-pressed={mushafPanel === 'search'} aria-expanded={mushafPanel === 'search'} aria-controls="mushaf-panel" onClick={(e) => togglePanel('search', e)}><Icon name="search" size={20} />{tr('search')}</button>
+        {panelButton('search', 'search', tr('search'))}
         <button disabled={surah === null} onClick={saveMushafBookmark}><Icon name="bookmark" size={20} />{tr('saveBookmark')}</button>
-        <button aria-pressed={mushafPanel === 'bookmarks'} aria-expanded={mushafPanel === 'bookmarks'} aria-controls="mushaf-panel" onClick={(e) => togglePanel('bookmarks', e)}><Icon name="bookmark" size={20} />{tr('bookmarks')}{store.bookmarks.length ? ` (${fmtNum(lang, store.bookmarks.length)})` : ''}</button>
-        <button aria-pressed={mushafPanel === 'index'} aria-expanded={mushafPanel === 'index'} aria-controls="mushaf-panel" onClick={(e) => togglePanel('index', e)}><Icon name="list" size={20} />{tr('mushafIndex')}</button>
-        <button aria-pressed={mushafPanel === 'juz'} aria-expanded={mushafPanel === 'juz'} aria-controls="mushaf-panel" onClick={(e) => togglePanel('juz', e)}><Icon name="book" size={20} />{tr('ajza')}</button>
-        <button aria-pressed={mushafPanel === 'pages'} aria-expanded={mushafPanel === 'pages'} aria-controls="mushaf-panel" onClick={(e) => togglePanel('pages', e)}><Icon name="pages" size={20} />{tr('mushafPages')}</button>
-        <button aria-pressed={mushafPanel === 'settings'} aria-expanded={mushafPanel === 'settings'} aria-controls="mushaf-panel" onClick={(e) => togglePanel('settings', e)}><Icon name="sun" size={20} />{tr('brightness')} · {tr('fontSize')}</button>
+        {panelButton('bookmarks', 'bookmark', <>{tr('bookmarks')}{store.bookmarks.length ? ` (${fmtNum(lang, store.bookmarks.length)})` : ''}</>)}
+        {panelButton('index', 'list', tr('mushafIndex'))}
+        {panelButton('juz', 'book', tr('ajza'))}
+        {panelButton('pages', 'pages', tr('mushafPages'))}
+        {panelButton('settings', 'sun', <>{tr('brightness')} · {tr('fontSize')}</>)}
         <button onClick={shareMushaf}><Icon name="share" size={20} />{tr('share')}</button>
-        <button aria-pressed={mushafPanel === 'settings'} aria-expanded={mushafPanel === 'settings'} aria-controls="mushaf-panel" onClick={(e) => togglePanel('settings', e)}><Icon name="gear" size={20} />{tr('settings')}</button>
+        {panelButton('settings', 'gear', tr('settings'))}
       </div>
       {shareMsg && <p className="notice" role="status">{shareMsg}</p>}
       {mushafPanel === 'index' && (
@@ -3422,6 +3446,7 @@ export default function App({ initialStrings = null } = {}) {
               {verseSearchTotal > verseResults.length ? ` · ${tr('showingFirstResults').replace('{count}', fmtNum(lang, verseResults.length))}` : ''}
             </p>
           )}
+          {verseResults.length > 0 && attributionLine(searchMeta.v)}
           <div className="mushaf-scroll">
             {verseResults.map((r) => (
               <div key={`${r.surah}:${r.ayah}`} className="verse-result">
@@ -3430,7 +3455,7 @@ export default function App({ initialStrings = null } = {}) {
                 </button>
                 <button className="favbtn" aria-pressed={isBookmarked(r.surah, r.ayah)}
                   aria-label={`${isBookmarked(r.surah, r.ayah) ? tr('removeBookmark') : tr('saveBookmark')} — ${cleanSurahName(r.surahName)} ${fmtNum(lang, r.ayah)}`}
-                  onClick={() => toggleBookmark({ surah: r.surah, ayah: r.ayah, text: r.text })}>
+                  onClick={() => toggleBookmark({ surah: r.surah, ayah: r.ayah, text: r.text, textAttribution: attributionText(searchMeta.v) || undefined })}>
                   <Icon name="bookmark" size={20} />{isBookmarked(r.surah, r.ayah) ? '✓' : ''}
                 </button>
               </div>
@@ -3456,6 +3481,7 @@ export default function App({ initialStrings = null } = {}) {
                   {b.juz ? ` · ${tr('juz')} ${fmtNum(lang, b.juz)}` : ''}
                   {b.createdAt ? <small className="bookmark-date">{fmtSavedDate(lang, b.createdAt)}</small> : null}
                   {b.text ? <span className="bookmark-snippet">{b.text}</span> : null}
+                  {b.textAttribution && <small className="source">{tr('meaningTranslation')} · {tr('insightSource').replace('{edition}', b.textAttribution)}</small>}
                 </button>
                 <button className="favbtn" aria-label={`${tr('removeBookmark')} — ${SURAHS[b.surah - 1]?.name} ${fmtNum(lang, b.ayah)}`}
                   onClick={() => deleteBookmark(b)}>✕</button>
@@ -4115,6 +4141,7 @@ export default function App({ initialStrings = null } = {}) {
                       </span>
                     </button>
                   )}
+                  {globalVerseShown.length > 0 && attributionLine(searchMeta.g)}
                   {globalVerseShown.map((r) => (
                     <button key={`${r.surah}:${r.ayah}`} className="listitem global-result"
                       onClick={() => openGlobalAyah(r.surah, r.ayah)}>
@@ -4392,7 +4419,7 @@ export default function App({ initialStrings = null } = {}) {
               </section>
             )}
             {ayahs.slice(mushafGroup * MUSHAF_GROUP_SIZE, mushafGroup * MUSHAF_GROUP_SIZE + MUSHAF_GROUP_SIZE).some((a) => a.translation) && (<>
-              {translationMeta && <p className="source">{tr('meaningTranslation')} · {tr('insightSource').replace('{edition}', `QuranEnc.com — ${translationMeta.title} · ${translationMeta.publisher} · v${translationMeta.version}`)}</p>}
+              {attributionLine(translationMeta)}
               {ayahs.slice(mushafGroup * MUSHAF_GROUP_SIZE, mushafGroup * MUSHAF_GROUP_SIZE + MUSHAF_GROUP_SIZE).map((a) => a.translation && (
               <div key={a.n}>
                 <p className={`translation${ayahMenuLib.isAyahDimmed({ enabled: store.hideOtherAyahs, playingAyah, ayah: a.n }) ? ' dimmed' : ''}${hifzHidden(a) ? ' hifz-hidden' : ''}`} dir={dirOf(lang)} aria-hidden={hifzHidden(a) || undefined}><strong>{fmtNum(lang, a.n)}.</strong> {a.translation}</p>
@@ -5058,6 +5085,9 @@ export default function App({ initialStrings = null } = {}) {
                   ? tr('offlineOtherLanguage')
                   : tr('offlineNotReady')}
             </p>
+            {attributionLine(offlineState?.quran?.translationTitle
+              ? { title: offlineState.quran.translationTitle, publisher: offlineState.quran.translationPublisher, version: offlineState.quran.translationVersion }
+              : translationMeta)}
             {offlineState?.quran?.bytes ? (
               <p className="notice">{tr('offlineSize')}: <span dir="ltr">{(offlineLibState?.formatBytes ?? ((n) => `${n} B`))(offlineState.quran.bytes)}</span>
                 {offlineState.quran.downloadedAt ? ` · ${tr('offlineUpdated')}: ${fmtSavedDate(lang, offlineState.quran.downloadedAt)}` : ''}</p>

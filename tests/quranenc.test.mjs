@@ -5,7 +5,7 @@
 // the live source is verified by
 // scripts/check-quranenc-translations.mjs (6236 ayahs each).
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
@@ -47,10 +47,8 @@ test('meaning translations no longer come from AlQuran Cloud editions', () => {
 
 test('attribution and footnotes render in mushaf and ayah tap', () => {
   const app = read('src/App.jsx');
-  assert.match(app, /translationMeta\.title/);
-  assert.match(app, /translationMeta\.publisher/);
-  assert.match(app, /translationMeta\.version/);
-  assert.match(app, /QuranEnc\.com — \$\{translationMeta\.title\}/);
+  assert.match(app, /attributionLine\(translationMeta\)/);
+  assert.match(app, /QuranEnc\.com — \$\{m\.title\}/);
   assert.match(app, /translationFootnotes/);
   assert.match(app, /dir=\{dirOf\(lang\)\}/);
   assert.ok(existsSync(new URL('../scripts/check-quranenc-translations.mjs', import.meta.url)),
@@ -92,4 +90,42 @@ test('trust page names QuranEnc in all 15 languages', async () => {
   for (const [code, page] of Object.entries(TRUST)) {
     assert.match(page.sections[0][1], /QuranEnc\.com/, `trust.${code} must name QuranEnc`);
   }
+});
+
+test('IslamHouse written permission: attribution wherever the translation appears, no data files, not MIT', async () => {
+  const app = read('src/App.jsx');
+  const api = read('src/lib/quranApi.js');
+  const enc = read('src/lib/quranEnc.js');
+  // Search results (mushaf panel + global) and the offline pack card
+  // render the same name/version/source line as mushaf/ayah tap.
+  assert.match(app, /attributionLine\(searchMeta\.v\)/);
+  assert.match(app, /attributionLine\(searchMeta\.g\)/);
+  assert.match(app, /offlineState\.quran\.translationTitle/);
+  assert.match(app, /textAttribution/);
+  // Translation search carries its metadata; Arabic search (original
+  // text) explicitly carries none.
+  assert.match(enc, /translationMeta: meta/);
+  assert.match(api, /translationMeta: null/);
+  const { quranEncAttribution, translationFor } = await import('../src/lib/quranEnc.js');
+  assert.equal(quranEncAttribution(translationFor('en')),
+    'QuranEnc.com — English Translation - Rowwad Translation Center · Rowwad Translation Center · v1.0.22');
+  // No QuranEnc data files in the repository: no CSV anywhere
+  // (outside node_modules/dist), metadata catalogue only.
+  const walk = (dir) => readdirSync(new URL(`../${dir}`, import.meta.url), { withFileTypes: true })
+    .flatMap((e) => (e.isDirectory()
+      ? (['node_modules', 'dist', '.git'].includes(e.name) ? [] : walk(`${dir}${e.name}/`))
+      : [`${dir}${e.name}`]));
+  const files = walk('');
+  assert.deepEqual(files.filter((f) => /\.csv$/i.test(f)), [], 'no CSV data files may be committed');
+  assert.ok(!files.some((f) => /quranenc/i.test(f) && !/QURANENC-TRANSLATIONS\.md$|quranenc\.test\.mjs$|quranEnc\.js$|check-quranenc-translations\.mjs$/.test(f)),
+    'only the metadata catalogue, docs, test and check script may carry the QuranEnc name');
+  // Permission documented; texts are not under MIT.
+  for (const doc of ['NOTICE', 'LICENSE', 'README.md', 'QURANENC-TRANSLATIONS.md', 'REVIEW-NOTES.md']) {
+    const text = read(doc);
+    assert.match(text, /IslamHouse/, `${doc} must document the IslamHouse permission`);
+    assert.match(text, /2026-12-31|31 ديسمبر 2026/, `${doc} must date the written permission`);
+  }
+  assert.match(read('NOTICE'), /المصدر: QuranEnc\.com/);
+  assert.match(read('LICENSE'), /NOT covered by the MIT licence/);
+  assert.match(read('.gitignore'), /\*quranenc\*\.csv/);
 });
