@@ -65,3 +65,10 @@ Thumbs.db
 *quranenc*.csv
 *-csv.1.csv
 quranenc-data/
+
+# Hisn al-Muslim meanings from IslamHouse/IslamEnc are likewise never
+# committed (same written-permission condition, 2026-12-31): fetched
+# at build time by scripts/fetch-hisn-meanings.mjs into this
+# generated module. See NOTICE.
+# معاني حصن المسلم من IslamHouse لا تُرفع أبدًا — تُجلب عند البناء
+src/data/hisn-meanings-*.generated.js

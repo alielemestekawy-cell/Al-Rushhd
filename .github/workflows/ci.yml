@@ -35,6 +35,11 @@ jobs:
       - name: Install dependencies (npm ci)
         run: npm ci
 
+      # IslamHouse permission condition: Hisn meanings are never
+      # committed; fetch them from IslamEnc before tests/build.
+      - name: Fetch Hisn meanings from IslamEnc (build-time)
+        run: npm run fetch:hisn-meanings
+
       - name: Unit tests
         run: npm test
 

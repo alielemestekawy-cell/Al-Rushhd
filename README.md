@@ -102,7 +102,7 @@ npx cap sync
 
 - للمساهمة: اقرأ [CONTRIBUTING.md](CONTRIBUTING.md) أولًا، خاصة قواعد مصادر نصوص القرآن والأذكار ومراجعة الترجمات من ناطقين باللغة.
 - النواقص المعروفة وخطوات المراجعة قبل أي دمج: [REVIEW-NOTES.md](REVIEW-NOTES.md).
-- الترخيص: [MIT](LICENSE) © 2026 Ali Elmestekawy — للكود والمحتوى الأصلي فقط. نصوص IslamHouse/QuranEnc (ترجمات معاني القرآن) ليست تحت MIT؛ تُستخدم بإذن IslamHouse المكتوب (2026-12-31) وبشروطها: اسم الترجمة وإصدارها و«المصدر: QuranEnc.com» حيث تظهر الترجمة، ولا ملفات بيانات منها في المستودع بل تُجلب من واجهات QuranEnc. انظر [NOTICE](NOTICE) و[QURANENC-TRANSLATIONS.md](QURANENC-TRANSLATIONS.md).
+- الترخيص: [MIT](LICENSE) © 2026 Ali Elmestekawy — للكود والمحتوى الأصلي فقط. نصوص IslamHouse/QuranEnc (ترجمات معاني القرآن ومعاني حصن المسلم بالإندونيسية) ليست تحت MIT؛ تُستخدم بإذن IslamHouse المكتوب (2026-12-31) وبشروطها: النسبة والمصدر حيث يظهر النص، ولا ملفات بيانات منها في المستودع بل تُجلب من واجهات IslamHouse/QuranEnc (معاني الحصن عند البناء بسكربت scripts/fetch-hisn-meanings.mjs). انظر [NOTICE](NOTICE) و[QURANENC-TRANSLATIONS.md](QURANENC-TRANSLATIONS.md).
 
 ---
 
@@ -210,4 +210,4 @@ npx cap sync
 
 - To contribute, read [CONTRIBUTING.md](CONTRIBUTING.md) first, especially the rules on sources for Qur'an/adhkar texts and native-speaker review of translations.
 - Known gaps and pre-merge review steps: [REVIEW-NOTES.md](REVIEW-NOTES.md).
-- License: [MIT](LICENSE) © 2026 Ali Elmestekawy — for the code and original content only. IslamHouse/QuranEnc texts (Qur'an meaning translations) are not under MIT; they are used under IslamHouse's written permission (2026-12-31) and its terms: translation name and version with “Source: QuranEnc.com” wherever the translation appears, and no data files of the texts in this repository — they are fetched from QuranEnc's APIs. See [NOTICE](NOTICE) and [QURANENC-TRANSLATIONS.md](QURANENC-TRANSLATIONS.md).
+- License: [MIT](LICENSE) © 2026 Ali Elmestekawy — for the code and original content only. IslamHouse/QuranEnc texts (Qur'an meaning translations and the Indonesian Hisn al-Muslim meanings) are not under MIT; they are used under IslamHouse's written permission (2026-12-31) and its terms: attribution and source wherever the text appears, and no data files of the texts in this repository — they are fetched from IslamHouse/QuranEnc interfaces (Hisn meanings at build time via scripts/fetch-hisn-meanings.mjs). See [NOTICE](NOTICE) and [QURANENC-TRANSLATIONS.md](QURANENC-TRANSLATIONS.md).

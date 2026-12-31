@@ -14,7 +14,9 @@
     "android:notifications": "node scripts/install-android-notifications.mjs",
     "android:haptics": "node scripts/install-android-haptics.mjs",
     "android:adhan-sounds": "node scripts/install-android-adhan-sounds.mjs",
-    "android:icons": "node scripts/install-android-icons.mjs"
+    "android:icons": "node scripts/install-android-icons.mjs",
+    "fetch:hisn-meanings": "node scripts/fetch-hisn-meanings.mjs",
+    "prebuild": "node scripts/fetch-hisn-meanings.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^7.6.11",

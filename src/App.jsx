@@ -33,6 +33,7 @@ import * as mushafThemeLib from './lib/mushafTheme.js';
 import * as qiblaVoiceLib from './lib/qiblaVoice.js';
 import * as hifzTestLib from './lib/hifzTest.js';
 import * as shareLib from './lib/share.js';
+import { hisnMeaningSource } from './lib/hisnMeanings.js';
 import { LANGUAGES, dirOf, loadStringBundle, translateFrom } from './i18n.js';
 import { loadContentLocale } from './data/content-i18n/index.js';
 
@@ -1650,7 +1651,20 @@ export default function App({ initialStrings = null } = {}) {
     const local = contentLocale?.meanings?.[String(item?.id)];
     const text = local || item?.meaningEn;
     if (!text) return null;
-    return <p lang={local ? lang : 'en'} dir={local ? contentDir : 'ltr'}>{text}</p>;
+    // IslamHouse written permission (2026-12-31): where an adopted
+    // language's Hisn meaning itself appears, its author, source
+    // and page link appear with it — not on a credits page alone.
+    const hisnSource = local ? hisnMeaningSource(lang, item?.id) : null;
+    return (<>
+      <p lang={local ? lang : 'en'} dir={local ? contentDir : 'ltr'}>{text}</p>
+      {hisnSource && (
+        <p className="source" lang={lang} dir={contentDir}>
+          {hisnSource.author} ({hisnSource.authorAr}) · {tr('insightSource').replace('{edition}', hisnSource.source)} ·{' '}
+          <a href={hisnSource.url} target="_blank" rel="noreferrer">{hisnSource.url.replace('https://', '')}</a>
+          {' '}· v{hisnSource.version}
+        </p>
+      )}
+    </>);
   };
   // Share button for one dhikr on every adhkar/Hisn surface: the
   // dhikr itself, its source, the app tagline and rushd.day.

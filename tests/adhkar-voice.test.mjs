@@ -110,7 +110,9 @@ test('meaning voice covers every meaning in all 14 non-Arabic languages', async 
       files += 1;
     }
   }
-  assert.equal(files, 3843);
+  // 3845 since 2026-12-31: the official Indonesian Hisn text has
+  // two fewer duplicate meanings than our old translation.
+  assert.equal(files, 3845);
 });
 
 test('meaning voice URL whitelist and Android streaming base', () => {

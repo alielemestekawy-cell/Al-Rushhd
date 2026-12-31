@@ -45,12 +45,19 @@ these conditions:
    pack. Anyone building on this code must likewise fetch the
    texts from QuranEnc's interfaces rather than bundling copies.
 4. Hisn al-Muslim meanings taken from IslamHouse's book pages
-   under this permission must be reproduced unchanged, per
-   language, with the author, source and link shown. (The Hisn
-   meanings currently shipped are the official English text from
-   hisnmuslim.com and the app's own translations of it into the
-   other languages — not IslamHouse texts; the Islamic library
-   section only links to IslamHouse, copying no text.)
+   under this permission are reproduced unchanged, per language,
+   with the author, source and link shown wherever a meaning
+   appears. First adopted language: Indonesian (id) — Hisn
+   al-Muslim by Sa'īd bin Ali bin Wahf Al-Qaḥṭāniy
+   (سعيد بن علي بن وهف القحطاني), version 5.0, from
+   https://islamenc.com/id/books/24, fetched at build time by
+   scripts/fetch-hisn-meanings.mjs into a gitignored generated
+   module (src/data/hisn-meanings-id.generated.js); no data file
+   of the text is committed, per condition 3. The remaining
+   languages' Hisn meanings are still the official English text
+   from hisnmuslim.com and the app's own translations of it —
+   not IslamHouse texts; the Islamic library section only links
+   to IslamHouse, copying no text.
 
 إذن مكتوب: منحت IslamHouse ‏(admin@islamhouse.com) إذنًا مكتوبًا
 في 2026-12-31، بلا مقابل، لاستخدام ترجمات معاني القرآن من
@@ -75,7 +82,12 @@ QuranEnc (ترجمة معتمدة واحدة لكل لغة من اللغات ا�
    QuranEnc كذلك بدل تضمين نسخ منها.
 4. معاني حصن المسلم المأخوذة من صفحات كتاب IslamHouse بهذا
    الإذن تُنقل بلا تغيير، لكل لغة، مع ذكر المؤلف والمصدر
-   والرابط. (معاني الحصن المشحونة حاليًا هي النص الإنجليزي
-   الرسمي من hisnmuslim.com وترجمات التطبيق الخاصة منه لبقية
-   اللغات — ليست نصوص IslamHouse؛ وقسم المكتبة الإسلامية يربط
-   بـIslamHouse فقط ولا ينقل نصًا.)
+   والرابط حيث يظهر المعنى. أول لغة معتمدة: الإندونيسية (id) —
+   حصن المسلم لسعيد بن علي بن وهف القحطاني، إصدار 5.0، من
+   https://islamenc.com/id/books/24، تُجلب عند البناء بسكربت
+   scripts/fetch-hisn-meanings.mjs إلى ملف مولّد في .gitignore
+   ‏(src/data/hisn-meanings-id.generated.js)؛ ولا يُحفظ ملف
+   بيانات للنص في المستودع عملًا بالشرط 3. ومعاني بقية اللغات
+   ما تزال النص الإنجليزي الرسمي من hisnmuslim.com وترجمات
+   التطبيق الخاصة منه — ليست نصوص IslamHouse؛ وقسم المكتبة
+   الإسلامية يربط بـIslamHouse فقط ولا ينقل نصًا.
