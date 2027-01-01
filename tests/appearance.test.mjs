@@ -79,7 +79,18 @@ test('dark ground is all-dark, gold only in symbols (Ali 2027-01-01)', () => {
   assert.ok(body.includes('background:var(--bg)'), 'solid dark ground');
   assert.ok(!body.includes('217,180,91') && !body.includes('gradient'), 'no gold/olive wash or pattern in dark ground');
   assert.ok(css.includes('html{color-scheme:dark;background:var(--bg)}'));
-  assert.ok(css.includes('section.more-page,section.more-group,.grid,.more-grid{background-color:var(--bg);background-image:none}'), 'frame/section ground solid dark, no olive gradient');
+  assert.ok(css.includes('section.more-page,section.more-group,.grid,.more-grid{background-color:var(--bg);background-image:none;border:none;outline:none;box-shadow:none}'), 'frame/section ground solid dark, no olive gradient or gold frame');
   assert.ok(!css.includes('radial-gradient(1100px'), 'no gold wash in any theme ground');
   assert.ok(css.includes('.tile svg{color:var(--gold)}'), 'tile symbols stay gold');
+});
+
+test('gold only in symbols/letters, never squares/edges/grounds (Ali 2027-01-02)', () => {
+  const css = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
+  assert.ok(!css.includes('--line:rgba(217,180,91'), 'card/tile edges are not gold');
+  assert.ok(!css.includes('border-color:var(--gold)'), 'no gold borders');
+  assert.ok(!css.includes('border:1px solid var(--gold)'), 'no gold square edges');
+  assert.ok(!css.includes('background:linear-gradient(180deg,var(--gold-fill'), 'no gold-filled squares/buttons');
+  assert.ok(!css.includes('background:var(--gold-fill)'), 'no gold-filled surfaces');
+  assert.ok(css.includes('.tile svg{color:var(--gold)}'), 'symbols stay gold');
+  assert.ok(css.includes('.card h2{color:var(--gold)'), 'titles/letters stay gold');
 });

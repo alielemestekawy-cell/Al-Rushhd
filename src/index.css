@@ -29,8 +29,8 @@
   --inset:rgba(8,20,38,.45);--nav-bg:rgba(9,24,43,.96);
   --ded-bg:rgba(16,36,62,.72);--thead-bg:rgba(8,20,38,.65);
   --progress-track:rgba(185,196,214,.22);
-  --card-shadow:0 10px 30px rgba(0,0,0,.35),inset 0 1px 0 rgba(236,202,122,.12);
-  --line:rgba(217,180,91,.38);--ls:rgba(217,180,91,.18);
+  --card-shadow:0 10px 30px rgba(0,0,0,.35);
+  --line:rgba(185,196,214,.24);--ls:rgba(185,196,214,.13);
   --serif:'Amiri','Noto Naskh Arabic','Traditional Arabic','Geeza Pro',serif;
   --quran:'kfgqpc_hafs_v3','Scheherazade New','Amiri','Noto Naskh Arabic','Traditional Arabic',serif;
 }
@@ -49,7 +49,7 @@ body{
    between the More tiles is solid theme ground — dark navy in the
    default theme — with no olive/gold gradient, wash or pattern.
    Gold stays only in the tile symbols (.tile svg) and titles. */
-html,body,#root,.app,main,section.more-page,section.more-group,.grid,.more-grid{background-color:var(--bg);background-image:none}
+html,body,#root,.app,main,section.more-page,section.more-group,.grid,.more-grid{background-color:var(--bg);background-image:none;border:none;outline:none;box-shadow:none}
 button{font:inherit;min-height:44px}
 input,select,textarea{font:inherit}
 /* Double focus ring: dark inner + bright outer stays visible on both
@@ -66,13 +66,13 @@ main:focus,
   display:inline-flex;align-items:center;justify-content:center;
   background:var(--ded-bg);color:var(--gold);
   border:1px solid var(--line);
-  box-shadow:0 6px 18px rgba(0,0,0,.28),inset 0 1px 0 rgba(236,202,122,.14);
+  box-shadow:0 6px 18px rgba(0,0,0,.28);
 }
-.dedbtn.active,.hijri-day.selected{background:linear-gradient(180deg,var(--gold-fill-bright),var(--gold-fill));color:var(--gold-ink);border-color:var(--gold)}
+.dedbtn.active,.hijri-day.selected{background:linear-gradient(180deg,#1d9668,var(--accent));color:#fff;border-color:var(--accent)}
 .topbar h1{
   margin:0;color:var(--gold);font-family:var(--serif);font-weight:700;
   font-size:clamp(2.75rem,11vw,4rem);line-height:1.25;letter-spacing:.5px;
-  text-shadow:0 2px 18px rgba(217,180,91,.25);
+  
 }
 .motto{margin:0;color:var(--gb);font-family:var(--serif);font-size:clamp(1.125rem,4.6vw,1.4375rem);line-height:1.9}
 .tagline{margin:2px 0 6px;color:var(--muted);font-size:1rem;line-height:1.8}
@@ -81,7 +81,7 @@ main:focus,
   padding:10px 18px;cursor:pointer;font-size:0.9375rem;font-weight:600;
   display:inline-flex;align-items:center;gap:7px;min-height:44px;
 }
-.primary{background:linear-gradient(180deg,var(--gold-fill-bright),var(--gold-fill));color:var(--gold-ink)}
+.primary{background:linear-gradient(180deg,#1d9668,var(--accent));color:#fff}
 .langmenu{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:12px 0}
 .langmenu button,.segmented button{
   padding:11px;border:1px solid var(--ls);border-radius:14px;
@@ -89,7 +89,8 @@ main:focus,
 }
 .langmenu button.active,.segmented button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
 
-/* Cards — navy, fine gold border, rounded, soft depth */
+/* Cards — navy, neutral dark edge (Ali 2027-01-02: gold only in
+   symbols and letters/titles, never squares, edges or grounds) */
 .card{
   background:linear-gradient(180deg,var(--card2),var(--card));
   border:1px solid var(--line);border-radius:24px;padding:22px 20px;margin:16px 0;
@@ -113,7 +114,7 @@ main:focus,
 .next-name{
   color:var(--gold);font-family:var(--serif);font-weight:700;
   font-size:clamp(3.25rem,14vw,4.75rem);line-height:1.35;margin:0;
-  text-shadow:0 2px 22px rgba(217,180,91,.3);
+  
 }
 .next-time{font-size:clamp(1.5rem,6vw,2rem);font-weight:700;margin:0;white-space:nowrap}
 .countdown{
@@ -130,9 +131,9 @@ main:focus,
 .time span{font-size:0.9375rem;line-height:1.5}
 .time strong{white-space:nowrap;color:var(--ink);font-size:clamp(0.8125rem,3.7vw,1.0625rem);font-variant-numeric:tabular-nums}
 .time.active{
-  background:linear-gradient(180deg,var(--gold-fill-bright),var(--gold-fill));
-  border-color:var(--gold);color:var(--gold-ink);
-  box-shadow:0 6px 18px rgba(217,180,91,.35);
+  background:linear-gradient(180deg,#1d9668,var(--accent));
+  border-color:var(--accent);color:#fff;
+  box-shadow:0 6px 18px rgba(20,122,84,.35);
 }
 .time.active strong,.hijri-day.selected small,
 
@@ -141,7 +142,7 @@ main:focus,
 .source,.notice{color:var(--muted);font-size:0.9062rem;line-height:1.85}
 .notice{text-align:center;padding:0 8px}
 .progress{height:12px;background:var(--progress-track);border-radius:999px;overflow:hidden}
-.progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--gold));transition:width .3s}
+.progress-fill{height:100%;background:var(--accent-bright);transition:width .3s}
 .row{display:flex;align-items:center;gap:10px;margin:10px 0}
 .spread{justify-content:space-between}.row.center{justify-content:center}
 select,input[type=search]{
@@ -190,7 +191,7 @@ select,input[type=search]{
 .bottomnav button.active,
 .back{border:0;background:none;color:var(--gb);cursor:pointer;padding:8px 0;min-height:44px}
 .tasbihbtn{
-  width:190px;height:190px;border-radius:50%;border:6px solid var(--gold);
+  width:190px;height:190px;border-radius:50%;border:6px solid var(--accent-bright);
   background:radial-gradient(circle at 50% 35%,#1d9668,var(--accent) 70%);
   color:#fff;font-size:1.75rem;cursor:pointer;margin:18px auto;display:block;
   box-shadow:0 12px 30px rgba(0,0,0,.4);
@@ -207,7 +208,7 @@ a{color:var(--gold)}
 .personbtn h3{margin:6px 0;font-family:var(--serif);font-size:1.5rem;color:var(--ink)}
 .personbtn span{color:var(--gb);white-space:nowrap}
 .summary{line-height:2.05;font-size:1.0938rem}
-.great.open{border-color:var(--gold)}
+.great.open{border-color:var(--accent-bright)}
 input[type=checkbox]{width:24px;height:24px;accent-color:var(--accent);flex:none}
 @media(min-width:640px){.grid{grid-template-columns:repeat(3,1fr)}.card{padding:26px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -236,7 +237,7 @@ input[type=checkbox]{width:24px;height:24px;accent-color:var(--accent);flex:none
 }
 .compassdial{
   position:relative;width:230px;height:230px;margin:14px auto;border-radius:50%;
-  border:2px solid var(--line);background:radial-gradient(circle,rgba(217,180,91,.08),transparent 70%);
+  border:2px solid var(--line);background:var(--inset);
   display:flex;align-items:center;justify-content:center;
 }
 .compassdial .dir{position:absolute;color:var(--muted);font-weight:700}
@@ -275,7 +276,7 @@ input[type=time],input[type=date],input[type=text]{
 .locationpicker .primary{margin:6px 0}
 
 /* Split Qur'an & Wird / audio library + verse-synced recitation (2026-12-27) */
-.mushaf-ayah.playing{background:rgba(217,180,91,.45);outline:2px solid var(--gold);color:var(--ink)}
+.mushaf-ayah.playing{background:rgba(217,180,91,.45);outline:2px solid var(--accent-bright);color:var(--ink)}
 .syncbar{flex-wrap:wrap;align-items:center}
 .syncbar select{min-height:44px}
 .syncbar button{min-height:44px}
@@ -299,7 +300,7 @@ input[type=time],input[type=date],input[type=text]{
   padding:7px 16px;border-radius:999px;font-size:0.9375rem;font-weight:700;white-space:nowrap;
   color:#f3e5bd;background:rgba(20,16,8,.78);border:1px solid rgba(217,180,91,.55);opacity:1;
 }
-.mushaf-swipe-hint.ready{opacity:1;color:#141008;background:var(--gold-fill);border-color:var(--gold-fill)}
+.mushaf-swipe-hint.ready{opacity:1;color:#fff;background:var(--accent);border-color:var(--accent)}
 @media (prefers-reduced-motion:reduce){.mushaf-page{transition:none}}
 /* Mushaf page themes (UI/UX P2-1, 2026-12-28): every page colour
    is a --mp-* variable whose default below is the Madinah cream
@@ -433,7 +434,7 @@ input[type=time],input[type=date],input[type=text]{
   min-height:64px;padding:10px 6px;background:rgba(255,255,255,.04);color:#f3e7c8;border:0;border-radius:0;
   font:inherit;font-size:0.875rem;cursor:pointer;
 }
-.mushaf-toolbar button:hover,.mushaf-toolbar button[aria-pressed="true"]{background:rgba(217,180,91,.22);color:#fff}
+.mushaf-toolbar button:hover,.mushaf-toolbar button[aria-pressed="true"]{background:rgba(255,255,255,.14);color:#fff}
 .mushaf-panel{margin-top:10px;padding:12px;border:1px solid var(--ls);border-radius:14px;background:var(--bg2)}
 .mushaf-panel input[type=number]{width:110px;padding:11px;border:1px solid var(--ls);border-radius:14px;background:var(--bg2);color:var(--ink);min-height:44px}
 .mushaf-panel input[type=range]{flex:1;min-width:140px;accent-color:var(--gold)}
@@ -519,7 +520,7 @@ input[type=time],input[type=date],input[type=text]{
 .mushaf-theme-choice.theme-swatch-night{background:#0b1d33;color:#f4ecd8}
 .mushaf-theme-choice.theme-swatch-white{background:#fff;color:#1a1a1a}
 .mushaf-theme-choice.theme-swatch-sepia{background:#ecd9ae;color:#3e2f1c}
-.mushaf-theme-choice.active{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
+.mushaf-theme-choice.active{border-color:var(--accent-bright);box-shadow:0 0 0 2px var(--accent-bright)}
 /* Memorization self-test (UI/UX P2-4): hidden ayah keeps its
    first-word cue, the rest blurs in place (no layout jump);
    known/review marks underline in gold / muted red. */
@@ -536,15 +537,15 @@ input[type=time],input[type=date],input[type=text]{
 .adhkar-tools{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
 .dhikr-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .adhkar-fav-btn{min-width:44px;min-height:44px;border:1px solid var(--ls);border-radius:12px;background:transparent;color:var(--muted);font-size:1.375rem;line-height:1;cursor:pointer}
-.adhkar-fav-btn.active{color:var(--gold);border-color:var(--gold)}
+.adhkar-fav-btn.active{color:var(--gold);border-color:var(--accent-bright)}
 .adhkar-virtue-source{border-top:1px solid var(--ls);margin-top:10px;padding-top:8px}
 .adhkar-virtue{margin:4px 0;line-height:1.9}
 .adhkar-virtue strong,.adhkar-source strong,.adhkar-source{margin:4px 0;color:var(--muted);font-size:0.9062rem;line-height:1.85}
 .adhkar-auto{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
 .adhkar-auto-label{color:var(--gold);font-weight:700}
 .adhkar-auto-interval select{min-height:44px}
-.adhkar-auto-btn{min-height:44px;border:1px solid var(--gold);border-radius:12px;background:transparent;color:var(--gb);padding:8px 14px;cursor:pointer}
-.adhkar-auto-btn.running{background:var(--gold-fill);color:#1b1607;font-weight:700}
+.adhkar-auto-btn{min-height:44px;border:1px solid var(--line);border-radius:12px;background:transparent;color:var(--gb);padding:8px 14px;cursor:pointer}
+.adhkar-auto-btn.running{background:var(--accent);color:#fff;font-weight:700}
 .dhikr.auto-running,
 .adhkar-reset{display:block;margin:10px auto 0;min-height:44px;border:0;background:transparent;color:var(--muted);cursor:pointer}
 
@@ -555,7 +556,7 @@ input[type=time],input[type=date],input[type=text]{
 .adhkar-voice-controls select{min-height:44px}
 .adhkar-voice-controls .notice,.adhkar-access .notice{flex-basis:100%;margin:0}
 .adhkar-voice-btn{min-height:44px;border:1px solid var(--ls);border-radius:12px;background:transparent;color:var(--gold);padding:8px 12px;cursor:pointer;font:inherit}
-.adhkar-voice-btn.active,.family-juz.claimed{border-color:var(--gold);background:rgba(212,175,55,.12)}
+.adhkar-voice-btn.active,.family-juz.claimed{border-color:var(--accent-bright);background:rgba(53,181,127,.14)}
 .share-btn{display:inline-flex;align-items:center;gap:6px}
 
 /* Unified daily goal (second P1) */
@@ -566,8 +567,8 @@ input[type=time],input[type=date],input[type=text]{
 .daily-week{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 4px}
 .daily-week-dots{display:flex;gap:6px}
 .daily-dot{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:999px;border:1px solid var(--ls);color:var(--muted);font-size:0.9375rem}
-.daily-dot.done{background:linear-gradient(90deg,var(--accent-fill),var(--gold-fill));color:#081426;border-color:transparent;font-weight:700}
-.daily-dot.grace{border-color:var(--gold);color:var(--gb)}
+.daily-dot.done{background:var(--accent-fill);color:#081426;border-color:transparent;font-weight:700}
+.daily-dot.grace{border-color:var(--accent-bright);color:var(--gb)}
 .daily-dot.today{outline:2px solid var(--gb);outline-offset:2px}
 .daily-goal-target{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:0.9062rem}
 .daily-goal-target button{min-width:44px;min-height:44px}
@@ -582,8 +583,8 @@ input[type=time],input[type=date],input[type=text]{
 .tracker-statuses{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .tracker-status{min-height:44px;padding:6px 10px;border-radius:999px}
 .tracker-status.active{color:#081426;border-color:transparent;font-weight:700}
-.tracker-status.active.prayed,.tracker-status.active.qada{background:linear-gradient(90deg,var(--accent-fill),var(--gold-fill))}
-.tracker-status.active.late{background:var(--gold-fill)}
+.tracker-status.active.prayed,.tracker-status.active.qada{background:var(--accent-fill)}
+.tracker-status.active.late{background:var(--accent)}
 .tracker-status.active.missed{background:#c0392b;color:#fff}
 .tracker-status.active.excused{background:var(--muted)}
 .tracker-clear{min-width:44px;min-height:44px;border-radius:999px}
@@ -616,15 +617,15 @@ input[type=time],input[type=date],input[type=text]{
 /* Accessibility + Latin transliteration (sixth P1, 2026-12-28) */
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .adhkar-access-btn{min-height:44px;border:1px solid var(--ls);border-radius:12px;background:transparent;color:var(--gold);padding:8px 14px;cursor:pointer;font:inherit;font-weight:700}
-.adhkar-access-btn.active{border-color:var(--gold);background:rgba(212,175,55,.14);color:var(--gb)}
+.adhkar-access-btn.active{border-color:var(--accent-bright);background:rgba(53,181,127,.16);color:var(--gb)}
 .adhkar-access-size{display:flex;flex-wrap:wrap;align-items:center;gap:6px;color:var(--muted);font-size:0.875rem}
 .adhkar-access-size button{min-height:44px;border:1px solid var(--ls);border-radius:12px;background:transparent;color:var(--ink);padding:8px 12px;cursor:pointer;font:inherit}
-.adhkar-access-size button.active,.feeling-chip.active{border-color:var(--gold);background:rgba(212,175,55,.14);color:var(--gb);font-weight:700}
+.adhkar-access-size button.active,.feeling-chip.active{border-color:var(--accent-bright);background:rgba(53,181,127,.16);color:var(--gb);font-weight:700}
 .dhikr .arabic{font-size:var(--adhkar-font,22px)}
 .translit{color:var(--muted);font-size:1rem;line-height:1.9;text-align:start;margin:8px 0}
 @media (prefers-contrast:more){
-  :root:not([data-theme="light"]){--muted:#d7e0ee;--gold:#ecca7a;--line:rgba(217,180,91,.85);--ls:rgba(217,180,91,.6)}
-  :root[data-theme="light"]{--muted:#33465e;--gold:#6b4e12;--gb:#4a3508;--line:rgba(107,78,18,.9);--ls:rgba(107,78,18,.65)}
+  :root:not([data-theme="light"]){--muted:#d7e0ee;--gold:#ecca7a;--line:rgba(215,224,238,.85);--ls:rgba(215,224,238,.6)}
+  :root[data-theme="light"]{--muted:#33465e;--gold:#6b4e12;--gb:#4a3508;--line:rgba(51,70,94,.9);--ls:rgba(51,70,94,.65)}
   .source,.notice,.translit,  .mushaf-page:not(.mushaf-theme-night){border-color:#4a3508}
   .mushaf-page:not(.mushaf-theme-night) .mushaf-ayah.current,.mushaf-page:not(.mushaf-theme-night) .mushaf-ayah.playing{outline-color:#4a3508}
 }
@@ -645,7 +646,7 @@ input[type=time],input[type=date],input[type=text]{
 .hijri-day{position:relative;min-height:58px;border:1px solid var(--ls);border-radius:14px;background:var(--inset);color:var(--ink);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:6px 2px;font:inherit}
 .hijri-day strong{font-size:1.125rem;line-height:1.2}
 .hijri-day small{color:var(--muted);font-size:0.7812rem;line-height:1.2}
-.hijri-day.today{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+.hijri-day.today{border-color:var(--accent-bright);box-shadow:inset 0 0 0 1px var(--accent-bright)}
 
 .hijri-event-dot{position:absolute;top:3px;inset-inline-end:6px;color:var(--gold);font-size:0.7812rem}
 .hijri-day.selected .hijri-event-dot{color:var(--gold-ink)}
@@ -659,7 +660,7 @@ input[type=time],input[type=date],input[type=text]{
 .imsakia{border-collapse:collapse;width:100%;min-width:720px;font-variant-numeric:tabular-nums}
 .imsakia th,.imsakia td{padding:10px 8px;text-align:center;border-bottom:1px solid var(--ls);white-space:nowrap}
 .imsakia thead th{color:var(--gold);background:var(--thead-bg);position:sticky;top:0}
-.imsakia tbody tr.today{background:rgba(217,180,91,.16);font-weight:700}
+.imsakia tbody tr.today{background:rgba(53,181,127,.16);font-weight:700}
 .imsakia tbody tr:last-child td{border-bottom:0}
 
 /* Family khatmah by code (second P2, 2026-12-28) */
@@ -668,7 +669,7 @@ input[type=time],input[type=date],input[type=text]{
 .family-switch button{min-height:44px}
 .family-detail h3{color:var(--gold);font-family:var(--serif);font-size:1.5rem;margin:14px 0 8px}
 .family-detail h4,.family-create h3,.family-import h3{color:var(--gold);margin:20px 0 8px}
-.family-conflict{border:1px solid var(--gold);border-radius:14px;padding:10px 12px;text-align:start}
+.family-conflict{border:1px solid var(--line);border-radius:14px;padding:10px 12px;text-align:start}
 .family-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:12px 0}
 @media(max-width:480px){.family-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .family-juz{min-height:64px;border:1px solid var(--ls);border-radius:14px;background:var(--inset);color:var(--ink);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px 4px;font:inherit;min-width:0}
@@ -676,8 +677,8 @@ input[type=time],input[type=date],input[type=text]{
 .family-juz small{color:var(--muted);font-size:0.7812rem;line-height:1.3;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .family-juz.done{border-color:var(--accent-bright);background:rgba(46,160,113,.16)}
 .family-juz.done strong{color:var(--accent-bright)}
-.family-juz.mine{box-shadow:inset 0 0 0 1px var(--gold)}
-.family-juz.selected{outline:2px solid var(--gb);outline-offset:1px}
+.family-juz.mine{box-shadow:inset 0 0 0 1px var(--accent-bright)}
+.family-juz.selected{outline:2px solid var(--accent-bright);outline-offset:1px}
 .family-juz-detail{display:flex;flex-direction:column;gap:8px;border:1px solid var(--ls);border-radius:16px;padding:12px;margin:12px 0}
 .family-juz-detail>strong{color:var(--gb);font-size:1.125rem}
 .family-actions{flex-wrap:wrap;gap:8px}
@@ -690,7 +691,7 @@ input[type=time],input[type=date],input[type=text]{
 .family-form label{display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:0.875rem;flex:1;min-width:min(220px,100%)}
 .family-form input[type=text]{width:100%;box-sizing:border-box;min-height:44px}
 .family-form button{min-height:44px}
-.family-join{border:1px solid var(--gold);border-radius:16px;padding:12px;margin:14px 0}
+.family-join{border:1px solid var(--line);border-radius:16px;padding:12px;margin:14px 0}
 .family-join h4{margin-top:0}
 .family-create,.family-import{border-top:1px solid var(--ls);margin-top:22px;padding-top:4px}
 
@@ -765,8 +766,8 @@ input[type=time],input[type=date],input[type=text]{
 
 /* Light mode + whole-interface text size (UI/UX P0-3, 2026-12-28).
    Cream ground, navy ink, darker gold text for contrast; filled
-   gold surfaces keep the bright identity gold (--gold-fill) with
-   dark text in both themes, and the cream Madinah mushaf page and
+   filled surfaces use the dark accent in both themes (Ali
+   2027-01-02: gold only in symbols/letters), and the cream Madinah mushaf page and
    its navy tool bar are unchanged. Dark navy/gold stays default:
    these rules only apply under html[data-theme="light"], which is
    set from the user's own Settings choice (src/lib/appearance.js).
@@ -777,16 +778,14 @@ html[data-theme="light"]{
   --bg:#f7f1df;--bg2:#fdf8ea;--card:#fffaf0;--card2:#fdf3da;
   --ink:#14273f;--muted:#46586e;--accent:#0f6b47;--accent-bright:#0f7a4d;
   --gold:#7d621a;--gb:#6b4e12;
-  --line:rgba(138,109,47,.5);--ls:rgba(138,109,47,.3);
+  --line:rgba(70,88,110,.35);--ls:rgba(70,88,110,.2);
   --inset:rgba(16,36,62,.06);--nav-bg:rgba(253,248,234,.96);
-  --ded-bg:rgba(255,250,240,.88);--thead-bg:rgba(217,180,91,.28);
+  --ded-bg:rgba(255,250,240,.88);--thead-bg:rgba(16,36,62,.08);
   --progress-track:rgba(70,88,110,.25);
   --card-shadow:0 10px 30px rgba(107,78,18,.16),inset 0 1px 0 rgba(255,255,255,.7);
 }
 html[data-theme="light"]{background:var(--bg)}
 html[data-theme="light"] body{background:var(--bg)}
-html[data-theme="light"] .topbar h1{text-shadow:0 2px 18px rgba(217,180,91,.45)}
-html[data-theme="light"] .next-name{text-shadow:0 2px 22px rgba(217,180,91,.5)}
 html[data-theme="light"] .dedbtn{box-shadow:0 6px 18px rgba(107,78,18,.18),inset 0 1px 0 rgba(255,255,255,.8)}
 html[data-theme="light"] .tasbihbtn{box-shadow:0 12px 30px rgba(15,107,71,.35)}
 html[data-theme="light"] .tracker-status.active.excused{color:#fff}
@@ -829,7 +828,7 @@ html[data-theme="light"] .mushaf-page{box-shadow:0 14px 34px rgba(107,78,18,.28)
   width:10px;height:10px;border-radius:999px;
   background:var(--progress-track);border:1px solid var(--ls);
 }
-.onboarding-dots .dot.active{background:var(--gold);border-color:var(--gold)}
+.onboarding-dots .dot.active{background:var(--accent-bright);border-color:var(--accent-bright)}
 .onboarding-heading{text-align:center}
 .onboarding-heading:focus{outline:none;box-shadow:none}
 .onboarding-text{line-height:1.95;font-size:1.0625rem;text-align:center;margin:10px 0}
@@ -870,7 +869,7 @@ html[data-theme="light"] .mushaf-page{box-shadow:0 14px 34px rgba(107,78,18,.28)
   max-width:744px;margin:0 auto;z-index:11;
   background:var(--nav-bg);backdrop-filter:blur(10px);
   border:1px solid var(--line);border-radius:18px;
-  box-shadow:0 14px 36px rgba(0,0,0,.38),inset 0 1px 0 rgba(236,202,122,.14);
+  box-shadow:0 14px 36px rgba(0,0,0,.38);
   padding:8px 12px 10px;
 }
 .mini-player-title{
@@ -890,8 +889,8 @@ html[data-theme="light"] .mushaf-page{box-shadow:0 14px 34px rgba(107,78,18,.28)
 }
 .mini-player-controls button:disabled{opacity:.35;cursor:not-allowed}
 .mini-player-controls .mini-player-main{
-  background:linear-gradient(180deg,var(--gold-fill-bright),var(--gold-fill));
-  color:var(--gold-ink);border-color:var(--gold);width:54px;height:54px;
+  background:linear-gradient(180deg,#1d9668,var(--accent));
+  color:#fff;border-color:var(--accent);width:54px;height:54px;
 }
 .mini-player-controls .mini-player-rate{font-weight:700;font-size:0.9375rem;width:auto;padding:0 10px}
 .mini-player-error{margin:4px 0 0;text-align:center;color:var(--muted);font-size:0.875rem}
@@ -1019,13 +1018,13 @@ html[data-theme="light"] .mushaf-page{box-shadow:0 14px 34px rgba(107,78,18,.28)
 .completion-medallion{
   width:36px;height:36px;border-radius:999px;flex:none;
   display:inline-flex;align-items:center;justify-content:center;
-  background:linear-gradient(180deg,var(--gold-fill-bright),var(--gold-fill));
-  color:var(--gold-ink);
+  background:linear-gradient(180deg,#1d9668,var(--accent));
+  color:#fff;
   animation:completionGlow 2.4s ease-in-out 2;
 }
 @keyframes completionGlow{
-  0%,100%{box-shadow:0 0 0 0 rgba(217,180,91,.0)}
-  50%{box-shadow:0 0 0 9px rgba(217,180,91,.22)}
+  0%,100%{box-shadow:0 0 0 0 rgba(53,181,127,0)}
+  50%{box-shadow:0 0 0 9px rgba(53,181,127,.22)}
 }
 @media(prefers-reduced-motion:reduce){
   .loading-spinner,.skeleton-bar,.completion-medallion{animation:none}
@@ -1049,12 +1048,12 @@ html[data-theme="light"] .mushaf-page{box-shadow:0 14px 34px rgba(107,78,18,.28)
 .qibla-guidance{min-height:2.2em;font-size:1.375rem;font-weight:700;color:var(--gb);line-height:1.6;margin:8px 0}
 .compassdial{transition:transform .3s}
 
-/* Adhan voices: licensed recordings only, selected card in gold. */
-.adhan-limit{border:1px solid var(--gold);border-radius:12px;padding:10px 12px}
+/* Adhan voices: licensed recordings only, selected card accented. */
+.adhan-limit{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .adhan-enable{margin:14px 0;font-weight:700}
 .adhan-list{display:grid;gap:12px}
 .adhan-card{margin:0}
-.adhan-card.selected{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.adhan-card.selected{border-color:var(--accent-bright);box-shadow:0 0 0 1px var(--accent-bright)}
 .adhan-card-head h4{margin:0;color:var(--gb)}
 .adhan-attribution{margin:8px 0 2px}
 .adhan-links{margin:2px 0 10px}
