@@ -302,7 +302,7 @@ check(bundles.ar.adhkarVoiceNote.includes('استمع للمعنى')
   && bundles.en.adhkarVoiceNote.includes('Listen to meaning'),
   'adhkar voice note must disclose the generated meaning voice');
 const swSource = read('public/sw.js');
-check(swSource.includes('audio\\/meaning') && swSource.includes('ar-rushd-v23'),
+check(swSource.includes('audio\\/meaning') && swSource.includes('ar-rushd-v24'),
   'service worker must cache meaning voice on play (never precache)');
 // Approved full-logo identity (Ali, 2026-12-29): PWA/favicon/
 // apple-touch/share icons carry the complete logo picture, and the
@@ -326,7 +326,7 @@ for (const [name, source] of [['index.html', read('index.html')],
   check(!/\/(?:icons\/(?:icon-192|icon-512|maskable-512|apple-touch-icon)\.png|favicon\.svg|og-image\.png|manifest\.webmanifest)["']/.test(source),
     `${name} has an unversioned icon/manifest reference (needs ?v=2)`);
 }
-check(read('src/lib/offline.js').includes('ar-rushd-v23'),
+check(read('src/lib/offline.js').includes('ar-rushd-v24'),
   'offline cache version must match the service worker');
 // Prayer tracker blank page (Ali, 2026-12-29): trackerDateObj was
 // used but never defined, so opening the tracker threw and blanked

@@ -35,17 +35,17 @@
   --quran:'kfgqpc_hafs_v3','Scheherazade New','Amiri','Noto Naskh Arabic','Traditional Arabic',serif;
 }
 *{box-sizing:border-box}
-html{color-scheme:dark}
+html{color-scheme:dark;background:var(--bg)}
 body{
   margin:0;color:var(--ink);
   font-family:system-ui,'Segoe UI',Tahoma,'Noto Sans Arabic',sans-serif;
   /* Ali 2027-01-01: all-dark ground, gold only in the icons/symbols —
-     no gold wash or pattern showing between the tiles. */
-  background:linear-gradient(180deg,var(--bg2),var(--bg) 340px);
-  background-attachment:fixed;
+     solid dark everywhere, no gold/olive wash or pattern between tiles. */
+  background:var(--bg);
   min-height:100vh;
 }
-.app{max-width:760px;margin:0 auto;padding:18px 16px 104px}
+.app{max-width:760px;margin:0 auto;padding:18px 16px 104px;background:transparent}
+.more-page,.more-group,.grid,.more-grid{background:transparent}
 button{font:inherit;min-height:44px}
 input,select,textarea{font:inherit}
 /* Double focus ring: dark inner + bright outer stays visible on both
@@ -779,15 +779,8 @@ html[data-theme="light"]{
   --progress-track:rgba(70,88,110,.25);
   --card-shadow:0 10px 30px rgba(107,78,18,.16),inset 0 1px 0 rgba(255,255,255,.7);
 }
-html[data-theme="light"] body{
-  background:
-    radial-gradient(1100px 520px at 50% -120px,rgba(217,180,91,.28),transparent 62%),
-    linear-gradient(45deg,transparent 48.6%,rgba(138,109,47,.07) 49.4%,rgba(138,109,47,.07) 50.6%,transparent 51.4%),
-    linear-gradient(-45deg,transparent 48.6%,rgba(138,109,47,.07) 49.4%,rgba(138,109,47,.07) 50.6%,transparent 51.4%),
-    linear-gradient(180deg,var(--bg2),var(--bg) 340px);
-  background-size:auto,92px 92px,92px 92px,auto;
-  background-attachment:fixed;
-}
+html[data-theme="light"]{background:var(--bg)}
+html[data-theme="light"] body{background:var(--bg)}
 html[data-theme="light"] .topbar h1{text-shadow:0 2px 18px rgba(217,180,91,.45)}
 html[data-theme="light"] .next-name{text-shadow:0 2px 22px rgba(217,180,91,.5)}
 html[data-theme="light"] .dedbtn{box-shadow:0 6px 18px rgba(107,78,18,.18),inset 0 1px 0 rgba(255,255,255,.8)}

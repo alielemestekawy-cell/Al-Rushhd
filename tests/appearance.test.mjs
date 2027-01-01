@@ -76,7 +76,10 @@ test('stored appearance is read defensively', () => {
 test('dark ground is all-dark, gold only in symbols (Ali 2027-01-01)', () => {
   const css = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
   const body = css.match(/\nbody\{([\s\S]*?)\n\}/)[1];
-  assert.ok(body.includes('linear-gradient(180deg,var(--bg2),var(--bg) 340px)'));
-  assert.ok(!body.includes('217,180,91'), 'no gold wash/pattern in dark ground');
+  assert.ok(body.includes('background:var(--bg)'), 'solid dark ground');
+  assert.ok(!body.includes('217,180,91') && !body.includes('gradient'), 'no gold/olive wash or pattern in dark ground');
+  assert.ok(css.includes('html{color-scheme:dark;background:var(--bg)}'));
+  assert.ok(css.includes('.more-page,.more-group,.grid,.more-grid{background:transparent}'));
+  assert.ok(!css.includes('radial-gradient(1100px'), 'no gold wash in any theme ground');
   assert.ok(css.includes('.tile svg{color:var(--gold)}'), 'tile symbols stay gold');
 });
