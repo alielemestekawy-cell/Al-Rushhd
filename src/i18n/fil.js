@@ -83,6 +83,8 @@ export default {
   "installHint": "Sa menu ng browser, piliin ang “I-install ang app” o “Idagdag sa Home Screen”.",
   "aboutPrivacy": "Tungkol sa Rushd at Privacy",
   "trustSources": "Tiwala at mga Pinagmulan",
+  "feedback": "Puna at Mungkahi",
+  "feedbackBody": "Isulat dito ang iyong puna, mungkahi, o reklamo:\n\n\nWika ng app: {language}",
   "changeCity": "Palitan ang lungsod",
   "quickAccess": "Mabilisang access",
   "favorites": "Mga paborito",

@@ -83,6 +83,8 @@ export default {
   "installHint": "Daripada menu pelayar, pilih “Pasang aplikasi” atau “Tambah ke Skrin Utama”.",
   "aboutPrivacy": "Tentang Rushd & Privasi",
   "trustSources": "Kepercayaan & Sumber",
+  "feedback": "Maklum Balas & Cadangan",
+  "feedbackBody": "Tulis nota, cadangan atau aduan anda di sini:\n\n\nBahasa aplikasi: {language}",
   "changeCity": "Tukar bandar",
   "quickAccess": "Akses pantas",
   "favorites": "Kegemaran",

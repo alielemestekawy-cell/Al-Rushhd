@@ -83,6 +83,8 @@ export default {
   "installHint": "En el menú del navegador, elige «Instalar aplicación» o «Añadir a pantalla de inicio».",
   "aboutPrivacy": "Acerca de Rushd y privacidad",
   "trustSources": "Confianza y fuentes",
+  "feedback": "Comentarios y sugerencias",
+  "feedbackBody": "Escribe aquí tu comentario, sugerencia o queja:\n\n\nIdioma de la aplicación: {language}",
   "changeCity": "Cambiar ciudad",
   "quickAccess": "Acceso rápido",
   "favorites": "Favoritos",

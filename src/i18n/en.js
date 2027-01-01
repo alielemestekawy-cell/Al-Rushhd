@@ -83,6 +83,8 @@ export default {
   "installHint": "From your browser menu, choose “Install app” or “Add to Home Screen”.",
   "aboutPrivacy": "About Rushd & Privacy",
   "trustSources": "Trust & Sources",
+  "feedback": "Feedback & Suggestions",
+  "feedbackBody": "Write your note, suggestion, or complaint here:\n\n\nApp language: {language}",
   "notifications": "Notifications & Reminders",
   "notifPrayer": "Prayer notifications",
   "notifBefore": "Before prayer by",

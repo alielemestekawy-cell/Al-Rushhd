@@ -83,6 +83,8 @@ export default {
   "installHint": "من قائمة المتصفح اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».",
   "aboutPrivacy": "عن رشد والخصوصية",
   "trustSources": "الثقة والمصادر",
+  "feedback": "ملاحظات واقتراحات",
+  "feedbackBody": "اكتب ملاحظتك أو اقتراحك أو شكواك هنا:\n\n\nلغة التطبيق: {language}",
   "notifications": "الإشعارات والتنبيهات",
   "notifPrayer": "إشعارات الصلاة",
   "notifBefore": "قبل الصلاة بـ",

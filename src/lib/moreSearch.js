@@ -27,7 +27,7 @@ export const MORE_GROUPS = [
   {
     id: 'settings',
     labelKey: 'moreGroupSettingsTrust',
-    items: ['notifications', 'offline', 'trust', 'settings'],
+    items: ['notifications', 'offline', 'trust', 'feedback', 'settings'],
   },
 ];
 

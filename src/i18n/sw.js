@@ -83,6 +83,8 @@ export default {
   "installHint": "Kutoka menyu ya kivinjari, chagua “Sakinisha programu” au “Ongeza kwenye Skrini ya Nyumbani”.",
   "aboutPrivacy": "Kuhusu Rushd na Faragha",
   "trustSources": "Uaminifu na Vyanzo",
+  "feedback": "Maoni na Mapendekezo",
+  "feedbackBody": "Andika maoni, pendekezo au malalamiko yako hapa:\n\n\nLugha ya programu: {language}",
   "changeCity": "Badili mji",
   "quickAccess": "Ufikiaji wa haraka",
   "favorites": "Vipendwa",

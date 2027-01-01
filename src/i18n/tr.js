@@ -83,6 +83,8 @@ export default {
   "installHint": "Tarayıcı menüsünden «Uygulamayı yükle» veya «Ana ekrana ekle» seçeneğini seçin.",
   "aboutPrivacy": "Rüşd ve gizlilik hakkında",
   "trustSources": "Güven ve Kaynaklar",
+  "feedback": "Geri Bildirim ve Öneriler",
+  "feedbackBody": "Notunuzu, önerinizi veya şikayetinizi buraya yazın:\n\n\nUygulama dili: {language}",
   "changeCity": "Şehri değiştir",
   "quickAccess": "Hızlı erişim",
   "favorites": "Favoriler",

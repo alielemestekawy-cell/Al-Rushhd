@@ -18,15 +18,15 @@ import {
   chooseReciterSearch, clearReciterSearch, reciterSearchText,
 } from '../src/lib/reciterPicker.js';
 
-test('More is four titled groups holding the eighteen destinations once', () => {
+test('More is four titled groups holding the nineteen destinations once', () => {
   assert.deepEqual(MORE_GROUPS.map((g) => g.id), ['quran', 'trackers', 'tools', 'settings']);
   assert.deepEqual(MORE_GROUPS.map((g) => g.labelKey), [
     'moreGroupQuranWird', 'moreGroupTrackers', 'moreGroupTools', 'moreGroupSettingsTrust',
   ]);
-  assert.equal(MORE_ITEM_IDS.length, 18);
-  assert.equal(new Set(MORE_ITEM_IDS).size, 18);
+  assert.equal(MORE_ITEM_IDS.length, 19);
+  assert.equal(new Set(MORE_ITEM_IDS).size, 19);
   assert.deepEqual([...MORE_ITEM_IDS].sort(), [
-    'adhan', 'audio', 'duas', 'family', 'greats', 'hisn', 'khatmah', 'lectures', 'library',
+    'adhan', 'audio', 'duas', 'family', 'feedback', 'greats', 'hisn', 'khatmah', 'lectures', 'library',
     'notifications', 'offline', 'qibla', 'quran', 'ramadan', 'settings',
     'todos', 'tracker', 'trust',
   ]);

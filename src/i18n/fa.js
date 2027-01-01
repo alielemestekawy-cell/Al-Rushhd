@@ -83,6 +83,8 @@ export default {
   "installHint": "از منوی مرورگر «نصب برنامه» یا «افزودن به صفحه اصلی» را انتخاب کنید.",
   "aboutPrivacy": "درباره رشد و حریم خصوصی",
   "trustSources": "اعتماد و منابع",
+  "feedback": "بازخورد و پیشنهادها",
+  "feedbackBody": "نظر، پیشنهاد یا شکایت خود را اینجا بنویسید:\n\n\nزبان برنامه: {language}",
   "changeCity": "تغییر شهر",
   "quickAccess": "دسترسی سریع",
   "favorites": "علاقه‌مندی‌ها",

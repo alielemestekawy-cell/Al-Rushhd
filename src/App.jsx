@@ -29,6 +29,7 @@ import * as hapticsLib from './lib/haptics.js';
 import * as miniPlayerLib from './lib/miniPlayer.js';
 import * as ayahMenuLib from './lib/ayahMenu.js';
 import * as feedbackLib from './lib/feedbackStates.js';
+import { feedbackMailto } from './lib/feedback.js';
 import * as mushafThemeLib from './lib/mushafTheme.js';
 import * as qiblaVoiceLib from './lib/qiblaVoice.js';
 import * as hifzTestLib from './lib/hifzTest.js';
@@ -394,6 +395,7 @@ const ICONS = {
   heartHand: 'M12 8.2c-.9-1.7-3-2.4-4.6-1.5C5.7 7.6 5.2 9.8 6.3 11.6c1 1.7 3.2 3.2 5.7 4.7 2.5-1.5 4.7-3 5.7-4.7 1.1-1.8.6-4-1.1-4.9-1.6-.9-3.7-.2-4.6 1.5zM3.5 17.5c2.8 2 5.6 3 8.5 3s5.7-1 8.5-3',
   family: 'M8 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5M16 11.5a3 3 0 1 0-1.5-5.6M17.5 15.3c2 .4 3.5 2 4 4.7',
   minaret: 'M10 21V9l2-5 2 5v12M7 21h10M8.5 13h7M12 4V2M5 21c1-2 2.5-3 4-3M19 21c-1-2-2.5-3-4-3',
+  mail: 'M3 6h18v12H3zM3 7l9 6 9-6',
 };
 function Icon({ name, size = 22 }) {
   return (
@@ -3184,7 +3186,7 @@ export default function App({ initialStrings = null } = {}) {
   // Bottom bar (Ali, 2026-12-30): Tasbih sits beside Adhkar where
   // it is used most; Hisn al-Muslim moved inside More.
   const nav = [['home', 'navHome', 'home'], ['wird', 'navWird', 'wird'], ['adhkar', 'adhkar', 'adhkar'], ['tasbih', 'tasbih', 'beads'], ['more', 'more', 'more']];
-  const moreItems = [['quran', 'quranWird', 'book'], ['khatmah', 'khatmahPlan', 'pages'], ['family', 'familyKhatmah', 'family'], ['tracker', 'prayerTracker', 'tracker'], ['ramadan', 'ramadanCalendar', 'moon'], ['audio', 'audioLibrary', 'headphones'], ['lectures', 'lectures', 'headphones'], ['todos', 'todos', 'todo'], ['hisn', 'hisn', 'hisn'], ['duas', 'duas', 'heartHand'], ['adhan', 'adhanSection', 'minaret'], ['qibla', 'qibla', 'compass'], ['library', 'library', 'library'], ['greats', 'greats', 'star'], ['notifications', 'notifications', 'bell'], ['offline', 'offlinePacks', 'download'], ['trust', 'trustSources', 'hisn'], ['settings', 'settings', 'gear']];
+  const moreItems = [['quran', 'quranWird', 'book'], ['khatmah', 'khatmahPlan', 'pages'], ['family', 'familyKhatmah', 'family'], ['tracker', 'prayerTracker', 'tracker'], ['ramadan', 'ramadanCalendar', 'moon'], ['audio', 'audioLibrary', 'headphones'], ['lectures', 'lectures', 'headphones'], ['todos', 'todos', 'todo'], ['hisn', 'hisn', 'hisn'], ['duas', 'duas', 'heartHand'], ['adhan', 'adhanSection', 'minaret'], ['qibla', 'qibla', 'compass'], ['library', 'library', 'library'], ['greats', 'greats', 'star'], ['notifications', 'notifications', 'bell'], ['offline', 'offlinePacks', 'download'], ['trust', 'trustSources', 'hisn'], ['feedback', 'feedback', 'mail'], ['settings', 'settings', 'gear']];
   const trust = lazyData.trust?.[lang] ?? lazyData.trust?.en ?? null;
   // Placeholder while a lazily loaded data section is on its way (or
   // failed): sections must never render their empty state — "no
@@ -3292,6 +3294,10 @@ export default function App({ initialStrings = null } = {}) {
     scrollToElementSoon('duas-section', 'hisn');
   };
   const openGlobalSection = (id) => {
+    if (id === 'feedback') {
+      window.location.href = feedbackMailto({ appName: tr('appName'), label: tr('feedback'), body: tr('feedbackBody'), language: lang });
+      return;
+    }
     if (id === 'duas') { openDuas(); return; }
     if (id === 'hisn') setHisnChapter(null);
     setTab(id);
