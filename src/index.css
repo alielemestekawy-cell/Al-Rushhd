@@ -44,8 +44,12 @@ body{
   background:var(--bg);
   min-height:100vh;
 }
-.app{max-width:760px;margin:0 auto;padding:18px 16px 104px;background:transparent}
-.more-page,.more-group,.grid,.more-grid{background:transparent}
+.app{max-width:760px;margin:0 auto;padding:18px 16px 104px}
+/* Frame/section ground itself (Ali 2027-01-01): the area behind and
+   between the More tiles is solid theme ground — dark navy in the
+   default theme — with no olive/gold gradient, wash or pattern.
+   Gold stays only in the tile symbols (.tile svg) and titles. */
+html,body,#root,.app,main,section.more-page,section.more-group,.grid,.more-grid{background-color:var(--bg);background-image:none}
 button{font:inherit;min-height:44px}
 input,select,textarea{font:inherit}
 /* Double focus ring: dark inner + bright outer stays visible on both

@@ -79,7 +79,7 @@ test('dark ground is all-dark, gold only in symbols (Ali 2027-01-01)', () => {
   assert.ok(body.includes('background:var(--bg)'), 'solid dark ground');
   assert.ok(!body.includes('217,180,91') && !body.includes('gradient'), 'no gold/olive wash or pattern in dark ground');
   assert.ok(css.includes('html{color-scheme:dark;background:var(--bg)}'));
-  assert.ok(css.includes('.more-page,.more-group,.grid,.more-grid{background:transparent}'));
+  assert.ok(css.includes('section.more-page,section.more-group,.grid,.more-grid{background-color:var(--bg);background-image:none}'), 'frame/section ground solid dark, no olive gradient');
   assert.ok(!css.includes('radial-gradient(1100px'), 'no gold wash in any theme ground');
   assert.ok(css.includes('.tile svg{color:var(--gold)}'), 'tile symbols stay gold');
 });
