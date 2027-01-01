@@ -48,7 +48,7 @@ test('favicon carries the logo and index references the apple-touch icon', () =>
   }
   for (const file of ['public/sw.js', 'src/lib/offline.js']) {
     const source = readFileSync(join(root, file), 'utf8');
-    assert.ok(source.includes('ar-rushd-v22'), `${file} cache version must bump`);
+    assert.ok(source.includes('ar-rushd-v23'), `${file} cache version must bump`);
     for (const url of ['/manifest.webmanifest?v=3', '/favicon.svg?v=2',
       '/og-image.png?v=2', '/icons/icon-192.png?v=2', '/icons/icon-512.png?v=2',
       '/icons/maskable-512.png?v=2', '/icons/apple-touch-icon.png?v=2']) {

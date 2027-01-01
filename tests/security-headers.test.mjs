@@ -62,5 +62,5 @@ test('CSP allows exactly the known external media/connect hosts', () => {
 test('service worker never caches opaque cross-origin responses', () => {
   const sw = read('public/sw.js');
   assert.ok(!sw.includes('response.type === "opaque"'), 'sw.js must not cache opaque responses');
-  assert.ok(sw.includes('ar-rushd-v22'));
+  assert.ok(sw.includes('ar-rushd-v23'));
 });

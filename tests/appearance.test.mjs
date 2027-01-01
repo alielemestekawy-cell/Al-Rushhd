@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import {
   THEMES,
@@ -70,4 +71,12 @@ test('stored appearance is read defensively', () => {
   assert.equal(appearanceFromStored('{"theme":"light","uiFontSize":"xl"}').uiFontSize, 'xl');
   assert.equal(appearanceFromStored('{"theme":"light","uiFontSize":"xl"}').theme, 'light');
   assert.equal(appearanceFromStored('{"theme":42}').theme, 'dark');
+});
+
+test('dark ground is all-dark, gold only in symbols (Ali 2027-01-01)', () => {
+  const css = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
+  const body = css.match(/\nbody\{([\s\S]*?)\n\}/)[1];
+  assert.ok(body.includes('linear-gradient(180deg,var(--bg2),var(--bg) 340px)'));
+  assert.ok(!body.includes('217,180,91'), 'no gold wash/pattern in dark ground');
+  assert.ok(css.includes('.tile svg{color:var(--gold)}'), 'tile symbols stay gold');
 });

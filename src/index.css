@@ -39,12 +39,9 @@ html{color-scheme:dark}
 body{
   margin:0;color:var(--ink);
   font-family:system-ui,'Segoe UI',Tahoma,'Noto Sans Arabic',sans-serif;
-  background:
-    radial-gradient(1100px 520px at 50% -120px,rgba(217,180,91,.13),transparent 62%),
-    linear-gradient(45deg,transparent 48.6%,rgba(217,180,91,.055) 49.4%,rgba(217,180,91,.055) 50.6%,transparent 51.4%),
-    linear-gradient(-45deg,transparent 48.6%,rgba(217,180,91,.055) 49.4%,rgba(217,180,91,.055) 50.6%,transparent 51.4%),
-    linear-gradient(180deg,var(--bg2),var(--bg) 340px);
-  background-size:auto,92px 92px,92px 92px,auto;
+  /* Ali 2027-01-01: all-dark ground, gold only in the icons/symbols —
+     no gold wash or pattern showing between the tiles. */
+  background:linear-gradient(180deg,var(--bg2),var(--bg) 340px);
   background-attachment:fixed;
   min-height:100vh;
 }
