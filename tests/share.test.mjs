@@ -142,3 +142,17 @@ test('closing the image share sheet never falls through to copying', async () =>
   }), 'aborted');
   assert.equal(copied, false);
 });
+
+test('Ramadan countdown shares a story image from home card and Ramadan page', () => {
+  const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+  assert.equal((app.match(/\{ramadanShareButton\}/g) ?? []).length, 2);
+  assert.ok(app.includes("title={tr('ramadanCountdown')} heading={tr('ramadanCountdown')}"));
+  assert.ok(app.includes("tr('daysUntilRamadan')"), 'countdown share must name days remaining');
+  assert.ok(app.includes("tr('ramadanStartsOn')"), 'countdown share must carry calculated Ramadan start');
+  for (const lang of ['ar','en','ur','bn','ml','hi','fil','fr','es','tr','fa','id','ms','sw','ne']) {
+    const dict = readFileSync(new URL(`../src/i18n/${lang}.js`, import.meta.url), 'utf8');
+    for (const key of ['ramadanCountdown','daysUntilRamadan','ramadanStartsOn','share','tagline']) {
+      assert.ok(dict.includes(`"${key}"`), `${lang} missing ${key}`);
+    }
+  }
+});

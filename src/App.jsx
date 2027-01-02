@@ -2118,6 +2118,13 @@ export default function App({ initialStrings = null } = {}) {
     () => ramadanLib.ramadanInfo(ramadanTodayKey),
     [ramadanTodayKey],
   );
+  // Ramadan countdown story-image share (Ali, 2027-01-02): logo,
+  // countdown, days left, calculated start, tagline, rushd.day.
+  const ramadanShareButton = ramadanInfo ? (
+    <ShareButton tr={tr} title={tr('ramadanCountdown')} heading={tr('ramadanCountdown')} dir={contentDir}
+      text={ramadanInfo.inRamadan ? tr('ramadanTodayDay').replace('{day}', fmtNum(lang, ramadanInfo.dayOfRamadan)) : `${fmtNum(lang, ramadanInfo.daysUntil)} ${tr('days')}`}
+      source={ramadanInfo.inRamadan ? `${tr('ramadanDaysLeft')}: ${fmtNum(lang, ramadanInfo.daysLeft)} ${tr('days')} · ${tr('eidAlFitrOn')}: ${fmtGregorianKey(lang, ramadanInfo.eid)}` : `${tr('daysUntilRamadan')} · ${tr('ramadanStartsOn')}: ${fmtGregorianKey(lang, ramadanInfo.start)}`} />
+  ) : null;
   const calendar = useMemo(
     () => ramadanLib.hijriMonthDays(calendarMonth.year, calendarMonth.month, ramadanTodayKey),
     [calendarMonth, ramadanTodayKey],
@@ -3759,6 +3766,7 @@ export default function App({ initialStrings = null } = {}) {
                   <p className="ramadan-meta">{tr('daysUntilRamadan')} · {tr('ramadanStartsOn')}: {fmtGregorianKey(lang, ramadanInfo.start)}</p>
                 </>
               )}
+              {ramadanShareButton}
               <button className="primary" onClick={() => setTab('ramadan')}>{tr('openRamadan')}</button>
             </CollapsibleCard>
           
@@ -4580,6 +4588,7 @@ export default function App({ initialStrings = null } = {}) {
               <span>{tr('ramadanLength')}: {fmtNum(lang, ramadanInfo.length)} {tr('days')}</span>
               <span>{cityDisplay} · {methodName}</span>
             </div>
+            {ramadanShareButton}
             <p className="notice">{tr('hijriCalendarNote')}</p>
           </section>
 
