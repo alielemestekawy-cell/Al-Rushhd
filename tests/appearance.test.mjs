@@ -107,3 +107,10 @@ test('no gold background anywhere + stale-worker update path (Ali 2027-01-02)', 
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('html,body{background:#081426}'), 'critical dark navy ground before CSS');
 });
+
+test('main focus never washes page green or frames it gold (Ali 2027-01-02)', () => {
+  const css = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
+  assert.ok(css.includes('main:focus{outline:none;box-shadow:none;background:var(--bg)}'), 'main focus ground stays dark navy, no frame');
+  assert.ok(!/main:focus[^}]*rgba\(53,181,127/.test(css), 'no green wash on whole page at focus');
+  assert.ok(!css.includes('outline:2px solid var(--gold)'), 'no gold outline on tap-count');
+});

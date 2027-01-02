@@ -55,7 +55,11 @@ input,select,textarea{font:inherit}
 /* Double focus ring: dark inner + bright outer stays visible on both
    the navy UI and the cream mushaf page (single gold was ~1.3:1 there). */
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px;box-shadow:0 0 0 6px var(--accent-bright);border-radius:8px}
-main:focus,
+/* Ali 2027-01-02: main is only a programmatic focus target after
+   navigation (tabIndex=-1) — focusing it must never wash the whole
+   page green or draw a gold frame; grounds stay dark navy, gold
+   only in symbols and letters. */
+main:focus{outline:none;box-shadow:none;background:var(--bg)}
 .mushaf-page .mushaf-ayah:focus-visible{outline:3px solid var(--mp-accent,#6b4e12);outline-offset:1px;box-shadow:0 0 0 5px var(--mp-medal1,#fffdf4);background:var(--mp-current,rgba(53,181,127,.3))}
 
 /* Header — big gold title, motto, short tagline (original design) */
@@ -846,7 +850,7 @@ html[data-theme="light"] .mushaf-page{box-shadow:0 14px 34px rgba(107,78,18,.28)
    not swallowed; the tasbih card stretches toward the full
    screen height above the bottom navigation. Press feedback is
    a quiet outline only, and reduced motion removes it. */
-.dhikr.tap-count:active{outline:2px solid var(--gold);outline-offset:2px}
+.dhikr.tap-count:active{outline:2px solid var(--accent-bright);outline-offset:2px}
 .tap-count{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .dhikr.tap-count{cursor:pointer}
 .tasbih-screen{min-height:calc(100dvh - 220px);cursor:pointer}
