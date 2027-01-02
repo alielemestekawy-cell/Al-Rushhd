@@ -815,34 +815,6 @@ html[data-theme="light"] .mushaf-page{box-shadow:0 14px 34px rgba(107,78,18,.28)
 }
 .home-card-move button:disabled,
 
-/* Optional first-run setup (UI/UX P0-4): one calm card, three
-   skippable steps, navy/gold identity in both themes via vars. */
-.onboarding{padding-bottom:40px}
-.onboarding-card{margin-top:18px}
-.onboarding-top{margin-top:0}
-.onboarding-stepof{margin:0;color:var(--muted);font-size:0.9375rem}
-.onboarding-skipsetup,.onboarding-skip,.onboarding-back{
-  border:0;background:none;color:var(--gb);cursor:pointer;
-  padding:8px 4px;min-height:44px;font-size:0.9375rem;
-}
-.onboarding-dots{display:flex;gap:8px;justify-content:center;margin:6px 0 4px}
-.onboarding-dots .dot{
-  width:10px;height:10px;border-radius:999px;
-  background:var(--progress-track);border:1px solid var(--ls);
-}
-.onboarding-dots .dot.active{background:var(--accent-bright);border-color:var(--accent-bright)}
-.onboarding-heading{text-align:center}
-.onboarding-heading:focus{outline:none;box-shadow:none}
-.onboarding-text{line-height:1.95;font-size:1.0625rem;text-align:center;margin:10px 0}
-.onboarding-chosen{
-  text-align:center;color:var(--gb);font-weight:700;
-  line-height:1.8;margin:12px 0;
-}
-.onboarding-languages{margin:14px 0 4px}
-.onboarding-card .primary{margin:6px 0}
-.onboarding-actions{flex-wrap:wrap;margin-top:20px}
-.onboarding-next{margin-inline-start:auto}
-
 /* Counting vibration + full-area tap (UI/UX P0-5, 2026-12-28):
    tapping anywhere on a dhikr card or the tasbih screen counts
    (controls excluded in src/lib/haptics.js). Manipulation touch
@@ -1050,19 +1022,3 @@ html[data-theme="light"] .mushaf-page{box-shadow:0 14px 34px rgba(107,78,18,.28)
 .qibla-guidance{min-height:2.2em;font-size:1.375rem;font-weight:700;color:var(--gb);line-height:1.6;margin:8px 0}
 .compassdial{transition:transform .3s}
 
-/* Adhan voices: licensed recordings only, selected card accented. */
-.adhan-limit{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
-.adhan-enable{margin:14px 0;font-weight:700}
-.adhan-list{display:grid;gap:12px}
-.adhan-card{margin:0}
-.adhan-card.selected{border-color:var(--accent-bright);box-shadow:0 0 0 1px var(--accent-bright)}
-.adhan-card-head h4{margin:0;color:var(--gb)}
-.adhan-attribution{margin:8px 0 2px}
-.adhan-links{margin:2px 0 10px}
-.adhan-notification-card{margin-top:16px}
-.adhan-notif-voice{flex-wrap:wrap;margin-top:12px}
-
-.lectures-series{flex-wrap:wrap}
-.lecture-row{align-items:center;gap:8px}
-.lecture-play{text-align:start}
-.lecture-meta{display:block;color:var(--muted);font-size:0.8125rem}

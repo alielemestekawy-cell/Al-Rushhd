@@ -1,0 +1,4 @@
+.lectures-series{flex-wrap:wrap}
+.lecture-row{align-items:center;gap:8px}
+.lecture-play{text-align:start}
+.lecture-meta{display:block;color:var(--muted);font-size:0.8125rem}

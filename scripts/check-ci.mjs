@@ -302,7 +302,7 @@ check(bundles.ar.adhkarVoiceNote.includes('استمع للمعنى')
   && bundles.en.adhkarVoiceNote.includes('Listen to meaning'),
   'adhkar voice note must disclose the generated meaning voice');
 const swSource = read('public/sw.js');
-check(swSource.includes('audio\\/meaning') && swSource.includes('ar-rushd-v30'),
+check(swSource.includes('audio\\/meaning') && swSource.includes('ar-rushd-v31'),
   'service worker must cache meaning voice on play (never precache)');
 // Approved full-logo identity (Ali, 2026-12-29): PWA/favicon/
 // apple-touch/share icons carry the complete logo picture, and the
@@ -326,7 +326,7 @@ for (const [name, source] of [['index.html', read('index.html')],
   check(!/\/(?:icons\/(?:icon-192|icon-512|maskable-512|apple-touch-icon)\.png|favicon\.svg|og-image\.png|manifest\.webmanifest)["']/.test(source),
     `${name} has an unversioned icon/manifest reference (needs ?v=2)`);
 }
-check(read('src/lib/offline.js').includes('ar-rushd-v30'),
+check(read('src/lib/offline.js').includes('ar-rushd-v31'),
   'offline cache version must match the service worker');
 // Prayer tracker blank page (Ali, 2026-12-29): trackerDateObj was
 // used but never defined, so opening the tracker threw and blanked
@@ -511,7 +511,7 @@ check(css.includes('.more-group-title') && css.includes('.global-result'),
   'organized-More group / global-search styles are missing');
 check(css.includes('html[data-theme="light"]') && css.includes('.appearance-choices'),
   'light-mode / appearance-control styles are missing');
-check(css.includes('.onboarding-card') && css.includes('.onboarding-dots'),
+check(read('src/components/Onboarding.css').includes('.onboarding-card') && read('src/components/Onboarding.css').includes('.onboarding-dots'),
   'first-run setup styles are missing');
 check(css.includes('.tap-count') && css.includes('.tasbih-screen'),
   'full-area counting tap styles are missing');
@@ -529,7 +529,8 @@ check(css.includes('.mushaf-theme-night') && css.includes('.mushaf-theme-white')
   'mushaf page theme styles are missing');
 check(css.includes('.feelings-chips') && css.includes('.feeling-chip.active'),
   'I-feel chip styles are missing');
-check(css.includes('.adhan-card.selected') && css.includes('.adhan-limit'),
+const adhanCss = read('src/components/AdhanSection.css');
+check(adhanCss.includes('.adhan-card.selected') && adhanCss.includes('.adhan-limit'),
   'adhan voice styles are missing');
 check(css.includes('.qibla-voice') && css.includes('.qibla-guidance'),
   'spoken qibla guidance styles are missing');

@@ -53,6 +53,7 @@ test('CSP allows exactly the known external media/connect hosts', () => {
   ]) assert.ok(media.includes(host), `media-src missing ${host}`);
   const connect = csp.match(/connect-src ([^;]+)/)?.[1] ?? '';
   for (const host of [
+    'https://cdn.mp3quran.net',
     'https://quranenc.com', 'https://api.alquran.cloud',
     'https://geocoding-api.open-meteo.com',
   ]) assert.ok(connect.includes(host), `connect-src missing ${host}`);
@@ -62,5 +63,5 @@ test('CSP allows exactly the known external media/connect hosts', () => {
 test('service worker never caches opaque cross-origin responses', () => {
   const sw = read('public/sw.js');
   assert.ok(!sw.includes('response.type === "opaque"'), 'sw.js must not cache opaque responses');
-  assert.ok(sw.includes('ar-rushd-v30'));
+  assert.ok(sw.includes('ar-rushd-v31'));
 });

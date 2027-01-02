@@ -6,7 +6,7 @@
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   Cross-Origin-Opener-Policy: same-origin
   X-Permitted-Cross-Domain-Policies: none
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-xIXSse3PHQqWq6cCAN1r34hDwTB9+699eW9t9nmpepI=' 'sha256-+p3CMS7vrmE1mkBFX/IS6j1GihTpGqXaW62+U/thiZY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self' https://cdn.mp3quran.net https://cdn.islamic.network https://www.hisnmuslim.com https://upload.wikimedia.org https://cdn.freesound.org https://files.zadapps.info https://al-rushd.pages.dev https://rushd.day; connect-src 'self' https://quranenc.com https://api.alquran.cloud https://geocoding-api.open-meteo.com; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-xIXSse3PHQqWq6cCAN1r34hDwTB9+699eW9t9nmpepI=' 'sha256-+p3CMS7vrmE1mkBFX/IS6j1GihTpGqXaW62+U/thiZY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self' https://cdn.mp3quran.net https://cdn.islamic.network https://www.hisnmuslim.com https://upload.wikimedia.org https://cdn.freesound.org https://files.zadapps.info https://al-rushd.pages.dev https://rushd.day; connect-src 'self' https://cdn.mp3quran.net https://quranenc.com https://api.alquran.cloud https://geocoding-api.open-meteo.com; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 /sw.js

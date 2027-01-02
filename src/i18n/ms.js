@@ -189,6 +189,8 @@ export default {
   "brightnessNote": "Kecerahan halaman Mushaf sahaja, bukan peranti.",
   "share": "Kongsi",
   "copied": "Disalin untuk dikongsi",
+  "shareRecitation": "Kongsi bacaan",
+  "preparingShareVideo": "Menyediakan video kongsi… {seconds} saat",
   "goToPage": "Pergi ke halaman",
   "mushafTools": "Alat Mushaf",
   "noBookmark": "Belum ada penanda disimpan.",

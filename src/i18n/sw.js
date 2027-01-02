@@ -189,6 +189,8 @@ export default {
   "brightnessNote": "Mwangaza wa ukurasa wa Mushaf tu, si wa kifaa.",
   "share": "Shiriki",
   "copied": "Imenakiliwa kushiriki",
+  "shareRecitation": "Shiriki usomaji",
+  "preparingShareVideo": "Inaandaa video ya kushiriki… {seconds}s",
   "goToPage": "Nenda ukurasani",
   "mushafTools": "Zana za Mushaf",
   "noBookmark": "Hakuna alama iliyohifadhiwa bado.",

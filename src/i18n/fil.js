@@ -189,6 +189,8 @@ export default {
   "brightnessNote": "Liwanag ng pahina ng Mushaf lang, hindi ng device.",
   "share": "Ibahagi",
   "copied": "Nakopya para ibahagi",
+  "shareRecitation": "Ibahagi ang pagbigkas",
+  "preparingShareVideo": "Inihahanda ang video para ibahagi… {seconds}s",
   "goToPage": "Pumunta sa pahina",
   "mushafTools": "Mga tool ng Mushaf",
   "noBookmark": "Wala pang naka-save na bookmark.",

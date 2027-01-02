@@ -5,6 +5,7 @@
 // the initial bundle and the UI-string parity stay untouched; lecture
 // titles are Arabic originals and the section discloses that.
 import React, { useMemo, useState } from 'react';
+import './LecturesSection.css';
 import rawIndex from '../data/binbaz-lectures.js';
 import * as lecturesLib from '../lib/lectures.js';
 

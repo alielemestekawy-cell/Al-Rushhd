@@ -189,6 +189,8 @@ export default {
   "brightnessNote": "فقط روشنایی صفحه مصحف، نه دستگاه.",
   "share": "اشتراک‌گذاری",
   "copied": "برای اشتراک کپی شد",
+  "shareRecitation": "اشتراک‌گذاری تلاوت",
+  "preparingShareVideo": "در حال آماده‌سازی ویدیوی اشتراک… {seconds} ثانیه",
   "goToPage": "رفتن به صفحه",
   "mushafTools": "ابزارهای مصحف",
   "noBookmark": "هنوز نشانی ذخیره نشده است.",

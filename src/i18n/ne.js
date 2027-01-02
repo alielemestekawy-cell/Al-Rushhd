@@ -189,6 +189,8 @@ export default {
   "brightnessNote": "मुसहफ पृष्ठको चमक मात्र, उपकरणको होइन।",
   "share": "साझा गर्नुहोस्",
   "copied": "साझा गर्न प्रतिलिपि भयो",
+  "shareRecitation": "तिलावत साझा गर्नुहोस्",
+  "preparingShareVideo": "साझा भिडियो तयार हुँदैछ… {seconds} सेकेन्ड",
   "goToPage": "पृष्ठमा जानुहोस्",
   "mushafTools": "मुसहफ उपकरणहरू",
   "noBookmark": "अहिलेसम्म बुकमार्क छैन।",

@@ -189,6 +189,8 @@ export default {
   "brightnessNote": "Yalnızca Mushaf sayfasının parlaklığı, cihazın değil.",
   "share": "Paylaş",
   "copied": "Paylaşmak için kopyalandı",
+  "shareRecitation": "Tilaveti paylaş",
+  "preparingShareVideo": "Paylaşım videosu hazırlanıyor… {seconds} sn",
   "goToPage": "Sayfaya git",
   "mushafTools": "Mushaf araçları",
   "noBookmark": "Henüz kayıtlı işaret yok.",

@@ -3,6 +3,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { SHARE_URL, shareBody, shareOrCopy } from '../src/lib/share.js';
 import { fitShareText, shareImageOrFallback, wrapShareText } from '../src/lib/shareImage.js';
+import {
+  AUDIO_SHARE_SECONDS, clipByteRange, findMp3FrameOffset, pickVideoMimeType,
+  shareVideoFile, videoFileName,
+} from '../src/lib/shareAudioVideo.js';
 import { shouldCountTap } from '../src/lib/haptics.js';
 
 test('shared body is the dhikr, its source and the app tagline', () => {
@@ -154,5 +158,67 @@ test('Ramadan countdown shares a story image from home card and Ramadan page', (
     for (const key of ['ramadanCountdown','daysUntilRamadan','ramadanStartsOn','share','tagline']) {
       assert.ok(dict.includes(`"${key}"`), `${lang} missing ${key}`);
     }
+  }
+});
+
+test('recitation share video prefers MP4 and caps the fetched bytes', () => {
+  assert.equal(AUDIO_SHARE_SECONDS, 30);
+  const mp4 = pickVideoMimeType((t) => t === 'video/mp4' || t.includes('webm'));
+  assert.equal(mp4, 'video/mp4');
+  assert.equal(videoFileName(mp4), 'rushd-recitation.mp4');
+  const webm = pickVideoMimeType((t) => t.includes('vp8'));
+  assert.equal(webm, 'video/webm;codecs=vp8,opus');
+  assert.equal(videoFileName(webm), 'rushd-recitation.webm');
+  assert.equal(pickVideoMimeType(null), '');
+  // Mid-surah clip: range starts near the position, never whole file.
+  const range = clipByteRange({ startAt: 1800, duration: 3600, totalBytes: 60_000_000 });
+  assert.equal(range.startByte, 30_000_000);
+  assert.ok(range.endByte - range.startByte <= 2_500_000);
+  assert.deepEqual(clipByteRange({ startAt: 0 }), { startByte: 0, endByte: 2_499_999 });
+});
+
+test('mp3 frame scan resyncs a mid-file range', () => {
+  const bytes = new Uint8Array([0x00, 0x11, 0xff, 0xfb, 0x90, 0x00, 0x01]);
+  assert.equal(findMp3FrameOffset(bytes), 2);
+  assert.equal(findMp3FrameOffset(new Uint8Array([1, 2, 3, 4])), -1);
+});
+
+test('prepared recitation video shares as a file, else downloads', async () => {
+  const file = { name: 'rushd-recitation.mp4', type: 'video/mp4' };
+  let got = null;
+  const nav = { canShare: (d) => d.files?.[0] === file, share: async (d) => { got = d; } };
+  assert.equal(await shareVideoFile(file, {
+    title: 'مشاركة التلاوة', heading: '10. يونس', text: 'محمود خليل الحصري',
+    source: 'المكتبة الصوتية للقرآن', app: 'تطبيق رشد - رفيقك في اليوم والليلة', nav,
+  }), 'shared');
+  assert.deepEqual(got.files, [file]);
+  assert.equal(got.url, 'https://rushd.day');
+  assert.ok(got.text.includes('يونس') && got.text.includes('الحصري'));
+  // Closing the sheet is not a failure and downloads nothing.
+  const abortNav = {
+    canShare: () => true,
+    share: async () => { const e = new Error('cancel'); e.name = 'AbortError'; throw e; },
+  };
+  assert.equal(await shareVideoFile(file, { title: 'x', nav: abortNav }), 'aborted');
+});
+
+test('audio library drops the synced note and gains recitation share', () => {
+  const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+  // The note survives only in the mushaf synced-recitation card.
+  assert.equal((app.match(/tr\('syncedNote'\)/g) ?? []).length, 1);
+  const audioPage = app.slice(app.indexOf('className="audio-page"'), app.indexOf("tab === 'lectures'"));
+  assert.ok(!audioPage.includes('syncedNote'), 'audio library must not show the synced note');
+  assert.ok(audioPage.includes('recShare(reciterIdx, audioSurah, variantKey)'), 'audio page share button missing');
+  assert.ok(app.includes('recShare(libraryNow.reciterIdx'), 'mini player share button missing');
+  assert.ok(app.includes("React.lazy(() => import('./components/AudioShareButton.jsx'))"),
+    'audio share button must lazy-load out of the initial bundle');
+  const btn = readFileSync(new URL('../src/components/AudioShareButton.jsx', import.meta.url), 'utf8');
+  assert.ok(btn.includes("import('../lib/shareAudioVideo.js')"), 'audio share module must lazy-load');
+  for (const lang of ['ar','en','ur','bn','ml','hi','fil','fr','es','tr','fa','id','ms','sw','ne']) {
+    const dict = readFileSync(new URL(`../src/i18n/${lang}.js`, import.meta.url), 'utf8');
+    for (const key of ['shareRecitation','preparingShareVideo']) {
+      assert.ok(dict.includes(`"${key}"`), `${lang} missing ${key}`);
+    }
+    assert.ok(dict.includes('{seconds}'), `${lang} preparing label needs {seconds}`);
   }
 });

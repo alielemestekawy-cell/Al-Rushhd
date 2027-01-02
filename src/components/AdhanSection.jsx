@@ -1,4 +1,5 @@
 import React from 'react';
+import './AdhanSection.css';
 
 // Adhan catalogue with source and licence for every recording.
 //

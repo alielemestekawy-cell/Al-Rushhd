@@ -5,6 +5,7 @@
 // skipping the whole setup is always one tap away. Moved out of
 // App.jsx (2026-12-30) so returning visits do not parse it.
 import React from 'react';
+import './Onboarding.css';
 import * as onboardingLib from '../lib/onboarding.js';
 import * as locationLib from '../lib/location.js';
 

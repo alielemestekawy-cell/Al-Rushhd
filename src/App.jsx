@@ -47,6 +47,7 @@ const AdhanSection = React.lazy(() => import('./components/AdhanSection.jsx'));
 const ReciterPicker = React.lazy(() => import('./components/ReciterPicker.jsx'));
 const LecturesSection = React.lazy(() => import('./components/LecturesSection.jsx'));
 const Onboarding = React.lazy(() => import('./components/Onboarding.jsx'));
+const AudioShare = React.lazy(() => import('./components/AudioShareButton.jsx'));
 let nativeNotifPromise = null;
 let offlinePromise = null;
 const loadOffline = () => {
@@ -3580,6 +3581,22 @@ export default function App({ initialStrings = null } = {}) {
   // audio library's full surah (seek, speed, previous/next) or the
   // Mushaf's verse-synced recitation (previous/next verse). Tapping
   // the title returns to its section; the close button stops it.
+  const recShare = (idx, surahNum, vk, compact = false) => {
+    const r = RECITERS[idx];
+    if (!r) return null;
+    const v = r.variants?.find((x) => x.style + '-' + x.rewaya === vk) ?? r.variants?.[0];
+    const now = libraryNow?.reciterIdx === idx && libraryNow?.surah === surahNum && !libraryNow.lecture;
+    return (
+      <React.Suspense fallback={null}>
+        <AudioShare key={idx + '-' + surahNum + '-' + vk} d={[tr, lang, compact,
+          `${fmtNum(lang, surahNum)}. ${SURAHS[surahNum - 1]?.name ?? ''}`,
+          reciterNameOf(r) ?? '', quranApi.reciterSurahUrl(v ?? r, surahNum),
+          now ? (audioRef.current?.currentTime ?? 0) : 0,
+          now ? libraryTime.duration : 0]} />
+      </React.Suspense>
+    );
+  };
+
   const miniPlayer = (() => {
     if (libraryNow) {
       const lec = libraryNow.lecture;
@@ -3618,6 +3635,7 @@ export default function App({ initialStrings = null } = {}) {
             <button type="button" className="mini-player-rate" dir="ltr"
               aria-label={`${tr('playbackSpeed')}: ${libraryRate}×`}
               onClick={cycleLibraryRate}>{libraryRate}×</button>
+            {!lec && recShare(libraryNow.reciterIdx, libraryNow.surah, libraryNow.vk ?? '', true)}
             <button type="button" aria-label={tr('stop')} onClick={stopLibrary}>
               <Icon name="close" size={20} /></button>
           </div>
@@ -4757,7 +4775,6 @@ export default function App({ initialStrings = null } = {}) {
         {tab === 'audio' && (lazyGate('quran') ?? (<section className="audio-page">
           {backToMore}
           <h2>{tr('audioLibrary')}</h2>
-          <p className="notice">{tr('syncedNote')}</p>
           <h3>{tr('reciters')} ({fmtNum(lang, RECITERS.length)})</h3>
           <React.Suspense fallback={null}><ReciterPicker
             items={RECITERS.map((r, i) => ({ value: i, reciter: r }))}
@@ -4772,6 +4789,7 @@ export default function App({ initialStrings = null } = {}) {
             <button className="primary" onClick={() => startLibrary(reciterIdx, audioSurah)}>
               <Icon name="play" size={16} /> {tr('listen')}
             </button>
+            {recShare(reciterIdx, audioSurah, variantKey)}
           </div>
           {libraryError && <p className="notice" role="alert">{tr('error')}</p>}
           <div className="card">

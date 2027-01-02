@@ -1,0 +1,28 @@
+/* Optional first-run setup (UI/UX P0-4): one calm card, three
+   skippable steps, navy/gold identity in both themes via vars. */
+.onboarding{padding-bottom:40px}
+.onboarding-card{margin-top:18px}
+.onboarding-top{margin-top:0}
+.onboarding-stepof{margin:0;color:var(--muted);font-size:0.9375rem}
+.onboarding-skipsetup,.onboarding-skip,.onboarding-back{
+  border:0;background:none;color:var(--gb);cursor:pointer;
+  padding:8px 4px;min-height:44px;font-size:0.9375rem;
+}
+.onboarding-dots{display:flex;gap:8px;justify-content:center;margin:6px 0 4px}
+.onboarding-dots .dot{
+  width:10px;height:10px;border-radius:999px;
+  background:var(--progress-track);border:1px solid var(--ls);
+}
+.onboarding-dots .dot.active{background:var(--accent-bright);border-color:var(--accent-bright)}
+.onboarding-heading{text-align:center}
+.onboarding-heading:focus{outline:none;box-shadow:none}
+.onboarding-text{line-height:1.95;font-size:1.0625rem;text-align:center;margin:10px 0}
+.onboarding-chosen{
+  text-align:center;color:var(--gb);font-weight:700;
+  line-height:1.8;margin:12px 0;
+}
+.onboarding-languages{margin:14px 0 4px}
+.onboarding-card .primary{margin:6px 0}
+.onboarding-actions{flex-wrap:wrap;margin-top:20px}
+.onboarding-next{margin-inline-start:auto}
+

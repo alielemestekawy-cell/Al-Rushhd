@@ -189,6 +189,8 @@ export default {
   "brightnessNote": "മുസ്ഹഫ് പേജിന്റെ തെളിച്ചം മാത്രം, ഉപകരണത്തിന്റേതല്ല.",
   "share": "പങ്കിടുക",
   "copied": "പങ്കിടാൻ പകർത്തി",
+  "shareRecitation": "പാരായണം പങ്കിടുക",
+  "preparingShareVideo": "പങ്കിടൽ വീഡിയോ തയ്യാറാക്കുന്നു… {seconds} സെക്കൻഡ്",
   "goToPage": "പേജിലേക്ക് പോകുക",
   "mushafTools": "മുസ്ഹഫ് ഉപകരണങ്ങൾ",
   "noBookmark": "ഇതുവരെ ബുക്ക്മാർക്ക് ഇല്ല.",

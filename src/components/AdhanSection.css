@@ -1,0 +1,12 @@
+/* Adhan voices: licensed recordings only, selected card accented. */
+.adhan-limit{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.adhan-enable{margin:14px 0;font-weight:700}
+.adhan-list{display:grid;gap:12px}
+.adhan-card{margin:0}
+.adhan-card.selected{border-color:var(--accent-bright);box-shadow:0 0 0 1px var(--accent-bright)}
+.adhan-card-head h4{margin:0;color:var(--gb)}
+.adhan-attribution{margin:8px 0 2px}
+.adhan-links{margin:2px 0 10px}
+.adhan-notification-card{margin-top:16px}
+.adhan-notif-voice{flex-wrap:wrap;margin-top:12px}
+

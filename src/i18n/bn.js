@@ -189,6 +189,8 @@ export default {
   "brightnessNote": "শুধু মুসহাফ পৃষ্ঠার উজ্জ্বলতা, ডিভাইসের নয়।",
   "share": "শেয়ার করুন",
   "copied": "শেয়ারের জন্য কপি হয়েছে",
+  "shareRecitation": "তিলাওয়াত শেয়ার করুন",
+  "preparingShareVideo": "শেয়ার ভিডিও তৈরি হচ্ছে… {seconds} সেকেন্ড",
   "goToPage": "পৃষ্ঠায় যান",
   "mushafTools": "মুসহাফ সরঞ্জাম",
   "noBookmark": "এখনো কোনো বুকমার্ক নেই।",

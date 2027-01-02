@@ -189,6 +189,8 @@ export default {
   "brightnessNote": "Luminosité de la page du Mushaf seulement, pas de l’appareil.",
   "share": "Partager",
   "copied": "Copié pour partage",
+  "shareRecitation": "Partager la récitation",
+  "preparingShareVideo": "Préparation de la vidéo à partager… {seconds} s",
   "goToPage": "Aller à la page",
   "mushafTools": "Outils du Mushaf",
   "noBookmark": "Aucun signet enregistré.",

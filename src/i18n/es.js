@@ -189,6 +189,8 @@ export default {
   "brightnessNote": "Brillo solo de la página del Mushaf, no del dispositivo.",
   "share": "Compartir",
   "copied": "Copiado para compartir",
+  "shareRecitation": "Compartir la recitación",
+  "preparingShareVideo": "Preparando el video para compartir… {seconds} s",
   "goToPage": "Ir a la página",
   "mushafTools": "Herramientas del Mushaf",
   "noBookmark": "Aún no hay marcador guardado.",
