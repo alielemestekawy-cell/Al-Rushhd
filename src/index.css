@@ -23,15 +23,15 @@
 }
 :root{
   --bg:#081426;--bg2:#0b1d33;--card:#10243e;--card2:#132c4a;
-  --ink:#f4ecd8;--muted:#b9c4d6;--accent:#147a54;--accent-bright:#35b57f;
-  --gold:#d9b45b;--gb:#ecca7a;--gold-ink:#2a1f05;
-  --gold-fill:#d9b45b;--gold-fill-bright:#ecca7a;--accent-fill:#35b57f;
-  --inset:rgba(8,20,38,.45);--nav-bg:rgba(9,24,43,.96);
-  --ded-bg:rgba(16,36,62,.72);--thead-bg:rgba(8,20,38,.65);
-  --progress-track:rgba(185,196,214,.22);
-  --card-shadow:0 10px 30px rgba(0,0,0,.35);
+  --ink:#f4ecd8;--m:#b9c4d6;--accent:#147a54;--ab:#35b57f;
+  --gold:#d9b45b;--gb:#ecca7a;--gi:#2a1f05;
+  
+  --ins:rgba(8,20,38,.45);--nb:rgba(9,24,43,.96);
+  --db:rgba(16,36,62,.72);--tb:rgba(8,20,38,.65);
+  --pt:rgba(185,196,214,.22);
+  --cs:0 10px 30px rgba(0,0,0,.35);
   --line:rgba(185,196,214,.24);--ls:rgba(185,196,214,.13);
-  --serif:'Amiri','Noto Naskh Arabic','Traditional Arabic','Geeza Pro',serif;
+  --sf:'Amiri','Noto Naskh Arabic','Traditional Arabic','Geeza Pro',serif;
   --quran:'kfgqpc_hafs_v3','Scheherazade New','Amiri','Noto Naskh Arabic','Traditional Arabic',serif;
 }
 *{box-sizing:border-box}
@@ -54,7 +54,7 @@ button{font:inherit;min-height:44px;cursor:pointer}
 input,select,textarea{font:inherit}
 /* Double focus ring: dark inner + bright outer stays visible on both
    the navy UI and the cream mushaf page (single gold was ~1.3:1 there). */
-:focus-visible{outline:3px solid var(--accent);outline-offset:2px;box-shadow:0 0 0 6px var(--accent-bright);border-radius:8px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;box-shadow:0 0 0 6px var(--ab);border-radius:8px}
 /* Ali 2027-01-02: main is only a programmatic focus target after
    navigation (tabIndex=-1) — focusing it must never wash the whole
    page green or draw a gold frame; grounds stay dark navy, gold
@@ -68,18 +68,18 @@ main:focus{outline:none;box-shadow:none;background:var(--bg)}
 .dedbtn{
   width:44px;height:44px;border-radius:99px;flex:none;
   display:inline-flex;align-items:center;justify-content:center;
-  background:var(--ded-bg);color:var(--gold);
+  background:var(--db);color:var(--gold);
   border:1px solid var(--line);
   box-shadow:0 6px 18px rgba(0,0,0,.28);
 }
 .dedbtn.active,.hijri-day.selected{background:linear-gradient(180deg,#1d9668,var(--accent));color:#fff;border-color:var(--accent)}
 .topbar h1{
-  margin:0;color:var(--gold);font-family:var(--serif);font-weight:700;
+  margin:0;color:var(--gold);font-family:var(--sf);font-weight:700;
   font-size:clamp(2.75rem,11vw,4rem);line-height:1.25;letter-spacing:.5px;
   
 }
-.motto{margin:0;color:var(--gb);font-family:var(--serif);font-size:clamp(1.125rem,4.6vw,1.4375rem);line-height:1.9}
-.tagline{margin:2px 0 6px;color:var(--muted);font-size:1rem;line-height:1.8}
+.motto{margin:0;color:var(--gb);font-family:var(--sf);font-size:clamp(1.125rem,4.6vw,1.4375rem);line-height:1.9}
+.tagline{margin:2px 0 6px;color:var(--m);font-size:1rem;line-height:1.8}
 .langbtn,.primary{
   background:var(--accent);color:#fff;border:0;border-radius:99px;
   padding:10px 18px;font-size:0.9375rem;font-weight:600;
@@ -98,25 +98,25 @@ main:focus{outline:none;box-shadow:none;background:var(--bg)}
 .card{
   background:linear-gradient(180deg,var(--card2),var(--card));
   border:1px solid var(--line);border-radius:24px;padding:22px 20px;margin:16px 0;
-  box-shadow:var(--card-shadow);
+  box-shadow:var(--cs);
 }
-.card h2{color:var(--gold);font-family:var(--serif);font-size:1.6875rem;margin:0 0 10px;line-height:1.6}
+.card h2{color:var(--gold);font-family:var(--sf);font-size:1.6875rem;margin:0 0 10px;line-height:1.6}
 .card h3{line-height:1.7}
 .center{text-align:center}
 
 /* Dedication card */
 .hero{text-align:center}
 .ded-icon{color:var(--gold);display:flex;justify-content:center;margin-bottom:4px}
-.dedication{font-family:var(--serif);font-size:clamp(1.1875rem,5vw,1.4375rem);line-height:2.05;margin:6px 0}
+.dedication{font-family:var(--sf);font-size:clamp(1.1875rem,5vw,1.4375rem);line-height:2.05;margin:6px 0}
 .ornament{color:var(--gold);font-size:1.5rem;margin:16px 0 6px;line-height:1}
-.mercy-title{color:var(--gold);font-family:var(--serif);font-size:clamp(1.3125rem,5.4vw,1.625rem);margin:4px 0 8px}
+.mercy-title{color:var(--gold);font-family:var(--sf);font-size:clamp(1.3125rem,5.4vw,1.625rem);margin:4px 0 8px}
 
 /* Next-prayer card */
 .prayer-card{text-align:center}
-.hijri{color:var(--muted);font-size:1.0625rem;margin:0 0 8px;line-height:1.8}
+.hijri{color:var(--m);font-size:1.0625rem;margin:0 0 8px;line-height:1.8}
 .next-label{color:var(--ink);font-size:1.1875rem;margin:10px 0 0}
 .next-name{
-  color:var(--gold);font-family:var(--serif);font-weight:700;
+  color:var(--gold);font-family:var(--sf);font-weight:700;
   font-size:clamp(3.25rem,14vw,4.75rem);line-height:1.35;margin:0;
   
 }
@@ -125,12 +125,12 @@ main:focus{outline:none;box-shadow:none;background:var(--bg)}
   font-size:min(clamp(2.375rem,10vw,3.375rem),11vw);font-weight:700;letter-spacing:2px;
   margin:8px 0 2px;font-variant-numeric:tabular-nums;white-space:nowrap;
 }
-.remaining-note{color:var(--muted);font-size:1.0625rem;margin:2px 0 16px;line-height:1.8}
+.remaining-note{color:var(--m);font-size:1.0625rem;margin:2px 0 16px;line-height:1.8}
 .times{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-top:6px}
 .time{
   border:1px solid var(--ls);border-radius:16px;padding:12px 2px;
   display:flex;flex-direction:column;gap:5px;align-items:center;
-  background:var(--inset);color:var(--muted);min-width:0;
+  background:var(--ins);color:var(--m);min-width:0;
 }
 .time span{font-size:0.9375rem;line-height:1.5}
 .time strong{white-space:nowrap;color:var(--ink);font-size:clamp(0.8125rem,3.7vw,1.0625rem);font-variant-numeric:tabular-nums}
@@ -142,11 +142,11 @@ main:focus{outline:none;box-shadow:none;background:var(--bg)}
 .time.active strong,.hijri-day.selected small,
 
 /* Content */
-.quote,.arabic{font-family:var(--serif);font-size:1.375rem;line-height:2.05}
-.source,.notice{color:var(--muted);font-size:0.9062rem;line-height:1.85}
+.quote,.arabic{font-family:var(--sf);font-size:1.375rem;line-height:2.05}
+.source,.notice{color:var(--m);font-size:0.9062rem;line-height:1.85}
 .notice{text-align:center;padding:0 8px}
-.progress{height:12px;background:var(--progress-track);border-radius:99px;overflow:hidden}
-.progress-fill{height:100%;background:var(--accent-bright);transition:width .3s}
+.progress{height:12px;background:var(--pt);border-radius:99px;overflow:hidden}
+.progress-fill{height:100%;background:var(--ab);transition:width .3s}
 .row{display:flex;align-items:center;gap:10px;margin:10px 0;flex-wrap:wrap}
 .spread{justify-content:space-between}.row.center{justify-content:center}
 select,input[type=search]{
@@ -184,18 +184,18 @@ select,input[type=search]{
 .bottomnav{
   position:fixed;inset-inline:0;bottom:0;max-width:760px;margin:0 auto;
   display:grid;grid-template-columns:repeat(5,1fr);
-  background:var(--nav-bg);backdrop-filter:blur(8px);
+  background:var(--nb);backdrop-filter:blur(8px);
   border-top:1px solid var(--ls);
   padding:8px 4px calc(8px + env(safe-area-inset-bottom));z-index:10;
 }
 .bottomnav button{
   display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:none;
-  color:var(--muted);font-size:0.8125rem;padding:6px 2px;min-height:48px;
+  color:var(--m);font-size:0.8125rem;padding:6px 2px;min-height:48px;
 }
 .bottomnav button.active,
 .back{border:0;background:none;color:var(--gb);padding:8px 0;min-height:44px}
 .tasbihbtn{
-  width:190px;height:190px;border-radius:50%;border:6px solid var(--accent-bright);
+  width:190px;height:190px;border-radius:50%;border:6px solid var(--ab);
   background:radial-gradient(circle at 50% 35%,#1d9668,var(--accent) 70%);
   color:#fff;font-size:1.75rem;margin:18px auto;display:block;
   box-shadow:0 12px 30px rgba(0,0,0,.4);
@@ -203,16 +203,16 @@ select,input[type=search]{
 .compass{font-size:5.625rem;color:var(--gold);line-height:1.2;transition:transform .5s}
 audio{width:100%;margin:12px 0}
 a{color:var(--gold)}
-.empty{color:var(--muted);text-align:center;line-height:1.8}
+.empty{color:var(--m);text-align:center;line-height:1.8}
 .nowrap{white-space:nowrap}
 .personbtn{
   display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;
   background:none;border:0;color:inherit;text-align:start;padding:4px 0;min-height:48px;
 }
-.personbtn h3{margin:6px 0;font-family:var(--serif);font-size:1.5rem;color:var(--ink)}
+.personbtn h3{margin:6px 0;font-family:var(--sf);font-size:1.5rem;color:var(--ink)}
 .personbtn span{color:var(--gb);white-space:nowrap}
 .summary{line-height:2.05;font-size:1.0938rem}
-.great.open{border-color:var(--accent-bright)}
+.great.open{border-color:var(--ab)}
 input[type=checkbox]{width:24px;height:24px;accent-color:var(--accent);flex:none}
 @media(min-width:640px){.grid{grid-template-columns:repeat(3,1fr)}.card{padding:26px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -232,7 +232,7 @@ input[type=checkbox]{width:24px;height:24px;accent-color:var(--accent);flex:none
   background:linear-gradient(180deg,var(--card2),var(--card));color:var(--ink);font-size:0.9688rem;
 }
 .quickaccess svg{color:var(--gold)}
-.citychange{justify-content:center;margin-top:14px;color:var(--muted)}
+.citychange{justify-content:center;margin-top:14px;color:var(--m)}
 .hisnrow{align-items:stretch}
 .hisnrow .grow{flex:1;margin:0}
 .favbtn{
@@ -241,10 +241,10 @@ input[type=checkbox]{width:24px;height:24px;accent-color:var(--accent);flex:none
 }
 .compassdial{
   position:relative;width:230px;height:230px;margin:14px auto;border-radius:50%;
-  border:2px solid var(--line);background:var(--inset);
+  border:2px solid var(--line);background:var(--ins);
   display:flex;align-items:center;justify-content:center;
 }
-.compassdial .dir{position:absolute;color:var(--muted);font-weight:700}
+.compassdial .dir{position:absolute;color:var(--m);font-weight:700}
 .compassdial .n{top:10px}.compassdial .s{bottom:10px}
 .compassdial .e{inset-inline-end:14px}.compassdial .w{inset-inline-start:14px}
 .compassdial .compass{font-size:5.25rem}
@@ -270,17 +270,17 @@ input[type=time],input[type=date],input[type=text]{
 .mushaf-ayah.current{background:rgba(53,181,127,.18);outline:1px solid var(--ls)}
 .mushafbar,.mushafbar button{min-height:44px}
 .mushafbar input[type=number]{width:84px;padding:11px;border:1px solid var(--ls);border-radius:14px;background:var(--bg2);color:var(--ink);min-height:44px}
-.translation{line-height:1.9;color:var(--muted)}
+.translation{line-height:1.9;color:var(--m)}
 .translation-footnotes{white-space:pre-line}
 .todo-filter{grid-template-columns:repeat(3,1fr)}
-.taskdone{text-decoration:line-through;color:var(--muted)}
+.taskdone{text-decoration:line-through;color:var(--m)}
 .reminderrow.overdue{border-color:#c96a5a}
 .locationpicker{margin-top:14px;text-align:start}
 .locationpicker input[type=number]{flex:1;min-width:0;padding:11px;border:1px solid var(--ls);border-radius:14px;background:var(--bg2);color:var(--ink);min-height:44px}
 .locationpicker .primary{margin:6px 0}
 
 /* Split Qur'an & Wird / audio library + verse-synced recitation (2026-12-27) */
-.mushaf-ayah.playing{background:rgba(53,181,127,.35);outline:2px solid var(--accent-bright);color:var(--ink)}
+.mushaf-ayah.playing{background:rgba(53,181,127,.35);outline:2px solid var(--ab);color:var(--ink)}
 .syncbar{flex-wrap:wrap;align-items:center}
 .syncbar select{min-height:44px}
 .syncbar button{min-height:44px}
@@ -388,7 +388,7 @@ input[type=time],input[type=date],input[type=text]{
     radial-gradient(circle at 88% 50%,var(--mp-banner-glow),transparent 34%),
     linear-gradient(180deg,var(--mp-banner1),var(--mp-banner2));
   box-shadow:inset 0 0 0 3px var(--mp-bg1),inset 0 0 0 4px var(--mp-frame-soft);
-  font-family:var(--serif);
+  font-family:var(--sf);
 }
 .banner-name{text-align:center;font-size:clamp(1.5rem,6vw,2.125rem);font-weight:700;line-height:1.5;color:var(--mp-ink2)}
 .banner-ornament{color:var(--mp-accent);display:flex}
@@ -408,7 +408,7 @@ input[type=time],input[type=date],input[type=text]{
 .mushaf-footer{
   position:relative;display:flex;justify-content:space-between;align-items:center;gap:10px;
   margin-top:16px;padding-top:10px;border-top:1px solid var(--mp-frame-soft);
-  font-family:var(--serif);font-size:0.9375rem;color:var(--mp-muted);
+  font-family:var(--sf);font-size:0.9375rem;color:var(--mp-muted);
 }
 @media (max-width:520px){
   .mushaf-page{padding:26px 20px 20px}
@@ -443,7 +443,7 @@ input[type=time],input[type=date],input[type=text]{
 .mushaf-scroll{max-height:46vh;overflow:auto;margin-top:8px}
 .mushaf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
 .mushaf-grid button{min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
-.mushaf-grid button small{color:var(--muted)}
+.mushaf-grid button small{color:var(--m)}
 .pages-grid{grid-template-columns:repeat(auto-fill,minmax(56px,1fr))}
 .pages-grid button{min-height:44px}
 
@@ -465,7 +465,7 @@ input[type=time],input[type=date],input[type=text]{
 /* Prayer calculation settings: per-prayer minute adjustments */
 .adjustgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;margin:10px 0}
 .adjustrow{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.adjustinput,.adhkar-auto-interval{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:0.875rem}
+.adjustinput,.adhkar-auto-interval{display:flex;align-items:center;gap:6px;color:var(--m);font-size:0.875rem}
 .adjustinput input[type=number]{width:76px;padding:11px;border:1px solid var(--ls);border-radius:14px;background:var(--bg2);color:var(--ink);min-height:44px;text-align:center}
 @media (max-width:420px){.adjustgrid{grid-template-columns:1fr}}
 
@@ -474,7 +474,7 @@ input[type=time],input[type=date],input[type=text]{
 .prayer-notif-row{gap:12px}
 .prayer-notif-name{flex:1;min-width:0;margin:0}
 .prayer-notif-row select{flex:none;min-width:118px}
-.prayer-notif-row.disabled .prayer-notif-name{color:var(--muted)}
+.prayer-notif-row.disabled .prayer-notif-name{color:var(--m)}
 .prayer-notif-row select:disabled{opacity:.55}
 
 /* Qur'an search, bookmarks and resume reading (fourth P0, 2026-12-28) */
@@ -482,11 +482,11 @@ input[type=time],input[type=date],input[type=text]{
 .resume-card .primary{flex:none}
 .resume-label{margin:0;color:var(--gold);font-weight:700}
 .resume-place{margin:4px 0;font-size:1.1875rem;line-height:1.8}
-.resume-meta{margin:0;color:var(--muted);font-size:0.875rem}
+.resume-meta{margin:0;color:var(--m);font-size:0.875rem}
 @media(max-width:480px){.resume-card{align-items:flex-start;flex-direction:column}}
 .search-hint{text-align:start;padding:0;margin:0 0 4px}
 .search-scope{margin:4px 0 10px}
-.search-history{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:8px 0;color:var(--muted);font-size:0.875rem}
+.search-history{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:8px 0;color:var(--m);font-size:0.875rem}
 .chip{border:1px solid var(--ls);border-radius:99px;background:var(--card);color:var(--ink);padding:7px 12px;min-height:44px}
 .chip.clear{color:var(--gb)}
 .verse-result{display:flex;align-items:stretch;gap:8px}
@@ -494,14 +494,14 @@ input[type=time],input[type=date],input[type=text]{
 .verse-result .favbtn{margin:8px 0;min-width:52px;display:flex;align-items:center;justify-content:center;gap:2px}
 .verse-result mark,
 .panel-title,.ayah-insight h3{margin:0;color:var(--gold)}
-.bookmark-date{display:block;color:var(--muted);margin-top:2px}
-.bookmark-snippet{display:block;color:var(--muted);font-family:var(--quran);line-height:1.9;margin-top:4px}
+.bookmark-date{display:block;color:var(--m);margin-top:2px}
+.bookmark-snippet{display:block;color:var(--m);font-family:var(--quran);line-height:1.9;margin-top:4px}
 .mushaf-page .mushaf-ayah.bookmarked{box-shadow:inset 0 -3px 0 var(--mp-pattern-border)}
 
 /* Ayah tap: Tafsir al-Muyassar + meaning translation (fifth P0, 2026-12-28) */
 .ayah-insight h4{margin:18px 0 6px;color:var(--gold);font-size:1.125rem}
 .ayah-insight .arabic{margin:10px 0 4px}
-.insight-tafsir{font-family:var(--serif);font-size:1.1875rem;line-height:2.05;text-align:justify;margin:6px 0}
+.insight-tafsir{font-family:var(--sf);font-size:1.1875rem;line-height:2.05;text-align:justify;margin:6px 0}
 .ayah-insight .source{margin:4px 0 0}
 .ayah-insight button{min-height:44px}
 
@@ -522,7 +522,7 @@ input[type=time],input[type=date],input[type=text]{
 .mushaf-theme-choice.theme-swatch-night{background:#0b1d33;color:#f4ecd8}
 .mushaf-theme-choice.theme-swatch-white{background:#fff;color:#1a1a1a}
 .mushaf-theme-choice.theme-swatch-sepia{background:#ecd9ae;color:#3e2f1c}
-.mushaf-theme-choice.active{border-color:var(--accent-bright);box-shadow:0 0 0 2px var(--accent-bright)}
+.mushaf-theme-choice.active{border-color:var(--ab);box-shadow:0 0 0 2px var(--ab)}
 /* Memorization self-test (UI/UX P2-4): hidden ayah keeps its
    first-word cue, the rest blurs in place (no layout jump);
    known/review marks underline in gold / muted red. */
@@ -538,27 +538,27 @@ input[type=time],input[type=date],input[type=text]{
 /* Adhkar search, favorites, virtue/source, auto counter (sixth P0, 2026-12-28) */
 .adhkar-tools{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
 .dhikr-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.adhkar-fav-btn{min-width:44px;min-height:44px;border:1px solid var(--ls);border-radius:12px;background:transparent;color:var(--muted);font-size:1.375rem;line-height:1}
-.adhkar-fav-btn.active{color:var(--gold);border-color:var(--accent-bright)}
+.adhkar-fav-btn{min-width:44px;min-height:44px;border:1px solid var(--ls);border-radius:12px;background:transparent;color:var(--m);font-size:1.375rem;line-height:1}
+.adhkar-fav-btn.active{color:var(--gold);border-color:var(--ab)}
 .adhkar-virtue-source{border-top:1px solid var(--ls);margin-top:10px;padding-top:8px}
 .adhkar-virtue{margin:4px 0;line-height:1.9}
-.adhkar-virtue strong,.adhkar-source strong,.adhkar-source{margin:4px 0;color:var(--muted);font-size:0.9062rem;line-height:1.85}
+.adhkar-virtue strong,.adhkar-source strong,.adhkar-source{margin:4px 0;color:var(--m);font-size:0.9062rem;line-height:1.85}
 .adhkar-auto{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
 .adhkar-auto-label{color:var(--gold);font-weight:700}
 .adhkar-auto-interval select{min-height:44px}
 .adhkar-auto-btn{min-height:44px;border:1px solid var(--line);border-radius:12px;background:transparent;color:var(--gb);padding:8px 14px}
 .adhkar-auto-btn.running{background:var(--accent);color:#fff;font-weight:700}
 .dhikr.auto-running,
-.adhkar-reset{display:block;margin:10px auto 0;min-height:44px;border:0;background:transparent;color:var(--muted)}
+.adhkar-reset{display:block;margin:10px auto 0;min-height:44px;border:0;background:transparent;color:var(--m)}
 
 /* Adhkar local device voice (first P1, 2026-12-28) */
 .adhkar-voice-controls,.adhkar-access{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:10px 0;padding:10px 12px;border:1px solid var(--ls);border-radius:14px}
 .adhkar-voice-controls strong{color:var(--gold)}
-.adhkar-voice-controls label{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:0.875rem}
+.adhkar-voice-controls label{display:flex;align-items:center;gap:7px;color:var(--m);font-size:0.875rem}
 .adhkar-voice-controls select{min-height:44px}
 .adhkar-voice-controls .notice,.adhkar-access .notice{flex-basis:100%;margin:0}
 .adhkar-voice-btn{min-height:44px;border:1px solid var(--ls);border-radius:12px;background:transparent;color:var(--gold);padding:8px 12px;font:inherit}
-.adhkar-voice-btn.active,.family-juz.claimed{border-color:var(--accent-bright);background:rgba(53,181,127,.14)}
+.adhkar-voice-btn.active,.family-juz.claimed{border-color:var(--ab);background:rgba(53,181,127,.14)}
 .share-btn{display:inline-flex;align-items:center;gap:6px}
 
 /* Unified daily goal (second P1) */
@@ -568,31 +568,31 @@ input[type=time],input[type=date],input[type=text]{
 .daily-pillar .progress{height:8px}
 .daily-week{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 4px}
 .daily-week-dots{display:flex;gap:6px}
-.daily-dot{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:99px;border:1px solid var(--ls);color:var(--muted);font-size:0.9375rem}
-.daily-dot.done{background:var(--accent-fill);color:#081426;border-color:transparent;font-weight:700}
-.daily-dot.grace{border-color:var(--accent-bright);color:var(--gb)}
+.daily-dot{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:99px;border:1px solid var(--ls);color:var(--m);font-size:0.9375rem}
+.daily-dot.done{background:var(--ab);color:#081426;border-color:transparent;font-weight:700}
+.daily-dot.grace{border-color:var(--ab);color:var(--gb)}
 .daily-dot.today{outline:2px solid var(--gb);outline-offset:2px}
-.daily-goal-target{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:0.9062rem}
+.daily-goal-target{display:inline-flex;align-items:center;gap:6px;color:var(--m);font-size:0.9062rem}
 .daily-goal-target button{min-width:44px;min-height:44px}
 .daily-counter-row{flex-wrap:wrap}
 /* Prayer tracker + qada (third P1) */
 .tracker-datenav{display:flex;align-items:center;justify-content:center;gap:10px;margin:10px 0;flex-wrap:wrap}
 .tracker-datenav>button{min-width:44px;min-height:44px;font-size:1.25rem}
 .tracker-date{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:150px}
-.tracker-date span{color:var(--muted);font-size:0.875rem}
+.tracker-date span{color:var(--m);font-size:0.875rem}
 .tracker-summary{text-align:center;color:var(--gb);margin:6px 0 14px}
 .tracker-prayer{border-top:1px solid var(--ls);padding:10px 0}
 .tracker-statuses{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .tracker-status{min-height:44px;padding:6px 10px;border-radius:99px}
 .tracker-status.active{color:#081426;border-color:transparent;font-weight:700}
-.tracker-status.active.prayed,.tracker-status.active.qada{background:var(--accent-fill)}
+.tracker-status.active.prayed,.tracker-status.active.qada{background:var(--ab)}
 .tracker-status.active.late{background:var(--accent)}
 .tracker-status.active.missed{background:#c0392b;color:#fff}
-.tracker-status.active.excused{background:var(--muted)}
+.tracker-status.active.excused{background:var(--m)}
 .tracker-clear{min-width:44px;min-height:44px;border-radius:99px}
 .tracker-qada-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px solid var(--ls);padding:10px 0}
 .tracker-qada-name{font-weight:700;min-width:64px}
-.tracker-qada-base{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:0.875rem}
+.tracker-qada-base{display:inline-flex;align-items:center;gap:6px;color:var(--m);font-size:0.875rem}
 .tracker-qada-base input{width:84px;min-height:44px;text-align:center}
 .tracker-qada-actions{display:inline-flex;gap:6px;margin-inline-start:auto}
 .tracker-qada-actions button{min-height:44px}
@@ -605,7 +605,7 @@ input[type=time],input[type=date],input[type=text]{
 
 .khatmah-quota{font-size:1.125rem;line-height:1.8;margin:12px 0 6px}
 
-.khatmah-stats{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;color:var(--muted);margin:10px 0;line-height:1.7}
+.khatmah-stats{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;color:var(--m);margin:10px 0;line-height:1.7}
 .khatmah-actions{flex-wrap:wrap}
 .khatmah-actions button{min-height:44px}
 @media(max-width:480px){.khatmah-stats{grid-template-columns:1fr}}
@@ -619,41 +619,41 @@ input[type=time],input[type=date],input[type=text]{
 /* Accessibility + Latin transliteration (sixth P1, 2026-12-28) */
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .adhkar-access-btn{min-height:44px;border:1px solid var(--ls);border-radius:12px;background:transparent;color:var(--gold);padding:8px 14px;font:inherit;font-weight:700}
-.adhkar-access-btn.active{border-color:var(--accent-bright);background:rgba(53,181,127,.16);color:var(--gb)}
-.adhkar-access-size{display:flex;flex-wrap:wrap;align-items:center;gap:6px;color:var(--muted);font-size:0.875rem}
+.adhkar-access-btn.active{border-color:var(--ab);background:rgba(53,181,127,.16);color:var(--gb)}
+.adhkar-access-size{display:flex;flex-wrap:wrap;align-items:center;gap:6px;color:var(--m);font-size:0.875rem}
 .adhkar-access-size button{min-height:44px;border:1px solid var(--ls);border-radius:12px;background:transparent;color:var(--ink);padding:8px 12px;font:inherit}
-.adhkar-access-size button.active,.feeling-chip.active{border-color:var(--accent-bright);background:rgba(53,181,127,.16);color:var(--gb);font-weight:700}
+.adhkar-access-size button.active,.feeling-chip.active{border-color:var(--ab);background:rgba(53,181,127,.16);color:var(--gb);font-weight:700}
 .dhikr .arabic{font-size:var(--adhkar-font,22px)}
-.translit{color:var(--muted);font-size:1rem;line-height:1.9;text-align:start;margin:8px 0}
+.translit{color:var(--m);font-size:1rem;line-height:1.9;text-align:start;margin:8px 0}
 @media (prefers-contrast:more){
-  :root:not([data-theme="light"]){--muted:#d7e0ee;--gold:#ecca7a;--line:rgba(215,224,238,.85);--ls:rgba(215,224,238,.6)}
-  :root[data-theme="light"]{--muted:#33465e;--gold:#6b4e12;--gb:#4a3508;--line:rgba(51,70,94,.9);--ls:rgba(51,70,94,.65)}
+  :root:not([data-theme="light"]){--m:#d7e0ee;--gold:#ecca7a;--line:rgba(215,224,238,.85);--ls:rgba(215,224,238,.6)}
+  :root[data-theme="light"]{--m:#33465e;--gold:#6b4e12;--gb:#4a3508;--line:rgba(51,70,94,.9);--ls:rgba(51,70,94,.65)}
   .source,.notice,.translit,  .mushaf-page:not(.mushaf-theme-night){border-color:#4a3508}
   .mushaf-page:not(.mushaf-theme-night) .mushaf-ayah.current,.mushaf-page:not(.mushaf-theme-night) .mushaf-ayah.playing{outline-color:#4a3508}
 }
 
 /* Hijri calendar + Ramadan (first P2, 2026-12-28) */
-.ramadan-title{display:flex;align-items:center;gap:9px;color:var(--gold);font-family:var(--serif);font-size:1.875rem}
+.ramadan-title{display:flex;align-items:center;gap:9px;color:var(--gold);font-family:var(--sf);font-size:1.875rem}
 .ramadan-title svg{color:var(--gold)}
 .ramadan-home{text-align:center}
 .ramadan-home h2{display:flex;align-items:center;justify-content:center;gap:9px}
-.ramadan-big{color:var(--gold);font-family:var(--serif);font-size:clamp(2.125rem,9vw,3.25rem);font-weight:700;line-height:1.5;margin:6px 0}
-.ramadan-meta{color:var(--muted);line-height:1.9;margin:6px 0}
+.ramadan-big{color:var(--gold);font-family:var(--sf);font-size:clamp(2.125rem,9vw,3.25rem);font-weight:700;line-height:1.5;margin:6px 0}
+.ramadan-meta{color:var(--m);line-height:1.9;margin:6px 0}
 .ramadan-meta strong{color:var(--ink)}
-.ramadan-stats{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;color:var(--muted);margin:12px 0;line-height:1.7;text-align:start}
+.ramadan-stats{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;color:var(--m);margin:12px 0;line-height:1.7;text-align:start}
 @media(max-width:480px){.ramadan-stats{grid-template-columns:1fr}}
 .hijri-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:12px 0}
 .hijri-weekday{text-align:center;color:var(--gold);font-weight:700;font-size:0.8438rem;padding:4px 0}
 .hijri-blank{min-height:58px}
-.hijri-day{position:relative;min-height:58px;border:1px solid var(--ls);border-radius:14px;background:var(--inset);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:6px 2px;font:inherit}
+.hijri-day{position:relative;min-height:58px;border:1px solid var(--ls);border-radius:14px;background:var(--ins);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:6px 2px;font:inherit}
 .hijri-day strong{font-size:1.125rem;line-height:1.2}
-.hijri-day small{color:var(--muted);font-size:0.7812rem;line-height:1.2}
-.hijri-day.today{border-color:var(--accent-bright);box-shadow:inset 0 0 0 1px var(--accent-bright)}
+.hijri-day small{color:var(--m);font-size:0.7812rem;line-height:1.2}
+.hijri-day.today{border-color:var(--ab);box-shadow:inset 0 0 0 1px var(--ab)}
 
 .hijri-event-dot{position:absolute;top:3px;inset-inline-end:6px;color:var(--gold);font-size:0.7812rem}
-.hijri-day.selected .hijri-event-dot{color:var(--gold-ink)}
+.hijri-day.selected .hijri-event-dot{color:var(--gi)}
 .hijri-fast-mark{position:absolute;bottom:3px;inset-inline-end:7px;font-size:0.75rem;font-weight:700}
-.hijri-day.fast-fasted{border-color:var(--accent-bright)}
+.hijri-day.fast-fasted{border-color:var(--ab)}
 .hijri-day.fast-missed{border-color:#c0392b}
 .hijri-events{margin:8px 0;padding-inline-start:20px;color:var(--gb);line-height:1.9}
 .imsak-offset{flex-wrap:wrap}
@@ -661,7 +661,7 @@ input[type=time],input[type=date],input[type=text]{
 .imsakia-wrap{overflow-x:auto;margin:12px 0;border:1px solid var(--ls);border-radius:16px}
 .imsakia{border-collapse:collapse;width:100%;min-width:720px;font-variant-numeric:tabular-nums}
 .imsakia th,.imsakia td{padding:10px 8px;text-align:center;border-bottom:1px solid var(--ls);white-space:nowrap}
-.imsakia thead th{color:var(--gold);background:var(--thead-bg);position:sticky;top:0}
+.imsakia thead th{color:var(--gold);background:var(--tb);position:sticky;top:0}
 .imsakia tbody tr.today{background:rgba(53,181,127,.16);font-weight:700}
 .imsakia tbody tr:last-child td{border-bottom:0}
 
@@ -669,28 +669,28 @@ input[type=time],input[type=date],input[type=text]{
 .family-message{color:var(--gb);font-weight:700}
 .family-switch{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 .family-switch button{min-height:44px}
-.family-detail h3{color:var(--gold);font-family:var(--serif);font-size:1.5rem;margin:14px 0 8px}
+.family-detail h3{color:var(--gold);font-family:var(--sf);font-size:1.5rem;margin:14px 0 8px}
 .family-detail h4,.family-create h3,.family-import h3{color:var(--gold);margin:20px 0 8px}
 .family-conflict{border:1px solid var(--line);border-radius:14px;padding:10px 12px;text-align:start}
 .family-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:12px 0}
 @media(max-width:480px){.family-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-.family-juz{min-height:64px;border:1px solid var(--ls);border-radius:14px;background:var(--inset);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px 4px;font:inherit;min-width:0}
+.family-juz{min-height:64px;border:1px solid var(--ls);border-radius:14px;background:var(--ins);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px 4px;font:inherit;min-width:0}
 .family-juz strong{font-size:1.1875rem;line-height:1.25}
-.family-juz small{color:var(--muted);font-size:0.7812rem;line-height:1.3;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.family-juz.done{border-color:var(--accent-bright);background:rgba(46,160,113,.16)}
-.family-juz.done strong{color:var(--accent-bright)}
-.family-juz.mine{box-shadow:inset 0 0 0 1px var(--accent-bright)}
-.family-juz.selected{outline:2px solid var(--accent-bright);outline-offset:1px}
+.family-juz small{color:var(--m);font-size:0.7812rem;line-height:1.3;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.family-juz.done{border-color:var(--ab);background:rgba(46,160,113,.16)}
+.family-juz.done strong{color:var(--ab)}
+.family-juz.mine{box-shadow:inset 0 0 0 1px var(--ab)}
+.family-juz.selected{outline:2px solid var(--ab);outline-offset:1px}
 .family-juz-detail{display:flex;flex-direction:column;gap:8px;border:1px solid var(--ls);border-radius:16px;padding:12px;margin:12px 0}
 .family-juz-detail>strong{color:var(--gb);font-size:1.125rem}
 .family-actions{flex-wrap:wrap;gap:8px}
 .family-actions button{min-height:44px}
 .family-participants{list-style:none;margin:8px 0;padding:0}
 .family-participants li{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid var(--ls);padding:10px 0}
-.family-participants span{color:var(--muted)}
+.family-participants span{color:var(--m)}
 .family-code{width:100%;box-sizing:border-box;padding:12px;border:1px solid var(--ls);border-radius:14px;background:var(--bg2);color:var(--ink);font:.8125rem/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical;word-break:break-all}
 .family-form{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;margin:10px 0}
-.family-form label{display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:0.875rem;flex:1;min-width:min(220px,100%)}
+.family-form label{display:flex;flex-direction:column;gap:6px;color:var(--m);font-size:0.875rem;flex:1;min-width:min(220px,100%)}
 .family-form input[type=text]{width:100%;box-sizing:border-box;min-height:44px}
 .family-form button{min-height:44px}
 .family-join{border:1px solid var(--line);border-radius:16px;padding:12px;margin:14px 0}
@@ -712,7 +712,7 @@ input[type=time],input[type=date],input[type=text]{
 .citychange-details{margin-top:8px}
 .citychange-details summary{
   min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;
-  color:var(--muted);font-size:0.9375rem;list-style:none;border-radius:12px;
+  color:var(--m);font-size:0.9375rem;list-style:none;border-radius:12px;
 }
 .citychange-details summary::-webkit-details-marker{display:none}
 .citychange-details summary::after{content:"▾";color:var(--gold);font-size:0.875rem}
@@ -731,7 +731,7 @@ input[type=time],input[type=date],input[type=text]{
 .collapsible-title{display:flex;align-items:center;gap:9px;flex-wrap:wrap;min-width:0}
 .collapsible-title svg,
 .collapsible-preview{
-  color:var(--muted);font-size:0.9062rem;font-weight:400;line-height:1.6;
+  color:var(--m);font-size:0.9062rem;font-weight:400;line-height:1.6;
   font-family:system-ui,'Segoe UI',Tahoma,'Noto Sans Arabic',sans-serif;
 }
 .collapsible-chevron{color:var(--gb);font-size:1.125rem;flex:none}
@@ -749,11 +749,11 @@ input[type=time],input[type=date],input[type=text]{
 .more-search-row .searchbox{min-width:0}
 .more-search-row .back{flex:none;padding-inline:10px}
 .global-results{margin-top:8px;text-align:start}
-.global-results h3{color:var(--gold);font-family:var(--serif);font-size:1.3125rem;margin:18px 0 4px;line-height:1.6}
+.global-results h3{color:var(--gold);font-family:var(--sf);font-size:1.3125rem;margin:18px 0 4px;line-height:1.6}
 .global-result{display:flex;align-items:center;gap:12px}
 .global-result svg{color:var(--gold);flex:none}
 .global-result-body{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
-.global-result-body small{color:var(--muted);line-height:1.6}
+.global-result-body small{color:var(--m);line-height:1.6}
 .global-result-snippet{
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
   overflow:hidden;line-height:1.9;font-family:var(--quran);font-size:1.125rem;
@@ -761,7 +761,7 @@ input[type=time],input[type=date],input[type=text]{
 .global-result mark{background:rgba(53,181,127,.4);color:inherit;border-radius:4px;padding:0 2px}
 .more-group{margin-top:26px}
 .more-group-title{
-  color:var(--gold);font-family:var(--serif);font-size:1.5rem;line-height:1.6;
+  color:var(--gold);font-family:var(--sf);font-size:1.5rem;line-height:1.6;
   margin:0;padding-bottom:8px;border-bottom:1px solid var(--ls);
 }
 .more-grid{margin-top:12px}
@@ -778,13 +778,13 @@ input[type=time],input[type=date],input[type=text]{
 html[data-theme="light"]{
   color-scheme:light;
   --bg:#f7f1df;--bg2:#fdf8ea;--card:#fffaf0;--card2:#fdf3da;
-  --ink:#14273f;--muted:#46586e;--accent:#0f6b47;--accent-bright:#0f7a4d;
+  --ink:#14273f;--m:#46586e;--accent:#0f6b47;--ab:#0f7a4d;
   --gold:#7d621a;--gb:#6b4e12;
   --line:rgba(70,88,110,.35);--ls:rgba(70,88,110,.2);
-  --inset:rgba(16,36,62,.06);--nav-bg:rgba(253,248,234,.96);
-  --ded-bg:rgba(255,250,240,.88);--thead-bg:rgba(16,36,62,.08);
-  --progress-track:rgba(70,88,110,.25);
-  --card-shadow:0 10px 30px rgba(107,78,18,.16),inset 0 1px 0 rgba(255,255,255,.7);
+  --ins:rgba(16,36,62,.06);--nb:rgba(253,248,234,.96);
+  --db:rgba(255,250,240,.88);--tb:rgba(16,36,62,.08);
+  --pt:rgba(70,88,110,.25);
+  --cs:0 10px 30px rgba(107,78,18,.16),inset 0 1px 0 rgba(255,255,255,.7);
 }
 html[data-theme="light"]{background:var(--bg)}
 html[data-theme="light"] body{background:var(--bg)}
@@ -822,7 +822,7 @@ html[data-theme="light"] .mushaf-page{box-shadow:0 14px 34px rgba(107,78,18,.28)
    not swallowed; the tasbih card stretches toward the full
    screen height above the bottom navigation. Press feedback is
    a quiet outline only, and reduced motion removes it. */
-.dhikr.tap-count:active{outline:2px solid var(--accent-bright);outline-offset:2px}
+.dhikr.tap-count:active{outline:2px solid var(--ab);outline-offset:2px}
 .tap-count{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .dhikr.tap-count{}
 .tasbih-screen{min-height:calc(100dvh - 220px)}
@@ -841,7 +841,7 @@ html[data-theme="light"] .mushaf-page{box-shadow:0 14px 34px rgba(107,78,18,.28)
 .mini-player{
   position:fixed;inset-inline:8px;bottom:calc(68px + env(safe-area-inset-bottom));
   max-width:744px;margin:0 auto;z-index:11;
-  background:var(--nav-bg);backdrop-filter:blur(10px);
+  background:var(--nb);backdrop-filter:blur(10px);
   border:1px solid var(--line);border-radius:18px;
   box-shadow:0 14px 36px rgba(0,0,0,.38);
   padding:8px 12px 10px;
@@ -852,8 +852,8 @@ html[data-theme="light"] .mushaf-page{box-shadow:0 14px 34px rgba(107,78,18,.28)
   padding:2px 4px;min-height:44px;
 }
 .mini-player-name{font-weight:700;color:var(--gold);line-height:1.45}
-.mini-player-sub{color:var(--muted);font-size:0.875rem;line-height:1.45}
-.mini-player-seek{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:0.8125rem;font-variant-numeric:tabular-nums}
+.mini-player-sub{color:var(--m);font-size:0.875rem;line-height:1.45}
+.mini-player-seek{display:flex;align-items:center;gap:8px;color:var(--m);font-size:0.8125rem;font-variant-numeric:tabular-nums}
 .mini-player-seek input[type=range]{flex:1;min-height:44px;accent-color:var(--gold)}
 .mini-player-controls{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
 .mini-player-controls button{
@@ -867,7 +867,7 @@ html[data-theme="light"] .mushaf-page{box-shadow:0 14px 34px rgba(107,78,18,.28)
   color:#fff;border-color:var(--accent);width:54px;height:54px;
 }
 .mini-player-controls .mini-player-rate{font-weight:700;font-size:0.9375rem;width:auto;padding:0 10px}
-.mini-player-error{margin:4px 0 0;text-align:center;color:var(--muted);font-size:0.875rem;flex-basis:100%}
+.mini-player-error{margin:4px 0 0;text-align:center;color:var(--m);font-size:0.875rem;flex-basis:100%}
 
 /* Tablet + landscape two-column layout (UI/UX P1-4, 2026-12-28).
    Wide screens (>=820px: tablets, desktop) and short landscape
@@ -954,23 +954,23 @@ html[data-theme="light"] .mushaf-page{box-shadow:0 14px 34px rgba(107,78,18,.28)
   display:flex;flex-direction:column;align-items:center;gap:2px;
   text-align:center;padding:22px 14px;margin:10px 0;
   border:1px dashed var(--ls);border-radius:18px;
-  background:var(--inset);
+  background:var(--ins);
 }
 .empty-mark{
   width:52px;height:52px;border-radius:99px;flex:none;
   display:inline-flex;align-items:center;justify-content:center;
   color:var(--gold);border:1px solid var(--line);
-  background:var(--ded-bg);margin-bottom:6px;
+  background:var(--db);margin-bottom:6px;
 }
 .empty-state .empty{margin:0}
-.empty-hint{color:var(--muted);font-size:0.875rem;line-height:1.8;margin:0}
+.empty-hint{color:var(--m);font-size:0.875rem;line-height:1.8;margin:0}
 .loading-state{
   display:flex;flex-direction:column;align-items:center;gap:8px;
   text-align:center;padding:18px 14px;margin:10px 0;
 }
 .loading-spinner{
   width:34px;height:34px;border-radius:99px;flex:none;
-  border:3px solid var(--progress-track);border-top-color:var(--gold);
+  border:3px solid var(--pt);border-top-color:var(--gold);
   animation:loadingSpin 1s linear infinite;
 }
 @keyframes loadingSpin{to{transform:rotate(360deg)}}
@@ -978,7 +978,7 @@ html[data-theme="light"] .mushaf-page{box-shadow:0 14px 34px rgba(107,78,18,.28)
 .skeleton{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;max-width:420px}
 .skeleton-bar{
   display:block;height:12px;border-radius:99px;
-  background:linear-gradient(90deg,var(--progress-track),var(--ls),var(--progress-track));
+  background:linear-gradient(90deg,var(--pt),var(--ls),var(--pt));
   background-size:200% 100%;
   animation:skeletonShimmer 1.6s ease-in-out infinite;
 }
@@ -987,7 +987,7 @@ html[data-theme="light"] .mushaf-page{box-shadow:0 14px 34px rgba(107,78,18,.28)
   display:flex;align-items:center;justify-content:center;gap:10px;
   text-align:center;color:var(--gb);font-weight:700;
   line-height:1.8;margin:12px auto;padding:10px 16px;max-width:520px;
-  border:1px solid var(--line);border-radius:99px;background:var(--ded-bg);
+  border:1px solid var(--line);border-radius:99px;background:var(--db);
 }
 .completion-medallion{
   width:36px;height:36px;border-radius:99px;flex:none;

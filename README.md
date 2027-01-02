@@ -2,7 +2,7 @@
 
 ﴿وَهَيِّئْ لَنَا مِنْ أَمْرِنَا رَشَدًا﴾ — سورة الكهف، الآية 10
 
-تطبيق إسلامي متعدد اللغات (15 لغة)، صدقة جارية على روح **رشدي علي المستكاوي** رحمه الله، وعلى جميع المسلمين والمؤمنين، وبخاصة من لم يكن لديهم من يتصدق عنهم أو يدعو لهم.
+تطبيق إسلامي متعدد اللغات (15 لغة)، صدقة جارية على روح **رشدي علي المستكاوي** وزوجه وأولاده وذرياتهم وعائلته وقريته رحمهم الله، وعلى جميع المسلمين والمؤمنين، وبخاصة من لم يكن لديهم من يتصدق عنهم أو يدعو لهم.
 
 هذا المستودع يحتوي **كود التطبيق نفسه مفتوح المصدر** — الواجهة والبيانات والأصول والوثائق — لتعم الفائدة ويستطيع أي مسلم مراجعته وتحسينه وترجمته.
 
@@ -110,7 +110,7 @@ npx cap sync
 
 ﴿وَهَيِّئْ لَنَا مِنْ أَمْرِنَا رَشَدًا﴾ — "and prepare for us from our affair right guidance" (Qur'an 18:10)
 
-A multilingual Islamic app (15 languages), made as an ongoing charity (sadaqah jariyah) for the soul of **Rushdi Ali Elmestekawy** (may Allah have mercy on him), and for all Muslims, especially those who have no one to give charity or pray for them.
+A multilingual Islamic app (15 languages), made as an ongoing charity (sadaqah jariyah) for the soul of **Rushdi Ali Elmestekawy**, his wife, his children, their descendants, his family and his village (may Allah have mercy on them all), and for all Muslims, especially those who have no one to give charity or pray for them.
 
 This repository contains **the app's own source code, open source** — UI, data, assets, and docs — so the benefit spreads and any Muslim can review, improve, and translate it.
 

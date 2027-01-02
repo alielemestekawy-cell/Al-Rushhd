@@ -3713,6 +3713,8 @@ export default function App({ initialStrings = null } = {}) {
             <div className="ornament" aria-hidden="true">✦ ✦ ✦</div>
             <h3 className="mercy-title">{tr('mercyTitle')}</h3>
             <p className="dedication">{tr('mercyText')}</p>
+            <ShareButton tr={tr} title={tr('dedicationTitle')} heading={tr('dedicationTitle')} dir={contentDir}
+              text={`${tr('dedication')}\n${tr('mercyTitle')}\n${tr('mercyText')}`} />
           </section>
         </section>)}
         {tab === 'home' && (<div className="home-layout">

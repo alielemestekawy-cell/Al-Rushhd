@@ -3,7 +3,7 @@
 .adhan-enable{margin:14px 0;font-weight:700}
 .adhan-list{display:grid;gap:12px}
 .adhan-card{margin:0}
-.adhan-card.selected{border-color:var(--accent-bright);box-shadow:0 0 0 1px var(--accent-bright)}
+.adhan-card.selected{border-color:var(--ab);box-shadow:0 0 0 1px var(--ab)}
 .adhan-card-head h4{margin:0;color:var(--gb)}
 .adhan-attribution{margin:8px 0 2px}
 .adhan-links{margin:2px 0 10px}

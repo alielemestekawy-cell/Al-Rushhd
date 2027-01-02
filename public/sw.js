@@ -24,7 +24,7 @@
  *   No tracking or analytics here: this file only caches app files on-device.
  */
 
-const VERSION = "ar-rushd-v33";
+const VERSION = "ar-rushd-v34";
 const STATIC_CACHE = `${VERSION}-static`;
 const RUNTIME_CACHE = `${VERSION}-runtime`;
 // User-downloaded audio (lib/offlineAudio.js): never wiped by updates.

@@ -74,7 +74,7 @@ export default {
   "verse": "Aya",
   "translationNotice": "Tanbihi: tafsiri za kiolesura na maudhui (Wakuu Mia, Nuru ya Saa, maana za adhkar, majina ya sura na wasomaji) zimeandaliwa kwa msaada wa mashine na bado hazijakaguliwa na mtaalamu mzawa; maandishi asili ya kidini hubaki Kiarabu.",
   "noDonations": "Rushd ni bure na chanzo huria: hakuna michango, matangazo, akaunti wala ufuatiliaji. Data yako inabaki kwenye kifaa chako.",
-  "dedication": "Sadaka endelevu kwa ajili ya roho ya baba yangu, Rushdi Ali Elmestekawy, Mwenyezi Mungu amrehemu kwa rehema pana. Ee Mwenyezi Mungu, msamehe, mrehemu, mstiri, heshimu makazi yake, panua mwingilio wake, ifanye kazi hii kuwa nuru kwake kaburini mwake na kuinuliwa kwa daraja zake, na utukutanishe naye katika Bustani za Neema.",
+  "dedication": "Sadaka endelevu kwa ajili ya roho ya baba yangu, Rushdi Ali Elmestekawy, na kwa ajili ya mke wake, watoto wake, wazao wao, familia yake na kijiji chake, Mwenyezi Mungu awarehemu wote kwa rehema pana. Ee Mwenyezi Mungu, wasamehe, warehemu, wastiri, heshimu makazi yao, panua miingilio yao, ifanye kazi hii kuwa nuru kwao makaburini mwao na kuinuliwa kwa daraja zao, na utukutanishe nao katika Bustani za Neema.",
   "mercyTitle": "Na tunaomba rehema kwa Waislamu na waumini wote",
   "mercyText": "Ee Mwenyezi Mungu, wasamehe Waislamu wanaume na wanawake na waumini wanaume na wanawake, walio hai miongoni mwao na waliofariki. Ee Mwenyezi Mungu, warehemu wale ambao hawakuwa na mtu wa kutoa sadaka kwa ajili yao wala kuwaombea, wape sehemu ya rehema Yako, wasamehe, inua daraja zao, na ifanye kazi hii kuwa sadaka endelevu kwao wote.",
   "readMore": "Soma muhtasari",
