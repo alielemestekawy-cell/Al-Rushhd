@@ -2238,3 +2238,23 @@ U+06E1 (ۡ) فوق حرف، وخط واجهة الجهاز خارج صفحة ا�
   في `quranApi.js` — يفكّ إلى المصفوفة نفسها حرفيًا ويتحقق منه
   اختبار المصحف مقابل بيانات المجمع. النتيجة 149.0KB، بلا أي
   تغيير سلوك أو ميزة.
+
+## Offline audio downloads v32 (2027-01-02, Ali's request)
+- Explicit downloads only, device-only: a surah from the audio
+  library (MP3Quran), the 267-file recorded adhkar pack
+  (hisnmuslim.com), and the meaning-voice pack of the interface
+  language. Files live in Cache Storage `rushd-audio-downloads-v1`,
+  deliberately outside the versioned `ar-rushd-vNN` caches so app
+  updates and core-pack deletion never wipe them; the small
+  title/size/date list is in localStorage. No account/server.
+- Downloaded surahs play from a blob URL offline; downloaded
+  adhkar/meaning audio is served by the service worker from the
+  downloads cache (Range requests sliced, seeking works).
+- Lectures are NOT downloadable: the Ibn Baz foundation permission
+  is streaming complete from their source. Only documented sources
+  are downloadable (allowlist in `src/lib/audioDl.js`).
+- Honest limits: a surah can be tens of MB; first download needs
+  internet and free space; the browser may evict under storage
+  pressure (especially iOS/Android WebView); persistent storage is
+  the browser's decision. CSP: `media-src blob:` for downloaded
+  playback, `connect-src https://www.hisnmuslim.com` for the pack.

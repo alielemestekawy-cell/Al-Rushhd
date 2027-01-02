@@ -15,12 +15,14 @@
 //    hold the full text reliably.
 //
 // Honest limits (also shown in the UI): recitation/adhan audio is
-// streamed and is NOT in any pack; verse search, ayah tafsir and city
+// streamed and is NOT in these packs — explicitly downloaded audio
+// (lib/audioDl.js) lives in its own cache these packs never
+// touch; verse search, ayah tafsir and city
 // search need the internet unless already cached by use; the browser
 // may evict stored data under storage pressure, especially on iOS —
 // requesting persistent storage helps but is the browser's decision.
 
-export const OFFLINE_VERSION = 'ar-rushd-v31';
+export const OFFLINE_VERSION = 'ar-rushd-v32';
 export const STATIC_CACHE = `${OFFLINE_VERSION}-static`;
 export const RUNTIME_CACHE = `${OFFLINE_VERSION}-runtime`;
 

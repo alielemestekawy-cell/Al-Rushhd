@@ -302,7 +302,7 @@ check(bundles.ar.adhkarVoiceNote.includes('استمع للمعنى')
   && bundles.en.adhkarVoiceNote.includes('Listen to meaning'),
   'adhkar voice note must disclose the generated meaning voice');
 const swSource = read('public/sw.js');
-check(swSource.includes('audio\\/meaning') && swSource.includes('ar-rushd-v31'),
+check(swSource.includes('audio\\/meaning') && swSource.includes('ar-rushd-v32'),
   'service worker must cache meaning voice on play (never precache)');
 // Approved full-logo identity (Ali, 2026-12-29): PWA/favicon/
 // apple-touch/share icons carry the complete logo picture, and the
@@ -326,8 +326,18 @@ for (const [name, source] of [['index.html', read('index.html')],
   check(!/\/(?:icons\/(?:icon-192|icon-512|maskable-512|apple-touch-icon)\.png|favicon\.svg|og-image\.png|manifest\.webmanifest)["']/.test(source),
     `${name} has an unversioned icon/manifest reference (needs ?v=2)`);
 }
-check(read('src/lib/offline.js').includes('ar-rushd-v31'),
+check(read('src/lib/offline.js').includes('ar-rushd-v32'),
   'offline cache version must match the service worker');
+// Offline audio downloads (Ali, 2027-01-02): explicit downloads live
+// in their own cache that updates/core-pack delete never wipe, only
+// documented sources are downloadable, lectures stay streaming-only.
+check(swSource.includes('rushd-audio-downloads-v1')
+  && read('src/lib/audioDl.js').includes('rushd-audio-downloads-v1')
+  && read('src/lib/audioDl.js').includes('cdn\\.mp3quran\\.net')
+  && read('src/lib/audioDl.js').includes('hisnmuslim\\.com')
+  && read('src/components/AudioShareButton.jsx').includes('DownloadButton') && appSource.includes('DlCard')
+  && referenceKeys.includes('downloadAudio') && referenceKeys.includes('offlineAudio'),
+  'offline audio downloads must stay wired with their own protected cache');
 // Prayer tracker blank page (Ali, 2026-12-29): trackerDateObj was
 // used but never defined, so opening the tracker threw and blanked
 // the app. The date object must stay defined from the safe date,

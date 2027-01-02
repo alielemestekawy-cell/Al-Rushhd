@@ -8,9 +8,13 @@
  * the app bundle, so caching the bundle caches the content).
  *
  * حدود صريحة / Honest limits:
- * - التلاوات والأذان بث صوتي خارجي: لا تُخزَّن في الكاش ولا تعمل دون إنترنت.
- *   Qur'an recitations and adhan are external audio streams: they are NOT
- *   cached and do not work offline.
+ * - التلاوات والأذان بث صوتي خارجي لا يُخزَّن تلقائيًا؛ ما ينزّله
+ *   المستخدم صراحة (سورة/حزمة أذكار/صوت معاني) يبقى في كاش تنزيلات
+ *   منفصل لا تمسّه تحديثات التطبيق ويعمل دون إنترنت.
+ *   Recitations/adhan stream externally and are never auto-cached;
+ *   what the user explicitly downloads (a surah, the adhkar pack,
+ *   the meaning-voice pack) lives in a separate downloads cache
+ *   that app updates never wipe, and plays offline.
  * - أذان الخلفية في الويب مشروط ببقاء التطبيق مفتوحًا (قيد منصة المتصفح)؛
  *   التنبيه الموثوق عند إغلاق التطبيق يحتاج نسخة Android الأصلية (Capacitor).
  *   Background adhan on the web only works while the app stays open (a
@@ -20,9 +24,11 @@
  *   No tracking or analytics here: this file only caches app files on-device.
  */
 
-const VERSION = "ar-rushd-v31";
+const VERSION = "ar-rushd-v32";
 const STATIC_CACHE = `${VERSION}-static`;
 const RUNTIME_CACHE = `${VERSION}-runtime`;
+// User-downloaded audio (lib/offlineAudio.js): never wiped by updates.
+const AUDIO_DOWNLOADS_CACHE = "rushd-audio-downloads-v1";
 
 // أصول أساسية تُخزَّن عند التثبيت / Core assets precached on install
 const PRECACHE_URLS = [
@@ -132,7 +138,7 @@ self.addEventListener("activate", (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => key.startsWith("ar-rushd-") && !key.startsWith(VERSION))
+            .filter((key) => key.startsWith("ar-rushd-") && !key.startsWith(VERSION) && key !== AUDIO_DOWNLOADS_CACHE)
             .map((key) => caches.delete(key))
         )
       )
@@ -149,6 +155,57 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
 
   const url = new URL(request.url);
+
+  // صوت منزّل صراحة (أذكار الحصن/صوت المعاني): من كاش التنزيلات
+  // أولًا فيعمل دون إنترنت، وإلا الشبكة كالمعتاد. طلبات Range
+  // تُقطع من النسخة الكاملة حتى يعمل التقديم/التأخير.
+  // Explicitly downloaded audio (Hisn adhkar / meaning voice):
+  // downloads cache first so it plays offline, else network as
+  // usual. Range requests are sliced from the full copy so seeking
+  // keeps working.
+  const isDownloadableAudio =
+    (url.hostname === "www.hisnmuslim.com" && /^\/audio\/ar\/\d+\.mp3$/.test(url.pathname))
+    || (url.origin === self.location.origin
+      && /^\/audio\/meaning\/(?:en|ur|bn|ml|hi|fil|fr|es|tr|fa|id|ms|sw|ne)\/(?:\d{1,3}|[xy]\d{1,2})\.mp3$/.test(url.pathname));
+  if (isDownloadableAudio) {
+    event.respondWith(
+      caches.open(AUDIO_DOWNLOADS_CACHE).then(async (cache) => {
+        const cached = await cache.match(url.href).catch(() => null)
+          || await cache.match(url.pathname).catch(() => null);
+        if (!cached) {
+          if (url.hostname === "www.hisnmuslim.com") return fetch(request);
+          // meaning voice: fall through to cache-on-play below
+          const runtime = await caches.open(RUNTIME_CACHE);
+          const played = await runtime.match(url.pathname);
+          if (played) return played;
+          const response = await fetch(url.pathname);
+          if (response && response.ok) {
+            try { await runtime.put(url.pathname, response.clone()); } catch { /* play anyway */ }
+          }
+          return response;
+        }
+        const range = request.headers.get("range");
+        if (!range) return cached;
+        const buf = await cached.arrayBuffer();
+        const m = /bytes=(\d*)-(\d*)/.exec(range);
+        if (!m) return new Response(buf, { headers: { "Content-Type": "audio/mpeg", "Accept-Ranges": "bytes" } });
+        const start = m[1] ? Number(m[1]) : 0;
+        const end = m[2] ? Math.min(Number(m[2]), buf.byteLength - 1) : buf.byteLength - 1;
+        if (start > end || start >= buf.byteLength) {
+          return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${buf.byteLength}` } });
+        }
+        return new Response(buf.slice(start, end + 1), {
+          status: 206,
+          headers: {
+            "Content-Type": "audio/mpeg", "Accept-Ranges": "bytes",
+            "Content-Range": `bytes ${start}-${end}/${buf.byteLength}`,
+            "Content-Length": String(end - start + 1),
+          },
+        });
+      })
+    );
+    return;
+  }
 
   // صوت المعنى المولّد (نفس النطاق): بث عند الضغط وحفظ عند التشغيل
   // لا تحميل مسبق — أول تشغيل يحتاج اتصالًا، وبعده يعمل من الكاش.

@@ -48,6 +48,7 @@ const ReciterPicker = React.lazy(() => import('./components/ReciterPicker.jsx'))
 const LecturesSection = React.lazy(() => import('./components/LecturesSection.jsx'));
 const Onboarding = React.lazy(() => import('./components/Onboarding.jsx'));
 const AudioShare = React.lazy(() => import('./components/AudioShareButton.jsx'));
+const DlCard = React.lazy(() => import('./components/DlCard.jsx'));
 let nativeNotifPromise = null;
 let offlinePromise = null;
 const loadOffline = () => {
@@ -2654,9 +2655,10 @@ export default function App({ initialStrings = null } = {}) {
     setAudioSurah(surahNum);
     setLibraryError(false);
     setLibraryTime({ current: 0, duration: 0 });
-    el.src = quranApi.reciterSurahUrl(variant ?? reciter, surahNum);
+    const u = quranApi.reciterSurahUrl(variant ?? reciter, surahNum);
     el.playbackRate = miniPlayerLib.normalizeRate(libraryRate);
-    el.play().then(() => setLibraryPaused(false)).catch(() => setLibraryPaused(true));
+    import('./lib/audioDl.js').then((m) => m.playDownloaded(el, u, setLibraryPaused))
+      .catch(() => { el.src = u; el.play().catch(() => setLibraryPaused(true)); });
   };
   // Sermons & lectures share the library element/mini player: one
   // sound at a time, resume position kept locally per lecture.
@@ -5150,6 +5152,7 @@ export default function App({ initialStrings = null } = {}) {
               )}
             </div>
           </article>
+          <React.Suspense fallback={''}><DlCard d={[tr, lang]} /></React.Suspense>
           <article className="card offline-card">
             <h3>{tr('installApp')}</h3>
             {installPrompt
