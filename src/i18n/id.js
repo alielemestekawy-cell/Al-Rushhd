@@ -191,6 +191,7 @@ export default {
   "copied": "Disalin untuk dibagikan",
   "shareRecitation": "Bagikan bacaan",
   "preparingShareVideo": "Menyiapkan video bagikan… {seconds} dtk",
+  "shareVideoDownloaded": "Video terunduh ke perangkat Anda — unggah sendiri ke story atau postingan",
   "goToPage": "Ke halaman",
   "mushafTools": "Alat Mushaf",
   "noBookmark": "Belum ada penanda tersimpan.",

@@ -191,6 +191,7 @@ export default {
   "copied": "Imenakiliwa kushiriki",
   "shareRecitation": "Shiriki usomaji",
   "preparingShareVideo": "Inaandaa video ya kushiriki… {seconds}s",
+  "shareVideoDownloaded": "Video imepakuliwa kwenye kifaa chako — iposti mwenyewe kwenye story au chapisho",
   "goToPage": "Nenda ukurasani",
   "mushafTools": "Zana za Mushaf",
   "noBookmark": "Hakuna alama iliyohifadhiwa bado.",

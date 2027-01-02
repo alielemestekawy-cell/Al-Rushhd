@@ -45,6 +45,14 @@ export function videoFileName(mimeType) {
   return String(mimeType).includes('mp4') ? 'rushd-recitation.mp4' : 'rushd-recitation.webm';
 }
 
+/** Plain container type, no codecs parameter: Android Chrome's
+ *  canShare() rejects files typed 'video/mp4;codecs=...' (the exact
+ *  type MediaRecorder reports), which silently turned Ali's share
+ *  press into a download on 2027-01-02. */
+export function plainVideoMime(mimeType) {
+  return String(mimeType ?? '').includes('mp4') ? 'video/mp4' : 'video/webm';
+}
+
 /** Byte range that should cover `seconds` of audio starting near
  *  `startAt`, estimated from the whole file when its size and
  *  duration are known. Always capped, so a share press never
@@ -272,40 +280,57 @@ export async function makeRecitationVideoFile({
     stream.getTracks().forEach((track) => track.stop());
     try { await ctx.close(); } catch { /* ignore */ }
   }
-  const type = recorder.mimeType || mimeType || 'video/webm';
+  const type = plainVideoMime(recorder.mimeType || mimeType || 'video/webm');
   const blob = new Blob(chunks, { type });
   if (!blob.size) throw new Error('empty-video');
   return new File([blob], videoFileName(type), { type });
 }
 
-/** Hand a prepared video file to the native share sheet. Returns
- *  'shared' | 'aborted' | 'downloaded' | 'failed'. Downloading is
- *  the honest fallback when a destination refuses the format or
- *  the share gesture has expired: the user can still post the
- *  file to a Facebook story/post themselves. */
+/** Hand a prepared video file to the native share sheet, where the
+ *  user picks Facebook story/post, WhatsApp status, etc. Returns
+ *  'shared' | 'aborted' | 'downloaded' | 'failed'. Payloads are
+ *  tried richest-first because some Android Chrome builds reject
+ *  files+url (and codec-typed files) while accepting files+text or
+ *  files alone — that rejection silently downloaded the video
+ *  instead of opening the share sheet (Ali, 2027-01-02). Download
+ *  is only the last resort, and the caller tells the user plainly;
+ *  closing the sheet never downloads anything. */
 export async function shareVideoFile(file, {
   title, heading, text, source, app, nav = globalThis.navigator, doc = globalThis.document,
 } = {}) {
-  const body = shareBody({ heading, text, source, app });
-  try {
-    if (typeof nav?.share !== 'function' || typeof nav?.canShare !== 'function'
-      || !nav.canShare({ files: [file] })) throw new Error('no-file-share');
-    await nav.share({ title, text: body, url: SHARE_URL, files: [file] });
-    return 'shared';
-  } catch (e) {
-    if (e?.name === 'AbortError') return 'aborted';
-    try {
-      const url = URL.createObjectURL(file);
-      const a = doc.createElement('a');
-      a.href = url;
-      a.download = file.name;
-      doc.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 60_000);
-      return 'downloaded';
-    } catch {
-      return 'failed';
+  const body = `${shareBody({ heading, text, source, app })}\n${SHARE_URL}`;
+  const plain = plainVideoMime(file?.type);
+  const shareFile = file && file.type !== plain && typeof File === 'function'
+    ? new File([file], file.name || videoFileName(plain), { type: plain })
+    : file;
+  const payloads = [
+    { title, text: body, files: [shareFile] },
+    { title, files: [shareFile] },
+    { files: [shareFile] },
+  ];
+  if (typeof nav?.share === 'function') {
+    for (const payload of payloads) {
+      try {
+        if (typeof nav.canShare === 'function' && !nav.canShare(payload)) continue;
+        await nav.share(payload);
+        return 'shared';
+      } catch (e) {
+        if (e?.name === 'AbortError') return 'aborted';
+        // Try the next, simpler payload before any download.
+      }
     }
+  }
+  try {
+    const url = URL.createObjectURL(shareFile);
+    const a = doc.createElement('a');
+    a.href = url;
+    a.download = shareFile.name || videoFileName(plain);
+    doc.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    return 'downloaded';
+  } catch {
+    return 'failed';
   }
 }

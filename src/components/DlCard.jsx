@@ -63,7 +63,7 @@ export default function AudioDlCard({ d }) {
 
   return (
     <article className="card offline-card">
-      <h3>{tr('audioDl')}</h3>
+      <h3>{tr('offlineAudio')}</h3>
       <p>{tr('offlineAudioDesc')}</p>
       {error && <p className="notice" role="alert">{tr('offlineFailed')}</p>}
       {packRow('adhkar', 'pack:adhkar', 'adhkarAudioPack')}

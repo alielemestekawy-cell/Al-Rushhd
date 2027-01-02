@@ -191,6 +191,7 @@ export default {
   "copied": "برای اشتراک کپی شد",
   "shareRecitation": "اشتراک‌گذاری تلاوت",
   "preparingShareVideo": "در حال آماده‌سازی ویدیوی اشتراک… {seconds} ثانیه",
+  "shareVideoDownloaded": "ویدیو روی دستگاه شما دانلود شد — آن را خودتان در استوری یا پست بگذارید",
   "goToPage": "رفتن به صفحه",
   "mushafTools": "ابزارهای مصحف",
   "noBookmark": "هنوز نشانی ذخیره نشده است.",

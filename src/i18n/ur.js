@@ -191,6 +191,7 @@ export default {
   "copied": "شیئر کے لیے نقل ہو گیا",
   "shareRecitation": "تلاوت شیئر کریں",
   "preparingShareVideo": "شیئر ویڈیو تیار ہو رہی ہے… {seconds} سیکنڈ",
+  "shareVideoDownloaded": "ویڈیو آپ کے آلے پر اتر گئی — اسے خود اسٹوری یا پوسٹ میں لگائیں",
   "goToPage": "صفحے پر جائیں",
   "mushafTools": "مصحف کے اوزار",
   "noBookmark": "ابھی کوئی نشانی محفوظ نہیں۔",

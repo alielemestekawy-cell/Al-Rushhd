@@ -191,6 +191,7 @@ export default {
   "copied": "साझा करने के लिए कॉपी हुआ",
   "shareRecitation": "तिलावत साझा करें",
   "preparingShareVideo": "साझा वीडियो तैयार हो रहा है… {seconds} सेकंड",
+  "shareVideoDownloaded": "वीडियो आपके डिवाइस पर डाउनलोड हो गया — इसे खुद स्टोरी या पोस्ट में लगाएँ",
   "goToPage": "पृष्ठ पर जाएँ",
   "mushafTools": "मुसहफ़ उपकरण",
   "noBookmark": "अभी कोई बुकमार्क नहीं।",

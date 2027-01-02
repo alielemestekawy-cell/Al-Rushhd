@@ -81,7 +81,7 @@ export default function AudioShareButton({ d }) {
       if (phase === 'ready' && fileRef.current) {
         const result = await m.shareVideoFile(fileRef.current, { title, heading, text, source, app });
         if (result === 'shared' || result === 'aborted') { setPhase('idle'); fileRef.current = null; }
-        else if (result === 'downloaded') setNote(fileRef.current.name);
+        else if (result === 'downloaded') { setNote(tr('shareVideoDownloaded')); setPhase('idle'); fileRef.current = null; }
         else setNote(tr('error'));
         return;
       }
@@ -126,7 +126,7 @@ export default function AudioShareButton({ d }) {
         aria-label={label} disabled={phase === 'preparing'} onClick={onPress}>
         <ShareIcon size={16} /> {label}
       </button>
-      {note && <span className="notice" role="status">{note}</span>}
+      {note && <span className="notice" style={{ flexBasis: '100%' }} role="status">{note}</span>}
       <DownloadButton tr={tr} fmtNum={fmtNum} url={audioUrl} title={heading} subtitle={text} />
     </>
   );

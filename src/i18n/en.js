@@ -191,6 +191,7 @@ export default {
   "copied": "Copied for sharing",
   "shareRecitation": "Share recitation",
   "preparingShareVideo": "Preparing… {seconds}s",
+  "shareVideoDownloaded": "Downloaded — post it yourself",
   "goToPage": "Go to page",
   "mushafTools": "Mushaf tools",
   "noBookmark": "No saved bookmark yet.",

@@ -191,6 +191,7 @@ export default {
   "copied": "Nakopya para ibahagi",
   "shareRecitation": "Ibahagi ang pagbigkas",
   "preparingShareVideo": "Inihahanda ang video para ibahagi… {seconds}s",
+  "shareVideoDownloaded": "Na-download ang video sa device mo — i-post mo ito sa story o feed mo",
   "goToPage": "Pumunta sa pahina",
   "mushafTools": "Mga tool ng Mushaf",
   "noBookmark": "Wala pang naka-save na bookmark.",

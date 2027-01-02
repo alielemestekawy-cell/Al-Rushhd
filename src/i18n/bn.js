@@ -191,6 +191,7 @@ export default {
   "copied": "শেয়ারের জন্য কপি হয়েছে",
   "shareRecitation": "তিলাওয়াত শেয়ার করুন",
   "preparingShareVideo": "শেয়ার ভিডিও তৈরি হচ্ছে… {seconds} সেকেন্ড",
+  "shareVideoDownloaded": "ভিডিওটি আপনার ডিভাইসে ডাউনলোড হয়েছে — নিজে স্টোরি বা পোস্টে দিন",
   "goToPage": "পৃষ্ঠায় যান",
   "mushafTools": "মুসহাফ সরঞ্জাম",
   "noBookmark": "এখনো কোনো বুকমার্ক নেই।",

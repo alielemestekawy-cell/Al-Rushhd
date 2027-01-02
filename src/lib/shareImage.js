@@ -251,11 +251,19 @@ export async function shareImageOrFallback({
   const body = shareBody({ heading, text, source, app });
   try {
     const file = await makeFile({ heading, text, source, app, dir, doc });
-    if (typeof nav?.canShare !== 'function' || !nav.canShare({ files: [file] })) {
-      throw new Error('no-file-share');
+    if (typeof nav?.share !== 'function') throw new Error('no-file-share');
+    // Richest first, no url field beside files: some Android
+    // Chrome builds reject files+url (see shareAudioVideo).
+    for (const payload of [{ title, text: `${body}\n${SHARE_URL}`, files: [file] }, { title, files: [file] }, { files: [file] }]) {
+      try {
+        if (typeof nav.canShare === 'function' && !nav.canShare(payload)) continue;
+        await nav.share(payload);
+        return 'shared';
+      } catch (e) {
+        if (e?.name === 'AbortError') return 'aborted';
+      }
     }
-    await nav.share({ title, text: body, url: SHARE_URL, files: [file] });
-    return 'shared';
+    throw new Error('no-file-share');
   } catch (e) {
     if (e?.name === 'AbortError') return 'aborted';
     return shareOrCopy({ title, text: body, nav });

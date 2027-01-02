@@ -5,7 +5,7 @@ import { SHARE_URL, shareBody, shareOrCopy } from '../src/lib/share.js';
 import { fitShareText, shareImageOrFallback, wrapShareText } from '../src/lib/shareImage.js';
 import {
   AUDIO_SHARE_SECONDS, clipByteRange, findMp3FrameOffset, pickVideoMimeType,
-  shareVideoFile, videoFileName,
+  shareVideoFile, videoFileName, plainVideoMime,
 } from '../src/lib/shareAudioVideo.js';
 import { shouldCountTap } from '../src/lib/haptics.js';
 
@@ -40,7 +40,8 @@ test('Figure of the Day shares name, summary, Greats source and tagline', async 
   }), 'shared');
   assert.equal(fileArgs.heading, 'الاسم');
   assert.ok(got.text.startsWith('الاسم\nالملخص\n'));
-  assert.equal(got.url, 'https://rushd.day');
+  assert.equal(got.url, undefined);
+  assert.ok(got.text.includes('https://rushd.day'));
 });
 
 test('native share sheet receives title, text and the rushd.day link', async () => {
@@ -110,7 +111,10 @@ test('share sends the drawn image file with text and link', async () => {
   });
   assert.equal(result, 'shared');
   assert.deepEqual(got.files, [file]);
-  assert.equal(got.url, 'https://rushd.day');
+  // No url field beside files: some Android Chrome builds reject
+  // that payload and silently download instead of sharing.
+  assert.equal(got.url, undefined);
+  assert.ok(got.text.includes('https://rushd.day'));
   assert.ok(got.text.includes('ذكر') && got.text.includes('مصدر'));
 });
 
@@ -192,7 +196,10 @@ test('prepared recitation video shares as a file, else downloads', async () => {
     source: 'المكتبة الصوتية للقرآن', app: 'تطبيق رشد - رفيقك في اليوم والليلة', nav,
   }), 'shared');
   assert.deepEqual(got.files, [file]);
-  assert.equal(got.url, 'https://rushd.day');
+  // No url field beside files: some Android Chrome builds reject
+  // that payload and silently download instead of sharing.
+  assert.equal(got.url, undefined);
+  assert.ok(got.text.includes('https://rushd.day'));
   assert.ok(got.text.includes('يونس') && got.text.includes('الحصري'));
   // Closing the sheet is not a failure and downloads nothing.
   const abortNav = {
@@ -220,5 +227,30 @@ test('audio library drops the synced note and gains recitation share', () => {
       assert.ok(dict.includes(`"${key}"`), `${lang} missing ${key}`);
     }
     assert.ok(dict.includes('{seconds}'), `${lang} preparing label needs {seconds}`);
+  }
+});
+
+test('share falls back to simpler payloads before any download', async () => {
+  assert.equal(plainVideoMime('video/mp4;codecs=avc1.42E01E,mp4a.40.2'), 'video/mp4');
+  assert.equal(plainVideoMime('video/webm;codecs=vp9,opus'), 'video/webm');
+  const file = new File(['x'], 'rushd-recitation.mp4', { type: 'video/mp4;codecs=avc1' });
+  const seen = [];
+  const nav = {
+    canShare: (d) => { seen.push(d); return !d.text; }, // rejects files+text
+    share: async (d) => { seen.push(d); },
+  };
+  assert.equal(await shareVideoFile(file, { title: 't', heading: 'h', nav }), 'shared');
+  const shared = seen[seen.length - 1];
+  assert.equal(shared.files[0].type, 'video/mp4', 'codec parameter must be stripped');
+  assert.equal(shared.text, undefined);
+  // Button never shows the raw file name (it broke the phone layout).
+  const btn = readFileSync(new URL('../src/components/AudioShareButton.jsx', import.meta.url), 'utf8');
+  assert.ok(!btn.includes('setNote(fileRef.current.name)'));
+  assert.ok(btn.includes("tr('shareVideoDownloaded')"));
+  const dl = readFileSync(new URL('../src/components/DlCard.jsx', import.meta.url), 'utf8');
+  assert.ok(dl.includes("tr('offlineAudio')") && !dl.includes("tr('audioDl')"));
+  for (const lang of ['ar','en','ur','bn','ml','hi','fil','fr','es','tr','fa','id','ms','sw','ne']) {
+    const dict = readFileSync(new URL(`../src/i18n/${lang}.js`, import.meta.url), 'utf8');
+    assert.ok(dict.includes('"shareVideoDownloaded"'), `${lang} missing shareVideoDownloaded`);
   }
 });

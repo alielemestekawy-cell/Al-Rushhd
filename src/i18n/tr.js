@@ -191,6 +191,7 @@ export default {
   "copied": "Paylaşmak için kopyalandı",
   "shareRecitation": "Tilaveti paylaş",
   "preparingShareVideo": "Paylaşım videosu hazırlanıyor… {seconds} sn",
+  "shareVideoDownloaded": "Video cihazınıza indirildi — hikâyenize veya gönderinize kendiniz ekleyin",
   "goToPage": "Sayfaya git",
   "mushafTools": "Mushaf araçları",
   "noBookmark": "Henüz kayıtlı işaret yok.",

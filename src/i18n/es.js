@@ -191,6 +191,7 @@ export default {
   "copied": "Copiado para compartir",
   "shareRecitation": "Compartir la recitación",
   "preparingShareVideo": "Preparando el video para compartir… {seconds} s",
+  "shareVideoDownloaded": "Video descargado en tu dispositivo — publícalo tú en tu historia o publicación",
   "goToPage": "Ir a la página",
   "mushafTools": "Herramientas del Mushaf",
   "noBookmark": "Aún no hay marcador guardado.",

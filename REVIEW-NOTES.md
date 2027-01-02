@@ -2258,3 +2258,23 @@ U+06E1 (ۡ) فوق حرف، وخط واجهة الجهاز خارج صفحة ا�
   pressure (especially iOS/Android WebView); persistent storage is
   the browser's decision. CSP: `media-src blob:` for downloaded
   playback, `connect-src https://www.hisnmuslim.com` for the pack.
+
+## Recitation share fix v33 (2027-01-02, Ali's phone report)
+- Ali's share press downloaded a 25s video instead of opening the
+  Facebook/social share sheet, and the raw file name
+  (rushd-recitation.mp4) rendered in the page/mini-player and
+  broke the layout. Causes: the File carried MediaRecorder's
+  codec-typed MIME (video/mp4;codecs=...) which Android Chrome's
+  canShare rejects, the payload combined files+url which some
+  builds also reject, and the button printed the file name as
+  its status note inside non-wrapping flex rows.
+- Fix: plain container MIME (video/mp4 / video/webm), payloads
+  tried richest-first (files+text with rushd.day in the text,
+  then files+title, then files alone), download only as last
+  resort with a clear translated note (shareVideoDownloaded,
+  15 languages) — never the file name; closing the sheet
+  downloads nothing. Same payload fallback for story-image
+  sharing. Rows/mini-player controls wrap; status takes its
+  own full-width line.
+- Also fixed v32 defect: offline-audio card title showed the
+  raw key audioDl; now offlineAudio.

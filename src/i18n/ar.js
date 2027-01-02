@@ -191,6 +191,7 @@ export default {
   "copied": "نُسخ للمشاركة",
   "shareRecitation": "مشاركة التلاوة",
   "preparingShareVideo": "تجهيز الفيديو… {seconds}ث",
+  "shareVideoDownloaded": "نُزّل الفيديو لجهازك — انشره بنفسك",
   "goToPage": "اذهب إلى صفحة",
   "mushafTools": "أدوات المصحف",
   "noBookmark": "لا توجد علامة محفوظة بعد.",
