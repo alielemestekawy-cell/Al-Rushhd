@@ -20,7 +20,7 @@
  *   No tracking or analytics here: this file only caches app files on-device.
  */
 
-const VERSION = "ar-rushd-v27";
+const VERSION = "ar-rushd-v28";
 const STATIC_CACHE = `${VERSION}-static`;
 const RUNTIME_CACHE = `${VERSION}-runtime`;
 

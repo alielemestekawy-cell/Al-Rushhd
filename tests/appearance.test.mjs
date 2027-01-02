@@ -94,3 +94,16 @@ test('gold only in symbols/letters, never squares/edges/grounds (Ali 2027-01-02)
   assert.ok(css.includes('.tile svg{color:var(--gold)}'), 'symbols stay gold');
   assert.ok(css.includes('.card h2{color:var(--gold)'), 'titles/letters stay gold');
 });
+
+test('no gold background anywhere + stale-worker update path (Ali 2027-01-02)', () => {
+  const css = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
+  assert.ok(!/background:[^;}]*217,180,91/.test(css), 'no gold/olive background wash on any page');
+  const main = readFileSync(new URL('../src/main.jsx', import.meta.url), 'utf8');
+  assert.ok(main.includes("updateViaCache: 'none'"), 'sw.js bypasses HTTP cache');
+  assert.ok(main.includes('reg.update()'), 'explicit update check on load/foreground');
+  assert.ok(main.includes('controllerchange'), 'reload once when new worker takes control');
+  const headers = readFileSync(new URL('../public/_headers', import.meta.url), 'utf8');
+  assert.ok(headers.includes('/index.html\n  Cache-Control: no-cache'), 'shell never HTTP-cached');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.ok(html.includes('html,body{background:#081426}'), 'critical dark navy ground before CSS');
+});

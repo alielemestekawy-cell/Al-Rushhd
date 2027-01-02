@@ -43,5 +43,28 @@ loadStringBundle(storedLang())
     );
   });
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  // Ali 2027-01-02: his phone kept serving the old olive/gold ground
+  // from a stale worker — registration alone only checks for updates
+  // on navigation, and an installed PWA resumed from memory may not
+  // navigate for days. Bypass the HTTP cache for sw.js, check on
+  // load and whenever the app returns to the foreground, and reload
+  // once when a new worker takes control so new grounds apply now.
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloading) return;
+    reloading = true;
+    window.location.reload();
+  });
+  window.addEventListener('load', () => {
+    navigator.serviceWorker
+      .register('sw.js', { updateViaCache: 'none' })
+      .then((reg) => {
+        reg.update().catch(() => {});
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') reg.update().catch(() => {});
+        });
+      })
+      .catch(() => {});
+  });
 }
