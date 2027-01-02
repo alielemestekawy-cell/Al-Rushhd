@@ -74,7 +74,7 @@ export default {
   "verse": "Verse",
   "translationNotice": "Note: interface and content translations (Great Hundred, Hourly Light, adhkar meanings, surah and reciter names) were prepared with machine assistance and have not yet been reviewed by a native specialist; original religious texts remain in Arabic.",
   "noDonations": "Rushd is free and open source: no donations, no ads, no accounts, no tracking. Your data stays on your device.",
-  "dedication": "A continuing charity for the soul of my father, Rushdi Ali Elmestekawy, and for his wife, his children, their descendants, his family and his village, may Allah have mercy on them all. O Allah, forgive them, have mercy on them, pardon them, honour their resting places, widen their entrances, make this work a light for them in their graves and a raising of their ranks, and reunite us with them in the Gardens of Bliss.",
+  "dedication": "Ongoing charity for the souls of my father, Rushdi Ali Elmestekawy, and for his wife, his children, their descendants, his family and the people of his village, may Allah have mercy on them. O Allah, forgive them, have mercy on them, pardon them, honour their abodes, widen their entrances, make this work light in their graves, raise their ranks, and reunite us in the Gardens of Bliss.",
   "mercyTitle": "And we pray for mercy for all Muslims and believers",
   "mercyText": "O Allah, forgive the Muslim men and women and the believing men and women, the living among them and the dead. O Allah, have mercy on those who had no one to give charity for them or pray for them, grant them a share of Your mercy, forgive them, raise their ranks, and make this work a continuing charity for them all.",
   "readMore": "Read the summary",

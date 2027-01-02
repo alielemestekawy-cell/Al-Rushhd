@@ -74,7 +74,7 @@ export default {
   "verse": "Ayet",
   "translationNotice": "Not: arayüz ve içerik çevirileri (Yüz Büyük, Saatin Nuru, zikir anlamları, sure ve okuyucu adları) makine yardımıyla hazırlanmıştır ve henüz uzman ana dil konuşurunca gözden geçirilmemiştir; asıl dinî metinler Arapça kalır.",
   "noDonations": "Rüşd ücretsiz ve açık kaynaklıdır: bağış yok, reklam yok, hesap yok, takip yok. Verileriniz cihazınızda kalır.",
-  "dedication": "Babam Rüşdî Ali el-Müstekâvî’nin, eşinin, çocuklarının, onların zürriyetinin, ailesinin ve köyünün ruhu için sadaka-i câriye, Allah hepsine geniş rahmetiyle muamele etsin. Allah’ım, onları bağışla, onlara rahmet et, onları affet, makamlarını şereflendir, girişlerini genişlet, bu ameli kabirlerinde onlar için bir nur ve derecelerinin yükselmesine vesile kıl ve bizi Cennetü’n-Naîm’de onlarla buluştur.",
+  "dedication": "Babam Rüşdî Ali el-Müstekâvî’nin, eşinin, çocuklarının, onların zürriyetinin, ailesinin ve köyünün halkının ruhları için sadaka-i câriye, Allah hepsine geniş rahmetiyle muamele etsin. Allah’ım, onları bağışla, onlara rahmet et, onları affet, makamlarını şereflendir, girişlerini genişlet, bu ameli kabirlerinde onlar için bir nur ve derecelerinin yükselmesine vesile kıl ve bizi Cennetü’n-Naîm’de onlarla buluştur.",
   "mercyTitle": "Ve bütün Müslümanlar ve müminler için rahmet diliyoruz",
   "mercyText": "Allah’ım, Müslüman erkekleri ve kadınları, mümin erkekleri ve kadınları, onlardan hayatta olanları ve ölenleri bağışla. Allah’ım, kendileri için sadaka verecek veya dua edecek kimsesi olmayanlara rahmet et, onlara rahmetinden pay ver, onları bağışla, derecelerini yükselt ve bu ameli hepsi için sadaka-i câriye kıl.",
   "readMore": "Özeti oku",
